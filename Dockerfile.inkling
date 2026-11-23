@@ -1,0 +1,20 @@
+# Inkling root-layout GGUF requires Unsloth's looped-layer implementation.
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289
+ARG ENGINE_TAG=b12588-mix-c0c3de8
+ARG ENGINE_SHA256=e285fda47a14612eb01a0bf9bd759ab0d198c086189676077cb7bb99f918fe3e
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl libgomp1 libnuma1 libstdc++6 \
+    && rm -rf /var/lib/apt/lists/*
+RUN mkdir -p /opt/llama && curl -fL --retry 3 \
+    "https://github.com/unslothai/llama.cpp/releases/download/${ENGINE_TAG}/app-${ENGINE_TAG}-linux-x64-rocm-gfx110X.tar.gz" \
+    -o /tmp/engine.tar.gz \
+    && echo "${ENGINE_SHA256}  /tmp/engine.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/engine.tar.gz -C /opt/llama \
+    && rm /tmp/engine.tar.gz
+ENV LD_LIBRARY_PATH=/opt/llama
+WORKDIR /opt/llama
+COPY scripts/serve-inkling.sh /usr/local/bin/serve-inkling
+RUN chmod 755 /usr/local/bin/serve-inkling
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30m --retries=3 \
+    CMD curl -fsS http://127.0.0.1:8080/health || exit 1
+ENTRYPOINT ["/usr/local/bin/serve-inkling"]

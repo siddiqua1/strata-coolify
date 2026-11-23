@@ -1,0 +1,25 @@
+{
+  "profile": "HIP cache2048 CPUshare0.5 ubatch16",
+  "warmup_rounds_excluded": 2,
+  "samples": 6,
+  "median_four_decode_tps": 17.799323983540727,
+  "rates": [
+    18.291766660523834,
+    26.83885165726829,
+    25.47929461889588,
+    14.509589201378873,
+    16.084040297802993,
+    17.30688130655762
+  ],
+  "all_eight_rounds_passed": true,
+  "metric": "actual token-counter deltas while all four slots decode; prefill and straggler tail excluded",
+  "fixture_generator_version": 2,
+  "status": "short-context-only-full-context-pending",
+  "model_quant": "UD-Q3_K_XL",
+  "cache_k": "q4_0",
+  "cache_v": "q4_0",
+  "parallel": 4,
+  "total_context_capacity": 1048576,
+  "per_slot_context_capacity": 262144,
+  "prompt_token_budget": 1024
+}

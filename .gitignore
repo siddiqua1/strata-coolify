@@ -9,3 +9,5 @@
 config/
 strata-*.json
 docker-config/
+__pycache__/
+*.pyc

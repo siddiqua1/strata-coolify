@@ -1,5 +1,19 @@
 # Strata on Coolify
 
+> **Inkling 2 Mini is live:** OpenAI-compatible API at
+> <https://inkling.ash-siddiqui.com/v1>, model `inkling-2-mini` (API key required).
+> HIP / UD-Q3_K_XL passed four distinct nearly-full **262144-token total windows**
+> (input **plus** output), eight retrieval rounds and actual four-way decoding.
+> Six post-warmup samples measured **20.87 generated tok/s aggregate** in
+> four-active-decoder windows; cold full preparation took **13.29 hours**.
+> This is retrieval/cache/concurrency qualification, not coding-parity evidence.
+> Strata v0.2.20 now has its own Mini support; a source review explains why the
+> qualified deployment was not migrated: [Strata update note](<docs/strata-inkling-update.md>).
+> See the [deployment and API guide](<docs/inkling-2-mini-deployment.md>),
+> [measured result](<experiments/inkling/results/e12-full-four.json>) and
+> [qualification log](<experiments/inkling/PLAN.md>). Original Strata instructions
+> below are preserved; its deployment was not changed.
+
 Runs [Strata](https://github.com/Niko1221/Strata) 0.2.10 (Qwen3.8-Flash-Next,
 the full model at `IQ2_XS`) on an AMD RX 7900 XT (`gfx1100`) as a Coolify
 Docker Compose resource, sharing the card with Jellyfin.

@@ -1,0 +1,23 @@
+{
+  "status": "memory-qualification-running",
+  "inherits": "e03.json",
+  "only_parameter_change": {"moe_cache_mib": 1024},
+  "image": "inkling-coolify:b12588-mix-c0c3de8-e03",
+  "image_id": "sha256:e64e4e5bda67bc4ebbe2a9b9bff7c4a15a79013c011edbb430e9a55512964246",
+  "total_context": 1048576,
+  "per_slot_context": 262144,
+  "parallel": 4,
+  "load_mode": "none",
+  "cache_type_k": "q4_0",
+  "cache_type_v": "q4_0",
+  "cpu_moe": true,
+  "moe_cache_mib": 1024,
+  "batch_size": 128,
+  "ubatch_size": 16,
+  "context_checkpoints": 0,
+  "container_ram_gib": 22,
+  "container_swap_gib": 0,
+  "total_vram_guard_gib": 17,
+  "host_available_floor_gib": 3,
+  "public_routing_during_qualification": false
+}

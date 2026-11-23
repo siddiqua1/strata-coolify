@@ -1,0 +1,21 @@
+{
+  "status": "half-context-pass-full-four-pending",
+  "fixture_generator_version": 2,
+  "prompt_tokens_measured": 125914,
+  "server_prompt_tokens": 125914,
+  "exact_needles_match": true,
+  "needle_token_fractions": [
+    0.1004,
+    0.5,
+    0.8995
+  ],
+  "request_wall_seconds": 5847.194962773006,
+  "prefill_seconds": 5836.526837,
+  "cold_prefill_tokens_per_second": 21.573446591863927,
+  "output_tokens": 207,
+  "decode_seconds": 10.542918,
+  "single_request_decode_tokens_per_second": 19.634033006801342,
+  "samples": 1,
+  "qualified_median": null,
+  "note": "One independent half-context retrieval diagnostic, not full four-history proof or a six-sample throughput median."
+}

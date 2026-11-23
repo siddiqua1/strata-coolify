@@ -1,0 +1,17 @@
+{
+  "samples": 6,
+  "aggregation": "median",
+  "model_server_resident": false,
+  "gpu": "AMD Radeon RX 7900 XT gfx1100",
+  "cpu": "AMD Ryzen 7 9800X3D",
+  "pcie_negotiated": "16.0 GT/s x16",
+  "cpu_memcpy_logical_gb_s": 23.776,
+  "cpu_memcpy_read_plus_write_gb_s": 47.552,
+  "device_memcpy_logical_gb_s": 322.882,
+  "device_memcpy_read_plus_write_gb_s": 645.764,
+  "pinned_pcie_h2d_gb_s": 28.119,
+  "fp16_gemm_4096_tflops": 89.629,
+  "gemm_first_value": 4096.0,
+  "power_or_clock_settings_changed": false,
+  "note": "Standalone bounded microbench, not model speed. Copy traffic conventions are explicit. GEMM uses FP16 inputs/output and FP32 accumulation. Small routed MoE GEMMs will not attain this large dense GEMM throughput."
+}

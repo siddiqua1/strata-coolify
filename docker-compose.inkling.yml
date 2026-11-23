@@ -1,0 +1,56 @@
+# Experimental Inkling deployment; independent from the stopped Strata resource.
+# In Coolify select /docker-compose.inkling.yml and service port 8080.
+services:
+  inkling:
+    build:
+      context: .
+      dockerfile: Dockerfile.inkling
+    restart: unless-stopped
+    stop_grace_period: 5m
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    group_add:
+      - "${VIDEO_GID:-985}"
+      - "${RENDER_GID:-989}"
+    shm_size: 1gb
+    # The host also runs Jellyfin and other services. No unlimited host allocation.
+    mem_limit: 17g
+    memswap_limit: 17g
+    cpu_shares: 512
+    environment:
+      API_KEY: ${API_KEY:?set API_KEY as a Coolify secret}
+      # Restrict ROCm to the discrete RX 7900 XT, not the small integrated GPU.
+      ROCR_VISIBLE_DEVICES: ${ROCR_VISIBLE_DEVICES:-0}
+      MODEL_FILE: ${MODEL_FILE:-Inkling-2-Mini-UD-Q3_K_XL.gguf}
+      # Keep CPU experts resident to avoid demand-faulting weights from the HDD.
+      LOAD_MODE: ${LOAD_MODE:-none}
+      TOTAL_CONTEXT: ${TOTAL_CONTEXT:-1048576}
+      PARALLEL: ${PARALLEL:-4}
+      KV_K: ${KV_K:-q4_0}
+      KV_V: ${KV_V:-q4_0}
+      MOE_PLACEMENT: ${MOE_PLACEMENT:-cpu-experts}
+      MOE_CACHE_MIB: ${MOE_CACHE_MIB:-6656}
+      LLAMA_ARG_MOE_CACHE_CPU_SHARE: ${MOE_CPU_SHARE:-0}
+      # One bounded SWA/convolution snapshot per slot enables small-tail replay.
+      CTX_CHECKPOINTS: ${CTX_CHECKPOINTS:-1}
+      BATCH_SIZE: ${BATCH_SIZE:-128}
+      UBATCH_SIZE: ${UBATCH_SIZE:-1}
+      THREADS: ${THREADS:-6}
+      THREADS_BATCH: ${THREADS_BATCH:-8}
+    volumes:
+      - type: bind
+        source: ${INKLING_MODEL_PATH:-/mnt/hdd/models/inkling-2-mini}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /run:size=1m,mode=0700
+    expose:
+      - "8080"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

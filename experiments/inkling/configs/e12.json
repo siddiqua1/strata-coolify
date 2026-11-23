@@ -1,0 +1,43 @@
+{
+  "experiment": "E12",
+  "status": "qualified-public-serving",
+  "observed_at_utc": "2026-11-22T18:44:58.569680+00:00",
+  "image": "inkling-coolify:hip-e07",
+  "image_id": "sha256:d0a2effe59f39b4005beb2bc911be368bb50d054a917ed0c5cab69ed18c8e645",
+  "effective_environment": {
+    "MODEL_FILE": "Inkling-2-Mini-UD-Q3_K_XL.gguf",
+    "TOTAL_CONTEXT": "1048576",
+    "PARALLEL": "4",
+    "MOE_CACHE_MIB": "6656",
+    "UBATCH_SIZE": "1",
+    "BATCH_SIZE": "128",
+    "CTX_CHECKPOINTS": "1",
+    "LOAD_MODE": "none",
+    "KV_K": "q4_0",
+    "KV_V": "q4_0",
+    "LLAMA_ARG_MOE_CACHE_CPU_SHARE": "0"
+  },
+  "ram_bytes": 18253611008,
+  "memory_plus_swap_bytes": 18253611008,
+  "cpu_shares": 512,
+  "kv_unified": false,
+  "fit": false,
+  "context_shift": false,
+  "fixture_generator_version": 2,
+  "half_context_prompt_tokens_verified": 125914,
+  "short_four_decode_median_tps": 27.80329399046059,
+  "qualified_short_window_samples": 6,
+  "full_context_qualified": true,
+  "public_routing_enabled": true,
+  "note": "Full test budgets approximately252.9K input tokens plus8192 output and1024 reserve within each262144-token window. Optional loop-core GPU pinning is only implemented/researched, not runtime-qualified; it is not enabled here.",
+  "qualified_at_utc": "2026-11-22T23:41:17.391467+00:00",
+  "api_base_url": "https://inkling.ash-siddiqui.com/v1",
+  "full_four_decode_median_tps": 20.87305249429903,
+  "full_rendered_prompt_tokens": [
+    252892,
+    252890,
+    252878,
+    252879
+  ],
+  "full_rounds_passed": 8
+}

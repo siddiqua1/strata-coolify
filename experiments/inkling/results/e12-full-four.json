@@ -1,0 +1,37 @@
+{
+  "status": "four-nearly-full-256K-windows-qualified",
+  "window_tokens_per_slot": 262144,
+  "parallel": 4,
+  "total_context": 1048576,
+  "prompt_tokens_per_slot": [
+    252892,
+    252890,
+    252878,
+    252879
+  ],
+  "output_budget_per_slot": 8192,
+  "template_reserve_per_slot": 1024,
+  "rounds_passed": 8,
+  "retrieval_answers_passed": 32,
+  "exact_needle_comparisons_passed": 96,
+  "maximum_replayed_tokens": 4,
+  "warmup_rounds_excluded": 2,
+  "qualified_rate_samples": 6,
+  "median_four_active_decode_tps": 20.87305249429903,
+  "rates": [
+    20.817369985959754,
+    20.636068448735244,
+    20.868587711218083,
+    20.899323485174975,
+    20.877517277379976,
+    21.04604227546693
+  ],
+  "median_aggregate_request_wall_tps": 19.95792595818956,
+  "cold_preparation_wall_seconds": 47845.85989518394,
+  "counter_source": "slots[].next_token.n_decoded",
+  "token_scope": "all generated tokens including reasoning/special tokens; prefill and straggler tail excluded from active-window rate",
+  "quantization": "UD-Q3_K_XL weights and q4_0 K/V",
+  "image_id": "sha256:d0a2effe59f39b4005beb2bc911be368bb50d054a917ed0c5cab69ed18c8e645",
+  "fixture_generator_version": 2,
+  "note": "252.9K rendered input tokens plus8K reply allowance per262144-token window, not262144 input tokens plus output."
+}

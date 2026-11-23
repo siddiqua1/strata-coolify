@@ -1,0 +1,23 @@
+# Same model/layout and engine release as HIP, using Mesa Vulkan on AMD.
+# Keep as an A/B candidate until actual offload, quality and speed are verified.
+FROM ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
+ARG ENGINE_TAG=b12588-mix-c0c3de8
+ARG ENGINE_SHA256=a04db2e34095f6ff391864a2aa8902f691c499d9130b201c42392e0361e14449
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates curl libgomp1 libnuma1 libstdc++6 libvulkan1 mesa-vulkan-drivers \
+    && rm -rf /var/lib/apt/lists/*
+RUN mkdir -p /opt/llama && curl -fL --retry 3 \
+    "https://github.com/unslothai/llama.cpp/releases/download/${ENGINE_TAG}/app-${ENGINE_TAG}-linux-x64-vulkan.tar.gz" \
+    -o /tmp/engine.tar.gz \
+    && echo "${ENGINE_SHA256}  /tmp/engine.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/engine.tar.gz -C /opt/llama \
+    && rm /tmp/engine.tar.gz
+ENV LD_LIBRARY_PATH=/opt/llama
+ENV GGML_VK_VISIBLE_DEVICES=0
+WORKDIR /opt/llama
+COPY scripts/serve-inkling.sh /usr/local/bin/serve-inkling
+RUN chmod 755 /usr/local/bin/serve-inkling
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30m --retries=3 \
+    CMD curl -fsS http://127.0.0.1:8080/health || exit 1
+ENTRYPOINT ["/usr/local/bin/serve-inkling"]

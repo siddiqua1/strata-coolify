@@ -1,0 +1,28 @@
+{
+  "profile": "HIP cache6656 CPUshare0 ubatch1",
+  "warmup_rounds_excluded": 2,
+  "samples": 6,
+  "median_four_decode_tps": 27.80329399046059,
+  "rates": [
+    28.367558279032778,
+    28.048440235109002,
+    25.55533954833065,
+    27.55814774581217,
+    24.35020388909032,
+    29.67457614271673
+  ],
+  "all_eight_passed": true,
+  "fixture_generator_version": 2,
+  "status": "short-context-only-long-qualification-running",
+  "model_quant": "UD-Q3_K_XL",
+  "cache_k": "q4_0",
+  "cache_v": "q4_0",
+  "parallel": 4,
+  "total_context_capacity": 1048576,
+  "per_slot_context_capacity": 262144,
+  "measured_prompt_token_range": [
+    982,
+    989
+  ],
+  "qualification_scope": "eight distinct-slot cached retrieval rounds; full-context result pending"
+}
