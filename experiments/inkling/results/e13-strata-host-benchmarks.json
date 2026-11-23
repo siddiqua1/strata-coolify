@@ -1,0 +1,108 @@
+{
+  "experiment": "E13-strata-host-benchmarks",
+  "harness": "strata launch (Control 0.1.66) on the host, deliberately outside Coolify",
+  "engine": "strata-inkling 0.1.66 hip-rx7900",
+  "model": "Inkling-2-Mini-SQ-10.strata",
+  "dspark": "enabled by default; requires one active request, so two decoders do not benefit",
+  "results": [
+    {
+      "config": "gpu-experts",
+      "flags": "--vram-experts-gb 8.6 --ram-experts-gb 0",
+      "context_per_slot": 65536,
+      "parallel": 2,
+      "dual_fill": {
+        "prompt_tokens": [
+          56217,
+          56065
+        ],
+        "needles_correct": [
+          true,
+          true
+        ],
+        "batch_wall_s": 251.4,
+        "prefill_tps": [
+          224.6,
+          1292.4
+        ],
+        "decode_tps": [
+          29.6,
+          0.1
+        ],
+        "vram_gib": 18.23
+      },
+      "note": "Prefill is serialized across slots: one stream starts at 1292 tok/s, the other waits ~250s. Decode 29.6 tok/s on the stream still generating; the other had already finished its 48-token budget."
+    },
+    {
+      "config": "gpu-experts",
+      "flags": "--vram-experts-gb 8.6 --ram-experts-gb 0",
+      "context_per_slot": 131072,
+      "parallel": 2,
+      "dual_fill": {
+        "result": "thrashed at 19.19 GiB; both slots stalled beyond 40 minutes; abandoned"
+      },
+      "note": "Two 128K windows do not fit with experts on the GPU on a 20 GiB card."
+    },
+    {
+      "config": "ram-experts",
+      "flags": "--ram-experts-gb 8.6 --vram-experts-gb 0",
+      "context_per_slot": 131072,
+      "parallel": 2,
+      "dual_fill": {
+        "prompt_tokens": [
+          112478,
+          112072
+        ],
+        "needles_correct": [
+          true,
+          true
+        ],
+        "batch_wall_s": 1980.1,
+        "prefill_tps": [
+          225.3,
+          56.8
+        ],
+        "decode_tps": 3.7,
+        "vram_gib": 16.3
+      }
+    },
+    {
+      "config": "gpu-experts-short",
+      "note": "two 2K-token streams, true parallelism",
+      "dual_short": {
+        "ttft_spread_s": 0.27,
+        "decode_tps": [
+          62.0,
+          54.0
+        ],
+        "aggregate_tps": 97.7
+      }
+    },
+    {
+      "config": "gpu-experts-depth",
+      "context_used": 93497,
+      "single": {
+        "prefill_tps": 1075.6,
+        "decode_tps": 13.6,
+        "needle_ok": true
+      }
+    }
+  ],
+  "comparison": {
+    "llamacpp_qualified": {
+      "workers": 4,
+      "context_per_slot": 262144,
+      "verified_input": 252892,
+      "peak_vram_gib": 17.706,
+      "prefill_tps": 21.1,
+      "decode_tps_per_stream": 5.22,
+      "aggregate_decode_tps": 20.87
+    }
+  },
+  "conclusion": "Strata is 10-60x faster at prefill and up to 6x faster per-stream at decode, but on this 20 GiB card it supports only two workers and caps at 64K per window with GPU-resident experts or 128K with experts in system RAM. The llama.cpp deployment remains the only configuration that holds four 256K windows.",
+  "caveats": [
+    "Single observations, not medians over six samples.",
+    "Prefill serializes, so batch wall includes queue time.",
+    "GPU shared with Jellyfin in normal operation; benchmarks ran with it idle.",
+    "SQ-10 quality claim (96.68% top-1 vs original) was not independently verified."
+  ]
+}

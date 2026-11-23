@@ -164,3 +164,19 @@ Private `127.0.0.1:18080` remains a **host-only diagnostic port, not LAN access*
 Strata v0.2.20 (engine `strata-inkling` 0.1.66, tag `a34979fc`) now ships real Mini support and a gfx1100 HIP asset, so the earlier "no verified Mini port" note no longer applies. Source review in the [Strata update note](<docs/strata-inkling-update.md>) found two blockers for an immediate swap on this discrete card: HIP host-KV is explicitly disabled in the planner (FP16/FP8 device KV only), and four 262144-token caches alone need 16GiB FP8/32GiB FP16 before weights. `--max-context` is per slot there, unlike llama.cpp's divided total. DSpark speculation also requires one active request, and its fused path wants all experts GPU-resident.
 
 Decision: **keep the qualified llama.cpp HIP deployment** (four windows, four real decoders, measured rates above). A Strata A/B would be a separate, pre-registered experiment with its own memory and correctness gates; it is not a drop-in improvement. No runtime, endpoint or configuration changed for this review.
+
+## E13: Strata engine cross-test — measured, not adopted
+
+Strata v0.2.20 ships a real Mini engine, so it was benchmarked on this card instead of being ruled out on paper. Both runs used `strata launch` on the host (outside Coolify), SQ-10, `k8v4` KV and the built-in DSpark, with the Coolify service stopped so the GPU was free. Results: [host benchmarks](<experiments/inkling/results/e13-strata-host-benchmarks.json>).
+
+| Configuration | Workers | Context/window | Verified input | Peak VRAM | Prefill | Decode/stream |
+| --- | --- | --- | --- | --- | --- | --- |
+| llama.cpp Q3 (qualified) | 4 | 262144 | 252892 | 17.71 GiB | 21 tok/s | 5.2 tok/s |
+| Strata, experts in RAM | 2 | 131072 | 112478 | 16.30 GiB | 225 tok/s | 3.7 tok/s |
+| Strata, experts on GPU | 2 | 65536 | 56217 | 18.23 GiB | 1292 tok/s | 29.6 tok/s |
+
+Two 128K windows with GPU-resident experts **thrash**: VRAM reached 19.19 GiB and both slots stalled for over forty minutes, so that combination was abandoned rather than reported as a result. Two 64K windows with the same experts pass, and two 128K windows pass only after moving experts to system RAM.
+
+What Strata does well is unmistakable: **prefill is 10-60x faster** and short-context decode reached **97.7 tok/s aggregate** across two truly parallel streams (both started within 0.27 s). DSpark does not help two decoders, because it only engages with one active request.
+
+What it cannot do here is hold four 256K windows. On a 20 GiB card the choice is two workers at 64K with speed, or two workers at 128K with experts in RAM. Neither replaces the qualified four-window llama.cpp deployment, which was restored and publicly verified (`restored ok`, all four slots at 262144). Strata would become interesting on a 32 GiB card, where four 128K windows and GPU-resident experts could coexist.

@@ -1,0 +1,74 @@
+{
+  "experiment": "E13-strata-cross-test",
+  "engine": "strata-inkling 0.1.66 linux-x86_64-hip-rx7900 (release v0.2.20)",
+  "engine_sha256": "4def626b047c4da3d1a2e4973ddd0881e984335e8f068fad60ee0da678942cbd",
+  "model": "Inkling-2-Mini-SQ-10.strata (10471526400 bytes)",
+  "model_sha256": "ac4d452ad03e4930abd9d46f9c5eec22b2f75a1da45a1e49bd24ccd58b065934",
+  "gpu": "AMD Radeon RX 7900 XT gfx1100, 42 CUs, effective 19.98 GiB, shared with Jellyfin",
+  "dspark": "built into SQ-10 and active by default",
+  "configs": {
+    "experts_on_gpu": {
+      "flags": "--vram-experts-gb 8.60 --ram-experts-gb 0",
+      "dual_concurrent_short": {
+        "per_stream_decode_tps": [62.0, 54.0],
+        "aggregate_decode_tps": 97.7,
+        "ttft_spread_seconds": 0.27,
+        "true_parallel": true
+      },
+      "at_93497_tokens": {
+        "prefill_tps": 1075.6,
+        "decode_tps": 13.6,
+        "needle_ok": true
+      },
+      "two_windows_131072": "thrashed at 19.19 GiB; both slots stalled over 40 minutes; abandoned"
+    },
+    "experts_in_ram": {
+      "flags": "--ram-experts-gb 8.6 --vram-experts-gb 0",
+      "single_2049_tokens_decode_tps": 8.06,
+      "single_stream_prefill_tps": {
+        "30798": 245.5,
+        "61514": 240.6,
+        "122551": 225.2,
+        "244983": 200.8
+      },
+      "two_windows_131072": {
+        "vram_gib": 16.3,
+        "prompt_tokens": [112478, 112072],
+        "exact_needles_correct": [true, true],
+        "ttft_seconds": [499.2, 1971.6],
+        "prefill_tps": [225.3, 56.8],
+        "decode_tps": 3.7,
+        "batch_wall_seconds": 1980.1,
+        "prefill_parallel": false
+      }
+    }
+  },
+  "comparison_with_llamacpp": {
+    "llamacpp_qualified": {
+      "workers": 4,
+      "window_tokens": 262144,
+      "rendered_input_tokens": 252892,
+      "cold_prefill_tps": 21.1,
+      "decode_tps_per_stream": 5.22,
+      "aggregate_decode_tps": 20.87,
+      "peak_gpu_gib": 17.706
+    },
+    "strata_two_131072": {
+      "workers": 2,
+      "window_tokens": 131072,
+      "verified_input_tokens": 112478,
+      "prefill_tps": 225.3,
+      "decode_tps_per_stream": 3.7,
+      "peak_gpu_gib": 16.3
+    }
+  },
+  "verdict": "Strata reaches two 128K windows but only with experts in RAM. Prefill is roughly 10x faster than llama.cpp, while decode is slower and both worker count and context capacity are lower. With GPU-resident experts Strata is far faster per stream (54-62 tok/s, 1075 tok/s prefill) but cannot sustain two long windows on this 20 GiB card. The qualified llama.cpp deployment retains four 262144-token windows and was restored.",
+  "measurement_caveats": [
+    "Prefill serializes across the two slots; batch wall includes queueing time.",
+    "Decode rates at depth are single observations, not medians over six samples.",
+    "SQ-10 is claimed at 96.68% top-1 agreement with the original weights; that claim was not independently verified here.",
+    "DSpark speculation requires one active request, so it cannot accelerate two simultaneous decoders.",
+    "The GPU is shared with Jellyfin and VRAM figures include its usage.",
+    "Strata's HIP path exposes no host-KV support; only device KV was exercised."
+  ]
+}
