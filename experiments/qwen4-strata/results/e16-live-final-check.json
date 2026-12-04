@@ -1,0 +1,67 @@
+{
+  "image_tag": "qwen4-candidate:strata-0.1.74-q4-131k",
+  "image_id": "sha256:100f42fd83a73d3670885e529116591ab6b85facc01f337f8366635bbe65ccc4",
+  "image_matches_repo": true,
+  "health": "healthy",
+  "entrypoint": [
+    "/opt/strata-control/python/bin/python3",
+    "/usr/local/lib/serve-qwen4-strata.py"
+  ],
+  "cmd": [
+    "--serve"
+  ],
+  "ports": {
+    "8080/tcp": [
+      {
+        "HostIp": "127.0.0.1",
+        "HostPort": "18080"
+      }
+    ]
+  },
+  "model_mount": [
+    [
+      "/home/ash/models/qwen4-strata",
+      "/models",
+      false
+    ]
+  ],
+  "contract_env": {
+    "TOTAL_CONTEXT": "524288",
+    "PARALLEL": "4",
+    "KV_UNIFIED": "0",
+    "ROCR_VISIBLE_DEVICES": "0",
+    "STRATA_SLOT_RAM_RESERVE_GIB": "3"
+  },
+  "slots": [
+    [
+      0,
+      131072,
+      false
+    ],
+    [
+      1,
+      131072,
+      false
+    ],
+    [
+      2,
+      131072,
+      false
+    ],
+    [
+      3,
+      131072,
+      false
+    ]
+  ],
+  "contexts": {
+    "qwen4-35b-a3b-ud-iq4_xs": 131072,
+    "qwen4-35b-a3b": 131072
+  },
+  "chat": {
+    "content": "READY",
+    "finish": "stop",
+    "prompt_tokens": 29
+  },
+  "repo_recipe_matches_live_image": true
+}
