@@ -191,8 +191,19 @@ class LauncherConfigTests(unittest.TestCase):
                      "MODEL_FILE": "legacy.gguf"}
         config = self.launcher.build_config(inherited, Path("/run/strata"))
         self.assertEqual(config, self.launcher.build_config({}, Path("/run/strata")))
-        self.assertEqual(self.launcher.retired_env(inherited), sorted(inherited))
+        self.assertEqual(
+            self.launcher.retired_env(inherited),
+            sorted({"BATCH_SIZE", "UBATCH_SIZE", "KV_K", "KV_V", "THREADS",
+                    "MODEL_FILE"}))
         self.assertEqual(self.launcher.retired_env({}), [])
+
+    def test_capacity_contract_keys_are_silent_metadata(self):
+        for key, value in (("TOTAL_CONTEXT", "524288"), ("PARALLEL", "4"),
+                           ("KV_UNIFIED", "0")):
+            with self.subTest(key=key):
+                config = self.launcher.build_config({key: value}, Path("/run/strata"))
+                self.assertEqual(config, self.launcher.build_config({}, Path("/run/strata")))
+                self.assertEqual(self.launcher.retired_env({key: value}), [])
 
     def test_verify_hashes_is_an_opt_in_boolean(self):
         self.assertIs(self.launcher.verify_hashes_enabled({}), False)

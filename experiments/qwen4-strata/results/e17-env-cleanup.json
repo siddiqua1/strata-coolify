@@ -1,0 +1,64 @@
+{
+  "container": "2c6aa5aba226b6dbd41e2c7311e8489c0874a80c9051a5d8936d874ba7d27d44",
+  "image": "sha256:e8a60a17b7167416991b6c9033e36d6aa7631f098e54550ed78a6b8b0a19d38f",
+  "health": "healthy",
+  "stored_env_keys": [
+    "API_KEY",
+    "KV_UNIFIED",
+    "PARALLEL",
+    "ROCR_VISIBLE_DEVICES",
+    "STRATA_SLOT_RAM_RESERVE_GIB",
+    "TOTAL_CONTEXT"
+  ],
+  "runtime_env": [
+    "API_KEY",
+    "COOLIFY_APP_NAME",
+    "COOLIFY_CONTAINER_NAME",
+    "COOLIFY_ENVIRONMENT_NAME",
+    "COOLIFY_FQDN",
+    "COOLIFY_PROJECT_NAME",
+    "COOLIFY_RESOURCE_UUID",
+    "COOLIFY_SERVER_IP",
+    "COOLIFY_URL",
+    "KV_UNIFIED",
+    "LD_LIBRARY_PATH",
+    "PARALLEL",
+    "PATH",
+    "PYTHONNOUSERSITE",
+    "PYTHONPATH",
+    "PYTHONUNBUFFERED",
+    "ROCR_VISIBLE_DEVICES",
+    "SERVICE_NAME_INKLING",
+    "STRATA_SLOT_RAM_RESERVE_GIB",
+    "TOTAL_CONTEXT"
+  ],
+  "legacy_warning_lines": [],
+  "slots": [
+    [
+      0,
+      131072
+    ],
+    [
+      1,
+      131072
+    ],
+    [
+      2,
+      131072
+    ],
+    [
+      3,
+      131072
+    ]
+  ],
+  "public": {
+    "missing": 401,
+    "wrong": 401,
+    "correct": 200,
+    "aliases": [
+      "qwen4-35b-a3b",
+      "qwen4-35b-a3b-ud-iq4_xs"
+    ]
+  },
+  "note": "The default Python-urllib User-Agent receives 403 at the edge; a normal agent receives the expected 401."
+}

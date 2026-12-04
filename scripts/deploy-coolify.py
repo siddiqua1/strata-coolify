@@ -1146,6 +1146,48 @@ class Deployer:
         self._say(f'env     : API_KEY re-asserted via {method} /envs '
                   f'(literal; value not printed)')
 
+    def _sync_envs(self, expected, token, env_keys):
+        """Make Coolify's stored environment match the bundle's literal values.
+
+        Opt-in (``--sync-envs``): declared keys are overwritten with the
+        projected literal, and stored keys the bundle no longer declares are
+        deleted.  ``API_KEY`` and Coolify's own injections are never touched.
+        Values are write-only in the API, so a declared key cannot be compared;
+        it is re-asserted instead of guessed.
+        """
+        url = self._service_url(expected) + '/envs'
+        declared = dict(expected.literal_environment)
+        declared.pop('API_KEY', None)
+        listed = self._api_json('GET', url, token, None, 'envs')
+        if not isinstance(listed, list):
+            _fail('envs', 'Coolify /envs response is not a list')
+        entries = {}
+        for entry in listed:
+            if not isinstance(entry, dict) or not isinstance(entry.get('key'), str):
+                _fail('envs', 'Coolify /envs response contains a malformed entry')
+            entries[entry['key']] = entry
+        written = 0
+        for key, value in sorted(declared.items()):
+            method = 'PATCH' if key in entries else 'POST'
+            self._api_json(method, url, token,
+                           {'key': key, 'value': value, 'is_literal': True},
+                           'envs')
+            written += 1
+        stale = sorted(
+            key for key in entries
+            if key not in declared and key != 'API_KEY'
+            and not key.startswith(('COOLIFY_', 'SERVICE_NAME_')))
+        for key in stale:
+            uuid = entries[key].get('uuid')
+            if not isinstance(uuid, str) or not uuid:
+                _fail('envs', f'cannot prune {key}: the entry has no uuid')
+            self._api_json(
+                'DELETE', url + '/' + urllib.parse.quote(uuid, safe=''),
+                token, None, 'envs')
+        self._say(f'envs    : synchronized {written} declared key(s); '
+                  f'pruned {len(stale)} stale key(s)'
+                  + (f' ({", ".join(stale)})' if stale else ''))
+
     def _patch_service(self, expected, token):
         raw = yaml.safe_dump(expected.compose, sort_keys=False)
         payload = {
@@ -1475,7 +1517,7 @@ class Deployer:
         }
 
     def run(self, bundle, *, dry_run=False, timeout=DEFAULT_TIMEOUT,
-            validator=None, allow_endpoint_change=False):
+            validator=None, allow_endpoint_change=False, sync_envs=False):
         timeout = validate_timeout(timeout)
         expected = self._validate(bundle, validator)
         self._say(f'bundle  : schema {expected.schema_version} recipe '
@@ -1489,6 +1531,8 @@ class Deployer:
         old, running, env_keys = self._preflight(
             expected, token, api_key, allow_endpoint_change)
         self._reassert_api_key(expected, token, api_key, env_keys)
+        if sync_envs:
+            self._sync_envs(expected, token, env_keys)
         self._patch_service(expected, token)
         self._start(expected, token, running, old['Id'])
         current = self._wait(expected, old, timeout)
@@ -1532,6 +1576,11 @@ def main(argv=None):
     parser.add_argument('--timeout', type=float, default=DEFAULT_TIMEOUT,
                         help='bounded wait for replacement readiness (seconds)')
     parser.add_argument(
+        '--sync-envs', action='store_true',
+        help='overwrite the service\'s declared environment with the bundle '
+             'and delete stored keys the bundle no longer declares '
+             '(API_KEY and Coolify injections are kept)')
+    parser.add_argument(
         '--allow-endpoint-change', action='store_true',
         help='explicitly allow rewriting a populated, valid Coolify fqdn '
              'that differs from target.domain (otherwise refuse before any '
@@ -1544,7 +1593,8 @@ def main(argv=None):
         deployer = Deployer()
         deployer.run(bundle, dry_run=args.dry_run, timeout=timeout,
                      validator=validator,
-                     allow_endpoint_change=args.allow_endpoint_change)
+                     allow_endpoint_change=args.allow_endpoint_change,
+                     sync_envs=args.sync_envs)
     except DeployError as exc:
         print(f'deploy  : FAILED at {exc.stage}: {exc.message}', file=sys.stderr)
         return 1

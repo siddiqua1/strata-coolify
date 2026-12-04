@@ -4,12 +4,12 @@
   "status": "deployed-and-live-qualified",
   "image": {
     "tag": "qwen4-candidate:strata-0.1.74-q4-131k",
-    "id": "sha256:100f42fd83a73d3670885e529116591ab6b85facc01f337f8366635bbe65ccc4",
+    "id": "sha256:e8a60a17b7167416991b6c9033e36d6aa7631f098e54550ed78a6b8b0a19d38f",
     "base_image": "ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289",
     "dockerfile": "Dockerfile.qwen4-strata",
     "service": "inkling",
     "container": "inkling-7apmlm8onj5j6qzy9gfrnrwr",
-    "container_id_deployed": "afe43a98ab8484afae9e568e1d2c8558456add594c37cff218b1e207783feebe"
+    "container_id_deployed": "2c6aa5aba226b6dbd41e2c7311e8489c0874a80c9051a5d8936d874ba7d27d44"
   },
   "engine": {
     "version": "0.1.74",
@@ -80,11 +80,20 @@
     "warm_four_decoder_window_median_tps": 176.57,
     "warm_request_wall_aggregate_median_tps": 129.46,
     "short_c1_decode_median_tps": 86.33,
-    "short_c1_decode_control_medians_tps": [41.95, 42.0],
+    "short_c1_decode_control_medians_tps": [
+      41.95,
+      42.0
+    ],
     "medium_cold_prefill_ttft_s": 3.79,
-    "medium_control_ttft_s": [9.24, 9.27],
+    "medium_control_ttft_s": [
+      9.24,
+      9.27
+    ],
     "four_request_wall_tps": 110.6,
-    "four_request_wall_control_tps": [51.37, 48.58],
+    "four_request_wall_control_tps": [
+      51.37,
+      48.58
+    ],
     "peak_total_gpu_gib": 17.035,
     "min_host_available_gib": 7.032,
     "guard_breaches": 0,
@@ -114,5 +123,6 @@
     "experiments/qwen4-strata/results/e14-live-soak.json",
     "experiments/qwen4-strata/results/e15-live-speed.json",
     "experiments/qwen4-strata/results/e13-live-postcheck.json"
-  ]
+  ],
+  "environment_note": "Coolify stores only API_KEY plus the five declared profile keys; the previous llama.cpp keys were pruned with deploy-coolify.py --sync-envs. Coolify injections (COOLIFY_*, SERVICE_NAME_INKLING) remain and are expected."
 }

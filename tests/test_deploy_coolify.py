@@ -359,12 +359,12 @@ class FakeHTTP:
                 if self.mutation_error is not None:
                     raise self.mutation_error
                 return None
-        if url == ENVS_URL:
+        if url == ENVS_URL or url.startswith(ENVS_URL + '/'):
             if method == 'GET':
                 if self.envs_error is not None:
                     raise self.envs_error
                 return copy.deepcopy(self.envs)
-            if method in ('PATCH', 'POST'):
+            if method in ('PATCH', 'POST', 'DELETE'):
                 if self.mutation_error is not None:
                     raise self.mutation_error
                 return None
@@ -513,7 +513,7 @@ class DeployTest(unittest.TestCase):
         return deployer, docker, http, clock
 
     def attempt(self, deployer, bundle, *, dry_run=False, timeout=30.0,
-                validator=None, allow_endpoint_change=False):
+                validator=None, allow_endpoint_change=False, sync_envs=False):
         stdout = io.StringIO()
         stderr = io.StringIO()
         with redirect_stdout(stdout), redirect_stderr(stderr):
@@ -522,7 +522,8 @@ class DeployTest(unittest.TestCase):
                     bundle, dry_run=dry_run, timeout=timeout,
                     validator=(validator if validator is not None
                                else deployment_recipe.validate_bundle),
-                    allow_endpoint_change=allow_endpoint_change)
+                    allow_endpoint_change=allow_endpoint_change,
+                    sync_envs=sync_envs)
             except deploy.DeployError as exc:
                 return None, exc, stdout.getvalue(), stderr.getvalue()
         return result, None, stdout.getvalue(), stderr.getvalue()
@@ -2148,6 +2149,84 @@ class SharedContextTests(DeployTest):
                 self.assertEqual(docker.calls, [])
                 self.assertEqual(http.calls, [])
                 self.assert_no_secrets(stdout + stderr + str(error))
+
+
+class EnvSyncTests(DeployTest):
+    """Opt-in reconciliation of Coolify's stored environment with the bundle."""
+
+    def prepare(self, envs):
+        bundle = self.bundle()
+        old = container(bundle, running=True)
+        starting = container(bundle, container_id=NEW_ID, running=True,
+                             health='starting')
+        healthy = container(bundle, container_id=NEW_ID, running=True,
+                            health='healthy')
+        http = FakeHTTP(envs=envs, domain=bundle['target']['domain'])
+        deployer, docker, http, clock = self.deployer(
+            bundle, containers=[old, starting, healthy], http=http)
+        result, error, stdout, stderr = self.attempt(
+            deployer, bundle, sync_envs=True)
+        self.assertIsNone(error, msg=(stdout + stderr))
+        return bundle, http, stdout
+
+    def test_declared_keys_are_overwritten_and_stale_keys_pruned(self):
+        bundle, http, stdout = self.prepare([
+            {'key': 'API_KEY', 'value': 'masked', 'uuid': 'key-uuid'},
+            {'key': 'ROCR_VISIBLE_DEVICES', 'value': 'masked', 'uuid': 'r-uuid'},
+            {'key': 'TOTAL_CONTEXT', 'value': 'masked', 'uuid': 't-uuid'},
+            {'key': 'STRATA_LEGACY_MOE', 'value': 'masked', 'uuid': 'b-uuid'},
+            {'key': 'COOLIFY_URL', 'value': 'masked', 'uuid': 'c-uuid'},
+            {'key': 'SERVICE_NAME_INKLING', 'value': 'masked', 'uuid': 's-uuid'},
+        ])
+        declared = {k: v for k, v in bundle['compose']['services']
+                    [bundle['target']['service_name']]['environment'].items()
+                    if k != 'API_KEY'}
+        written = {
+            call['payload']['key']: call['payload']['value']
+            for call in http.calls
+            if call['url'] == ENVS_URL and call['method'] in ('PATCH', 'POST')
+            and call['payload'].get('key') != 'API_KEY'
+        }
+        self.assertEqual(written, declared)
+        deletes = [call for call in http.calls if call['method'] == 'DELETE']
+        self.assertEqual([call['url'] for call in deletes],
+                         [ENVS_URL + '/b-uuid'])
+        self.assertIn('pruned 1 stale key(s) (STRATA_LEGACY_MOE)', stdout)
+
+    def test_missing_declared_key_is_created_and_api_key_is_kept(self):
+        bundle, http, stdout = self.prepare([
+            {'key': 'API_KEY', 'value': 'masked', 'uuid': 'key-uuid'},
+            {'key': 'STRATA_LEGACY_MOE', 'value': 'masked', 'uuid': 'b-uuid'},
+        ])
+        posts = [call for call in http.calls
+                 if call['method'] == 'POST' and call['url'] == ENVS_URL
+                 and call['payload'].get('key') != 'API_KEY']
+        self.assertTrue(posts)
+        self.assertTrue(all(call['payload']['is_literal'] for call in posts))
+        deletes = [call for call in http.calls if call['method'] == 'DELETE']
+        self.assertEqual([call['url'] for call in deletes],
+                         [ENVS_URL + '/b-uuid'])
+        self.assertNotIn('API_KEY', stdout.split('synchronized', 1)[1])
+
+    def test_without_the_flag_the_stored_environment_is_untouched(self):
+        bundle = self.bundle()
+        old = container(bundle, running=True)
+        starting = container(bundle, container_id=NEW_ID, running=True,
+                             health='starting')
+        healthy = container(bundle, container_id=NEW_ID, running=True,
+                            health='healthy')
+        http = FakeHTTP(envs=[
+            {'key': 'API_KEY', 'value': 'masked', 'uuid': 'key-uuid'},
+            {'key': 'STRATA_LEGACY_MOE', 'value': 'masked', 'uuid': 'b-uuid'},
+        ], domain=bundle['target']['domain'])
+        deployer, docker, http, clock = self.deployer(
+            bundle, containers=[old, starting, healthy], http=http)
+        result, error, stdout, stderr = self.attempt(deployer, bundle)
+        self.assertIsNone(error)
+        self.assertFalse([c for c in http.calls
+                          if c['method'] == 'DELETE' or
+                          (c['url'] == ENVS_URL and c['method'] == 'POST')])
+        self.assertNotIn('synchronized', stdout)
 
 
 class TimeoutValidationTests(DeployTest):

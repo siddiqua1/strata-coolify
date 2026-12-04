@@ -147,8 +147,14 @@ FIXED_OVERRIDE_ENV = frozenset({
 # but never applied: the fixed profile above defines the runtime, so an
 # inherited value cannot silently become a tuning knob.  A launch that sets one
 # of these is warned about once, not refused.
+# The recipe declares these three as capacity metadata for the deployment
+# helper; they describe the fixed profile and are accepted silently.
+CONTRACT_ENV = frozenset({"TOTAL_CONTEXT", "PARALLEL", "KV_UNIFIED"})
+
+# Variables the previous llama.cpp deployment left on this service.  Coolify
+# kept them across the recipe change; they are accepted but never applied, and
+# a launch that still carries them is warned about once.
 RETIRED_ENV = frozenset({
-    "TOTAL_CONTEXT", "PARALLEL", "KV_UNIFIED",
     "BATCH_SIZE", "UBATCH_SIZE", "KV_K", "KV_V", "CTX_CHECKPOINTS",
     "LOAD_MODE", "MODEL_FILE", "MOE_CACHE_MIB", "MOE_CPU_SHARE",
     "MOE_PLACEMENT", "THREADS", "THREADS_BATCH", "CACHE_RAM",
@@ -202,7 +208,7 @@ def retired_env(env) -> list[str]:
 
 
 def _reject_overrides(env) -> None:
-    for name in sorted(FIXED_OVERRIDE_ENV - RETIRED_ENV):
+    for name in sorted(FIXED_OVERRIDE_ENV - RETIRED_ENV - CONTRACT_ENV):
         if name in env:
             raise ConfigError(
                 f"{name} is not configurable for the fixed candidate profile; "
