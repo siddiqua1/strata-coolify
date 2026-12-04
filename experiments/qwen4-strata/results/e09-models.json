@@ -1,0 +1,72 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "qwen4-35b-a3b-ud-iq4_xs",
+      "object": "model",
+      "created": 1796412664,
+      "owned_by": "strata",
+      "status": {
+        "value": "loaded"
+      },
+      "max_model_len": 131072,
+      "context_length": 131072,
+      "max_context_length": 131072,
+      "limit": {
+        "context": 131072,
+        "output": 131064
+      },
+      "meta": {
+        "n_ctx": 131072,
+        "llamaswap": {
+          "max_output_tokens": 131064
+        }
+      },
+      "architecture": {
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "aliases": [
+        "qwen4-35b-a3b"
+      ]
+    },
+    {
+      "id": "qwen4-35b-a3b",
+      "object": "model",
+      "created": 1796412664,
+      "owned_by": "strata",
+      "status": {
+        "value": "loaded"
+      },
+      "max_model_len": 131072,
+      "context_length": 131072,
+      "max_context_length": 131072,
+      "limit": {
+        "context": 131072,
+        "output": 131064
+      },
+      "meta": {
+        "n_ctx": 131072,
+        "llamaswap": {
+          "max_output_tokens": 131064
+        }
+      },
+      "architecture": {
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "aliases": [
+        "qwen4-35b-a3b"
+      ],
+      "alias_of": "qwen4-35b-a3b-ud-iq4_xs"
+    }
+  ]
+}

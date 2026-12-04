@@ -1,0 +1,6 @@
+{"time": 1796405698.009121, "vram_total_used_bytes": 38563840, "host_available_bytes": 32838053888, "governor": "powersave", "gpu_busy_percent": 0, "gpu_clocks": "S: 0Mhz *\n1: 500Mhz \n2: 2025Mhz", "breach": false}
+{"time": 1796405698.51025, "vram_total_used_bytes": 38563840, "host_available_bytes": 32651714560, "governor": "powersave", "gpu_busy_percent": 0, "gpu_clocks": "S: 0Mhz *\n1: 500Mhz \n2: 2025Mhz", "breach": false}
+{"time": 1796405699.011553, "vram_total_used_bytes": 38563840, "host_available_bytes": 32645607424, "governor": "powersave", "gpu_busy_percent": 0, "gpu_clocks": "S: 0Mhz *\n1: 500Mhz \n2: 2025Mhz", "breach": false}
+{"time": 1796405699.51278, "vram_total_used_bytes": 38563840, "host_available_bytes": 32642285568, "governor": "powersave", "gpu_busy_percent": 0, "gpu_clocks": "S: 0Mhz *\n1: 500Mhz \n2: 2025Mhz", "breach": false}
+{"time": 1796405700.014066, "vram_total_used_bytes": 38563840, "host_available_bytes": 32634621952, "governor": "powersave", "gpu_busy_percent": 0, "gpu_clocks": "S: 0Mhz *\n1: 500Mhz \n2: 2025Mhz", "breach": false}
+{"time": 1796405700.5151803, "vram_total_used_bytes": 38563840, "host_available_bytes": 32720957440, "governor": "powersave", "gpu_busy_percent": 0, "gpu_clocks": "S: 0Mhz *\n1: 500Mhz \n2: 2025Mhz", "breach": false}

@@ -1,0 +1,81 @@
+# Pinned Compose recipe for Qwen4-35B-A3B on the Strata 0.1.74 main GGUF
+# engine (UD-IQ4_XS, q4_0 KV, 4 x 131072 context) on machine archlinux.
+# The service key is `inkling` because it replaces that existing Coolify
+# resource in place; it keeps the same UUID, origin, alias, key and loopback
+# diagnostics port.  The image tag names the Qwen4 recipe.  No routing labels
+# or custom networks.
+#
+# From the repository root:
+#   API_KEY=... docker compose -f recipes/archlinux/qwen4-strata/compose.yaml up -d
+#
+# Never start this beside any other inference: it shares the GPU and the host's
+# 26 GiB memory budget.  The model tree at /home/ash/models/qwen4-strata is a
+# literal read-only bind and is not created by Compose.
+services:
+  inkling:
+    image: qwen4-candidate:strata-0.1.74-q4-131k
+    pull_policy: never
+    build:
+      context: ../../..
+      dockerfile: Dockerfile.qwen4-strata
+    # Explicit entrypoint and probe list so a generic local runner verifies the
+    # real launcher and readiness check rather than only the default CMD.
+    entrypoint:
+      - /opt/strata-control/python/bin/python3
+      - /usr/local/lib/serve-qwen4-strata.py
+    command: ["--serve"]
+    healthcheck:
+      test:
+        - CMD
+        - /opt/strata-control/python/bin/python3
+        - /usr/local/lib/serve-qwen4-strata.py
+        - --healthcheck
+      interval: 30s
+      timeout: 10s
+      start_period: 30m
+      retries: 3
+    restart: unless-stopped
+    stop_grace_period: 5m
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    # Numeric host GIDs on archlinux: getent group video render -> 985, 989.
+    group_add:
+      - "985"
+      - "989"
+    shm_size: 1gb
+    # Backstop below host capacity; memory+swap is the same 26 GiB so the
+    # container cannot page itself past the measured budget.
+    mem_limit: 26g
+    memswap_limit: 26g
+    cpu_shares: 512
+    environment:
+      # The bearer is the only secret and is passed as API_KEY; the launcher
+      # forwards it to the child only as STRATA_API_KEY.
+      API_KEY: "${API_KEY:?set API_KEY}"
+      # Restrict ROCm to the discrete RX 7900 XT, not the integrated GPU.
+      ROCR_VISIBLE_DEVICES: "0"
+      STRATA_SLOT_RAM_RESERVE_GIB: "3"
+      # Deployment-contract capacity fields: four 131072-token slots, not a
+      # unified pool.  The launcher refuses any other value.
+      TOTAL_CONTEXT: "524288"
+      PARALLEL: "4"
+      KV_UNIFIED: "0"
+    volumes:
+      - type: bind
+        source: /home/ash/models/qwen4-strata
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /run:size=64m,mode=0700
+    ports:
+      - "127.0.0.1:18080:8080"
+    expose:
+      - "8080"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -1,0 +1,34 @@
+{
+  "time": 1796415429.6307251,
+  "container": "afe43a98ab8484afae9e568e1d2c8558456add594c37cff218b1e207783feebe sha256:100f42fd83a73d3670885e529116591ab6b85facc01f337f8366635bbe65ccc4 healthy",
+  "public": [
+    {
+      "key_case": "missing",
+      "status": 401,
+      "redirects": 0,
+      "contexts": null
+    },
+    {
+      "key_case": "wrong",
+      "status": 401,
+      "redirects": 0,
+      "contexts": null
+    },
+    {
+      "key_case": "correct",
+      "status": 200,
+      "redirects": 0,
+      "contexts": {
+        "qwen4-35b-a3b-ud-iq4_xs": 131072,
+        "qwen4-35b-a3b": 131072
+      }
+    }
+  ],
+  "env": {
+    "PARALLEL": "4",
+    "ROCR_VISIBLE_DEVICES": "0",
+    "KV_UNIFIED": "0",
+    "STRATA_SLOT_RAM_RESERVE_GIB": "3",
+    "TOTAL_CONTEXT": "524288"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "e02a-q4-four-slot",
+  "time": 1796405814.8308935,
+  "config": "configs/e02a-q4-four-slot.json",
+  "qualification": false,
+  "passed": false,
+  "restored": true,
+  "before": {
+    "time": 1796405814.8304906,
+    "vram_total_used_bytes": 14454996992,
+    "host_available_bytes": 32194117632,
+    "governor": "powersave",
+    "gpu_busy_percent": 0,
+    "gpu_clocks": "S: 0Mhz *\n1: 500Mhz \n2: 2025Mhz"
+  },
+  "container_id": "1b056e3ff3c32bb1560f9b551a0c04628e944aaf3a2543917a064b85e5f874e6",
+  "candidate_state": {
+    "Status": "exited",
+    "Running": false,
+    "Paused": false,
+    "Restarting": false,
+    "OOMKilled": false,
+    "Dead": false,
+    "Pid": 0,
+    "ExitCode": 0,
+    "Error": "",
+    "StartedAt": "2026-12-04T17:37:00.577360933Z",
+    "FinishedAt": "2026-12-04T17:50:41.059422067Z"
+  },
+  "after": {
+    "time": 1796406655.0493305,
+    "vram_total_used_bytes": 14455009280,
+    "host_available_bytes": 32243027968,
+    "governor": "powersave",
+    "gpu_busy_percent": 0,
+    "gpu_clocks": "S: 0Mhz *\n1: 500Mhz \n2: 2025Mhz"
+  },
+  "errors": [
+    "AssertionError: Candidate exited during startup"
+  ],
+  "resource_guard_breached": false
+}

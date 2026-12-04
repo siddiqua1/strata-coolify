@@ -1,0 +1,82 @@
+{
+  "base_url": "http://127.0.0.1:18080/v1",
+  "concurrent": null,
+  "error": "HTTP request failed (status 400)",
+  "fixtures": {
+    "concurrent": [
+      {
+        "approx_tokens_estimate": 1020,
+        "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+        "characters": 4080,
+        "sha256": "83d930ca16a1254d0c64bd09e149c7787a69be8cfabc8b145af496c3f63a2539",
+        "words": 638
+      },
+      {
+        "approx_tokens_estimate": 1023,
+        "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+        "characters": 4095,
+        "sha256": "6531d325e230b3f941b49bd9bc3cd840d45a4c167e2923986a214527e8a03cd8",
+        "words": 614
+      },
+      {
+        "approx_tokens_estimate": 1023,
+        "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+        "characters": 4093,
+        "sha256": "9cf79f57cb5945859c34dfa5db48f3bf7a1da0a1b32fe38eb25f4a219852aa5c",
+        "words": 647
+      },
+      {
+        "approx_tokens_estimate": 1020,
+        "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+        "characters": 4081,
+        "sha256": "09a707f65773e75c0dfb06fcc2a6c82619135c4d60e00b8998a0ef2e9ea4a315",
+        "words": 621
+      }
+    ],
+    "medium": {
+      "approx_tokens_estimate": 8019,
+      "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+      "characters": 32077,
+      "sha256": "28d22e872f8e653b39c85d36eaf08e60b0fc9673991a14aa896875a57c435b45",
+      "words": 4990
+    },
+    "short": {
+      "approx_tokens_estimate": 1018,
+      "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+      "characters": 4073,
+      "sha256": "fe756e5628175f681442d9d7b2a2111dcb30de9988ae338140f3a9b4f28b06fc",
+      "words": 631
+    }
+  },
+  "label": "e01-current-baseline",
+  "medium": null,
+  "model": "qwen4-35b-a3b",
+  "passed": false,
+  "prompt_source": {
+    "fixture_version": 1,
+    "source": "generated"
+  },
+  "qualification": false,
+  "requested_reasoning_effort": "minimal",
+  "schema_version": 1,
+  "screen_only": true,
+  "screen_only_note": "short deterministic screen with small sample counts; medians are descriptive and are not a qualification or SLA",
+  "settings": {
+    "cache_prompt": false,
+    "chat_template_kwargs": {
+      "reasoning_effort": "minimal"
+    },
+    "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+    "max_tokens": 256,
+    "reasoning_effort": "minimal",
+    "seed_base": 123,
+    "stream": true,
+    "stream_options": {
+      "include_usage": true
+    },
+    "temperature": 0,
+    "timeout_seconds": 600.0
+  },
+  "short": null,
+  "tool": "benchmark-inkling"
+}

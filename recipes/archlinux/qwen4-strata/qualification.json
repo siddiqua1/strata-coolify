@@ -1,0 +1,118 @@
+{
+  "name": "qwen4-strata-0.1.74-iq4xs-4x131072",
+  "captured_at_utc": "2026-12-04T20:25:00Z",
+  "status": "deployed-and-live-qualified",
+  "image": {
+    "tag": "qwen4-candidate:strata-0.1.74-q4-131k",
+    "id": "sha256:100f42fd83a73d3670885e529116591ab6b85facc01f337f8366635bbe65ccc4",
+    "base_image": "ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289",
+    "dockerfile": "Dockerfile.qwen4-strata",
+    "service": "inkling",
+    "container": "inkling-7apmlm8onj5j6qzy9gfrnrwr",
+    "container_id_deployed": "afe43a98ab8484afae9e568e1d2c8558456add594c37cff218b1e207783feebe"
+  },
+  "engine": {
+    "version": "0.1.74",
+    "release": "v0.2.26",
+    "asset": "strata-q4-lite-0.1.74-linux-x86_64-hip-rx7900.tar.gz",
+    "asset_sha256": "c2c94f08d033a960e76128aeb5575f3c378be6a3a005fff4dd09c72709135470",
+    "control_asset": "strata-control-0.1.74-linux-x86_64.tar.gz",
+    "control_asset_sha256": "4ccab654f1fb1bd43389e299fe2b0073db3e14f3be20aa2b6d12da3d39d9c752",
+    "binary_build_source_marker": "f-amd-vision b57bcbc45e1a",
+    "public_tag_source_reference": "119f81f2eff98c9a4516fe563c90cb51ff9fd9f3",
+    "source_identity_note": "Pinned shipped archive; no byte-identity claim against the public source reference.",
+    "inference_program": "/opt/strata-engine/strata (multi-slot GGUF engine, not the single-sequence strata-q4-lite)"
+  },
+  "weights": {
+    "quant": "UD-IQ4_XS",
+    "repo": "unsloth/Qwen4-35B-A3B-GGUF",
+    "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+    "trunk": {
+      "file": "/home/ash/models/qwen4-strata/models/trunk40-ud-iq4_xs.gguf",
+      "bytes": 19922402432,
+      "sha256": "2d1d1cd54a2020ada6740f8b629ab2a82348f710751d67750ba477958e6fe7f7"
+    },
+    "engram_ple": {
+      "file": "/home/ash/models/qwen4-strata/models/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
+      "bytes": 11520258240,
+      "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+      "storage": "NVMe nvme0n1p3 (ROTA 0); read with --ple-io direct",
+      "storage_check": "launcher refuses a rotational device and logs the backing block device"
+    },
+    "expert_profile": {
+      "file": "/home/ash/models/qwen4-strata/models/expert-profile-40x256.bin",
+      "bytes": 81944,
+      "sha256": "2d2b771dcf90d3a9d56b0ebb4180717eade94adbf4392308dfe90782040a292c"
+    }
+  },
+  "profile": {
+    "max_context_per_slot": 131072,
+    "batch_slots": 4,
+    "combined_client_context": 524288,
+    "allocated_contexts_including_admission": 5,
+    "kv": "q4_0",
+    "kv_resident_cells": 20480,
+    "expert_cache": "auto",
+    "expert_slots_at_start": 7054,
+    "experts_total": 10240,
+    "prefill_chunk": 4096,
+    "vram_reserve_mib": 3072,
+    "memory_limit_mib": 26624,
+    "ram_keep_gib": 3,
+    "ple_io": "direct",
+    "conversation_cache_mib": 0,
+    "pool_workers": 5,
+    "spec": 2,
+    "loop": "deferred; the 0.1.74 release cannot combine the Loop add-on with AMD four-slot batching, and the native Compact tier is below the Q3 allowance",
+    "mtp": "not loaded",
+    "strata_slot_ckpt_move": "0 (required: the gfx11 default loses the turn checkpoint at a solo/batch handoff)"
+  },
+  "environment": {
+    "TOTAL_CONTEXT": "524288",
+    "PARALLEL": "4",
+    "KV_UNIFIED": "0",
+    "ROCR_VISIBLE_DEVICES": "0",
+    "STRATA_SLOT_RAM_RESERVE_GIB": "3"
+  },
+  "measured": {
+    "cold_four_full_windows_s": 289.4,
+    "warm_four_window_wall_median_s": 6.49,
+    "warm_four_decoder_window_median_tps": 176.57,
+    "warm_request_wall_aggregate_median_tps": 129.46,
+    "short_c1_decode_median_tps": 86.33,
+    "short_c1_decode_control_medians_tps": [41.95, 42.0],
+    "medium_cold_prefill_ttft_s": 3.79,
+    "medium_control_ttft_s": [9.24, 9.27],
+    "four_request_wall_tps": 110.6,
+    "four_request_wall_control_tps": [51.37, 48.58],
+    "peak_total_gpu_gib": 17.035,
+    "min_host_available_gib": 7.032,
+    "guard_breaches": 0,
+    "startup_seconds_uncontrolled_cache": 16.2
+  },
+  "tested_scope": {
+    "smoke": "passed on the deployed build: chat 42, separated reasoning, calculator tool round-trip with exact tool code",
+    "half_context": "64086 measured input tokens, three needles exact",
+    "full_context": "129616 measured input tokens, three needles exact",
+    "soak": "1 measured-cold + 6 reused warm rounds; 28/28 requests, 84/84 needles exact",
+    "warm_four_decoder_windows": "6/6 with per-slot progress",
+    "warm_prompt_reuse": "6/6 near-full (129612/129615/129617/129612 reused + 4 read)",
+    "runtime_gates": "engine 0.1.74, kv q4_0, 4 batch slots, 131072 context, 10240 experts"
+  },
+  "not_proved": [
+    "context above 131072 per slot or more than four concurrent windows",
+    "coding/SWE parity or a quality comparison against the previous Qwen4 deployment",
+    "Loop quality or performance on this hardware",
+    "MTP/batch speculation gains",
+    "lossless equivalence: q4_0 KV, gfx11 8-bit hyper-connections, compatibility BF16 conversions and native expert execution can change numerics"
+  ],
+  "evidence": [
+    "experiments/qwen4-strata/PLAN.md",
+    "experiments/qwen4-strata/results/e14-live-smoke.json",
+    "experiments/qwen4-strata/results/e14-live-half.json",
+    "experiments/qwen4-strata/results/e14-live-full.json",
+    "experiments/qwen4-strata/results/e14-live-soak.json",
+    "experiments/qwen4-strata/results/e15-live-speed.json",
+    "experiments/qwen4-strata/results/e13-live-postcheck.json"
+  ]
+}

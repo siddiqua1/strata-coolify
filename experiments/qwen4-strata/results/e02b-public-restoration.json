@@ -1,0 +1,22 @@
+{
+  "time": 1796406941.9914596,
+  "origin": "https://llm.ash-siddiqui.com",
+  "restored_alias": "qwen4-35b-a3b",
+  "checks": [
+    {
+      "key_case": "missing",
+      "http_status": 401,
+      "redirects": 0
+    },
+    {
+      "key_case": "wrong",
+      "http_status": 401,
+      "redirects": 0
+    },
+    {
+      "key_case": "correct",
+      "http_status": 200,
+      "redirects": 0
+    }
+  ]
+}

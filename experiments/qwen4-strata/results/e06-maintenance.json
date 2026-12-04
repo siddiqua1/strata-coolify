@@ -1,0 +1,46 @@
+{
+  "id": "e06-q4-four-slot-soak",
+  "time": 1796407918.3487256,
+  "config": "configs/e06-q4-four-slot.json",
+  "qualification": false,
+  "passed": false,
+  "restored": true,
+  "before": {
+    "time": 1796407918.3481855,
+    "vram_total_used_bytes": 14454439936,
+    "host_available_bytes": 31719419904,
+    "governor": "powersave",
+    "gpu_busy_percent": 0,
+    "gpu_clocks": "S: 0Mhz *\n1: 500Mhz \n2: 2025Mhz"
+  },
+  "harness_sha256": "be18b623852690bab71d442aaaf84751ed19c8b1dbd8286210567665598baab7",
+  "fixture_sha256": "d8e3c6077f9d59eec19c9e9fd4c2ea63231d4b7bc6132957517dc310390b8a2c",
+  "container_id": "6fe9c48f7c55e4ae2e58f38bdd25d4071108a2df6df63816c27ba29ef1536942",
+  "startup_seconds_uncontrolled_cache": 16.19845377607271,
+  "native_four_slots_allocated": true,
+  "candidate_state": {
+    "Status": "exited",
+    "Running": false,
+    "Paused": false,
+    "Restarting": false,
+    "OOMKilled": false,
+    "Dead": false,
+    "Pid": 0,
+    "ExitCode": 0,
+    "Error": "",
+    "StartedAt": "2026-12-04T18:12:11.270983784Z",
+    "FinishedAt": "2026-12-04T18:20:15.246546532Z"
+  },
+  "after": {
+    "time": 1796408427.6184564,
+    "vram_total_used_bytes": 14454804480,
+    "host_available_bytes": 31396556800,
+    "governor": "powersave",
+    "gpu_busy_percent": 0,
+    "gpu_clocks": "S: 0Mhz *\n1: 500Mhz \n2: 2025Mhz"
+  },
+  "errors": [
+    "AssertionError: Candidate soak gate failed"
+  ],
+  "resource_guard_breached": false
+}

@@ -1,0 +1,78 @@
+{
+  "id": "e12-recipe-local-validation",
+  "time": 1796414943.4121559,
+  "qualification": false,
+  "passed": true,
+  "restored": true,
+  "checks": {
+    "models": [
+      "qwen4-35b-a3b",
+      "qwen4-35b-a3b-ud-iq4_xs"
+    ],
+    "slots": [
+      {
+        "id": 0,
+        "n_ctx": 131072
+      },
+      {
+        "id": 1,
+        "n_ctx": 131072
+      },
+      {
+        "id": 2,
+        "n_ctx": 131072
+      },
+      {
+        "id": 3,
+        "n_ctx": 131072
+      }
+    ],
+    "auth_missing": 401,
+    "auth_wrong": 401,
+    "admin_denials": {
+      "GET /": 403,
+      "GET /config": 403,
+      "GET /api-monitor": 403,
+      "POST /settings": 403,
+      "POST /load": 403,
+      "POST /unload": 403,
+      "POST /v1/vram": 403,
+      "POST /slots/0/save": 403
+    },
+    "chat": {
+      "content": "42",
+      "finish": "stop"
+    },
+    "tool": {
+      "call": {
+        "name": "echo_code",
+        "arguments": "{\"code\":\"TOOL-1234\"}"
+      },
+      "final": "TOOL-1234"
+    }
+  },
+  "errors": [],
+  "before": {
+    "time": 1796414943.4234948,
+    "vram_total_used_bytes": 14455234560,
+    "host_available_bytes": 31352360960,
+    "governor": "powersave"
+  },
+  "compose_up_exit": 0,
+  "container_id": "662ce3f82a3c790c916f6700b2c1d2f13ff6012979d69c58aadde9fc9ba2cb3e",
+  "healthy_seconds": 0.00861669098958373,
+  "image": "sha256:a14761a273f84066904b0d3c1950d99bbb70b865a21af3a10648c1adcadaac06",
+  "peak": {
+    "time": 1796414967.1689732,
+    "vram_total_used_bytes": 18282958848,
+    "host_available_bytes": 9239306240,
+    "governor": "powersave"
+  },
+  "compose_down_exit": 0,
+  "after": {
+    "time": 1796414974.4029841,
+    "vram_total_used_bytes": 14455209984,
+    "host_available_bytes": 31345049600,
+    "governor": "powersave"
+  }
+}

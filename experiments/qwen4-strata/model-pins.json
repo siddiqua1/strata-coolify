@@ -1,0 +1,53 @@
+{
+  "model": "Qwen4-35B-A3B",
+  "quant": "UD-IQ4_XS",
+  "source_repo": "unsloth/Qwen4-35B-A3B-GGUF",
+  "source_revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+  "source_files": [
+    {
+      "path": "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+      "bytes": 20516282464,
+      "sha256": "513d029c8c267ee07c9d6742dd9958629bb73d4046604524ce3a6734b813120c"
+    },
+    {
+      "path": "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
+      "bytes": 11520258240,
+      "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+    }
+  ],
+  "derived_files": [
+    {
+      "name": "trunk40-ud-iq4_xs.gguf",
+      "bytes": 19922402432,
+      "sha256": "2d1d1cd54a2020ada6740f8b629ab2a82348f710751d67750ba477958e6fe7f7",
+      "generator": "Control 0.1.74 tools/qwen4_split_gguf.py; --gguf shard1 --out trunk40-ud-iq4_xs.gguf",
+      "note": "Byte-sliced merged projections; MTP block excluded, PLE stays in shard2."
+    },
+    {
+      "name": "expert-profile-40x256.bin",
+      "bytes": 81944,
+      "sha256": "2d2b771dcf90d3a9d56b0ebb4180717eade94adbf4392308dfe90782040a292c",
+      "generator": "terminal/tools/qwen4_neutral_profile.py from public commit 119f81f2eff98c9a4516fe563c90cb51ff9fd9f3"
+    }
+  ],
+  "pack_generator": "Control 0.1.74 tools/iq_pack.py --gguf trunk40-ud-iq4_xs.gguf --out pack --compat-bf16",
+  "pack_conversion_scope": "382 tensor conversions: 80 exact, 302 rounded, maximum absolute error 0.0156; routed experts and PLE bytes unchanged. Not a BF16 reconstruction or cross-engine lossless claim.",
+  "release": "v0.2.26",
+  "engine_version": "0.1.74",
+  "engine_asset": "strata-q4-lite-0.1.74-linux-x86_64-hip-rx7900.tar.gz",
+  "engine_asset_sha256": "c2c94f08d033a960e76128aeb5575f3c378be6a3a005fff4dd09c72709135470",
+  "binary_build_source_marker": "f-amd-vision b57bcbc45e1a",
+  "public_tag_source_reference": "119f81f2eff98c9a4516fe563c90cb51ff9fd9f3",
+  "source_identity_note": "Pinned shipped archive; no claim that the public source reference is byte-identical to the release binary.",
+  "control_asset": "strata-control-0.1.74-linux-x86_64.tar.gz",
+  "control_asset_sha256": "4ccab654f1fb1bd43389e299fe2b0073db3e14f3be20aa2b6d12da3d39d9c752",
+  "experimental_image_id": "sha256:738d5e7db4b7b48385134aeacf04e3d6eb0c9941b43d057de433f20160be8a1e",
+  "runtime_quality_trades": [
+    "Rotated q4_0 K/V storage with host streaming",
+    "Upstream gfx11 defaults quantize hyper-connection projections to 8-bit at load",
+    "Native expert GPU/CPU execution and compatibility BF16 conversions may differ numerically"
+  ],
+  "loop": "deferred by user; no Loop flags or artifacts loaded",
+  "mtp": "not loaded in the initial candidate; native prompt lookup remains enabled",
+  "status": "candidate; model/source pins are not performance or full-context qualification"
+}

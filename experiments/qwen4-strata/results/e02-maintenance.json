@@ -1,0 +1,28 @@
+{
+  "id": "e02-q4-four-slot",
+  "time": 1796405694.422515,
+  "config": "configs/e02-q4-four-slot.json",
+  "qualification": false,
+  "passed": false,
+  "restored": true,
+  "before": {
+    "time": 1796405694.4217207,
+    "vram_total_used_bytes": 14738960384,
+    "host_available_bytes": 31029932032,
+    "governor": "powersave",
+    "gpu_busy_percent": 0,
+    "gpu_clocks": "S: 0Mhz *\n1: 500Mhz \n2: 2025Mhz"
+  },
+  "after": {
+    "time": 1796405723.1552246,
+    "vram_total_used_bytes": 14454996992,
+    "host_available_bytes": 32245694464,
+    "governor": "powersave",
+    "gpu_busy_percent": 0,
+    "gpu_clocks": "S: 0Mhz *\n1: 500Mhz \n2: 2025Mhz"
+  },
+  "errors": [
+    "AssertionError: Hardware calibration failed"
+  ],
+  "resource_guard_breached": false
+}

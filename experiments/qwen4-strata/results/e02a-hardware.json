@@ -1,0 +1,1 @@
+{"samples":6,"cpu_memcpy_logical_gb_s":24.482,"cpu_memcpy_read_plus_write_gb_s":48.963,"device_memcpy_logical_gb_s":323.836,"device_memcpy_read_plus_write_gb_s":647.673,"pinned_pcie_h2d_gb_s":28.037,"fp16_gemm_4096_tflops":88.093,"gemm_first_value":4096.0}

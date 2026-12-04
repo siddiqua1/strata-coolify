@@ -1,0 +1,43 @@
+{
+  "id": "e09-q4-speed-screen",
+  "time": 1796412634.879748,
+  "config": "configs/e09-q4-speed-screen.json",
+  "qualification": false,
+  "passed": true,
+  "restored": true,
+  "before": {
+    "time": 1796412634.879324,
+    "vram_total_used_bytes": 14718828544,
+    "host_available_bytes": 30513750016,
+    "governor": "powersave",
+    "gpu_busy_percent": 0,
+    "gpu_clocks": "S: 0Mhz *\n1: 500Mhz \n2: 2025Mhz"
+  },
+  "image_id": "sha256:738d5e7db4b7b48385134aeacf04e3d6eb0c9941b43d057de433f20160be8a1e",
+  "container_id": "01eb407d4724d7267b8aa40b8cc7be091be4a7bd58dc0023b35356ab9cea4d62",
+  "startup_seconds_uncontrolled_cache": 16.275077572092414,
+  "native_four_slots_allocated": true,
+  "candidate_state": {
+    "Status": "exited",
+    "Running": false,
+    "Paused": false,
+    "Restarting": false,
+    "OOMKilled": false,
+    "Dead": false,
+    "Pid": 0,
+    "ExitCode": 0,
+    "Error": "",
+    "StartedAt": "2026-12-04T19:30:48.152891651Z",
+    "FinishedAt": "2026-12-04T19:31:40.565744258Z"
+  },
+  "after": {
+    "time": 1796412712.9019978,
+    "vram_total_used_bytes": 14454730752,
+    "host_available_bytes": 31659278336,
+    "governor": "powersave",
+    "gpu_busy_percent": 0,
+    "gpu_clocks": "S: 0Mhz *\n1: 500Mhz \n2: 2025Mhz"
+  },
+  "errors": [],
+  "resource_guard_breached": false
+}

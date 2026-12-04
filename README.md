@@ -1,6 +1,19 @@
 # Strata on Coolify
 
-> **Inkling 2 Mini is live:** OpenAI-compatible API at
+> **Current deployment:** Qwen4-35B-A3B on Strata 0.1.74 (Unsloth UD-IQ4_XS,
+> `q4_0` KV) is live on the generic OpenAI-compatible origin
+> <https://llm.ash-siddiqui.com/v1>, serving the alias `qwen4-35b-a3b` (API key
+> required) with four 131072-token slots, 524288 combined. It passed smoke,
+> 64K/129.6K needle retrieval and a one-cold/six-warm four-window soak; the
+> Loop add-on is deliberately deferred because 0.1.74 cannot combine it with
+> AMD four-slot batching. The origin is model-agnostic: a deployment may change
+> the served model without changing the client URL, and DSH follows the
+> endpoint's `/v1/models` listing instead of pinning an alias. The recipe is
+> [recipes/archlinux/qwen4-strata](<recipes/archlinux/qwen4-strata/compose.yaml>);
+> see its [qualification record](<recipes/archlinux/qwen4-strata/qualification.json>)
+> and the [optimisation log](<experiments/qwen4-strata/PLAN.md>).
+>
+> **Inkling 2 Mini (rollback baseline):** OpenAI-compatible API at
 > <https://inkling.ash-siddiqui.com/v1>, model `inkling-2-mini` (API key required).
 > HIP / UD-Q3_K_XL passed four distinct nearly-full **262144-token total windows**
 > (input **plus** output), eight retrieval rounds and actual four-way decoding.
@@ -26,7 +39,7 @@ Local testing and Coolify deployment now run from machine recipes, not root comp
 4. **Deploy:** export both `COOLIFY_TOKEN` and `API_KEY` securely, then run `python3 scripts/deploy-coolify.py .generated/inkling.json --timeout 900`.
 5. **Verify** the actual image, literal environment and slots, then the client route `https://inkling.ash-siddiqui.com/v1`; Coolify's route origin is the exact `http://inkling.ash-siddiqui.com`.
 
-Only `archlinux/inkling` has a Coolify target. The original Strata deployment below is an existing legacy resource, left untouched; its local recipe (`recipes/archlinux/strata/compose.yaml`, port `18081`) has no Coolify target yet. Full steps, resource warnings and recovery: [deployment workflow](<docs/deployment-workflow.md>).
+`archlinux/qwen4-strata`, the superseded `archlinux/qwen4-35b-a3b`, and the Inkling recipes all project to the same Coolify service; deploy one at a time. The original Strata deployment below is an existing legacy resource, left untouched; its local recipe (`recipes/archlinux/strata/compose.yaml`, port `18081`) has no Coolify target yet. Full steps, resource warnings and recovery: [deployment workflow](<docs/deployment-workflow.md>).
 
 ## Original Strata deployment (legacy, untouched)
 

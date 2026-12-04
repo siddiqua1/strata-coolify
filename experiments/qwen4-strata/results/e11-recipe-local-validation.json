@@ -1,0 +1,25 @@
+{
+  "id": "e11-recipe-local-validation",
+  "time": 1796414887.8703134,
+  "qualification": false,
+  "passed": false,
+  "restored": true,
+  "checks": {},
+  "errors": [
+    "RuntimeError: local recipe did not become healthy"
+  ],
+  "before": {
+    "time": 1796414887.8795974,
+    "vram_total_used_bytes": 14716956672,
+    "host_available_bytes": 31024521216,
+    "governor": "powersave"
+  },
+  "compose_up_exit": 0,
+  "compose_down_exit": 0,
+  "after": {
+    "time": 1796414922.220503,
+    "vram_total_used_bytes": 14717063168,
+    "host_available_bytes": 31255805952,
+    "governor": "powersave"
+  }
+}

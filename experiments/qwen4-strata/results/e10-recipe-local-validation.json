@@ -1,0 +1,26 @@
+{
+  "id": "e10-recipe-local-validation",
+  "time": 1796414782.3974345,
+  "qualification": false,
+  "passed": false,
+  "restored": true,
+  "checks": {},
+  "errors": [
+    "compose up: a_default Creating \n Network qwen4-strata_default Creating \n Network qwen4-strata_default Created \n Network qwen4-strata_default Created \n Container qwen4-strata-inkling-1 Creating \n Container qwen4-strata-inkling-1 Created \n Container qwen4-strata-inkling-1 Starting \n Container qwen4-strata-inkling-1 Started \n Container qwen4-strata-inkling-1 Waiting \ncontainer qwen4-strata-inkling-1 is unhealthy",
+    "RuntimeError: compose up failed"
+  ],
+  "before": {
+    "time": 1796414782.4069695,
+    "vram_total_used_bytes": 14972301312,
+    "host_available_bytes": 29968175104,
+    "governor": "powersave"
+  },
+  "compose_up_exit": 1,
+  "compose_down_exit": 0,
+  "after": {
+    "time": 1796414795.282998,
+    "vram_total_used_bytes": 14716973056,
+    "host_available_bytes": 31215230976,
+    "governor": "powersave"
+  }
+}

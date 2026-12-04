@@ -1,0 +1,14 @@
+{
+  "time": 1796407159.8163815,
+  "unrelated_baseline_count": 31,
+  "stable_ids": 30,
+  "changed": [
+    {
+      "name": "coolify-sentinel",
+      "old_id": "8acc343e10d5ea7556d66b98190960f04c241374dc9c17fbf30b8178c340a842",
+      "current_id": "1ae7c302820822be0d135c7fda684cfc15fc33830a727bb3745278d4b9001296"
+    }
+  ],
+  "mutations_requested": 0,
+  "note": "Observed identity comparison only; does not assert cause of external changes."
+}

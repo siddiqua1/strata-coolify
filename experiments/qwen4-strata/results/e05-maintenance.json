@@ -1,0 +1,44 @@
+{
+  "id": "e05-q4-context-gates",
+  "time": 1796407350.3248906,
+  "config": "configs/e05-q4-four-slot.json",
+  "qualification": false,
+  "passed": true,
+  "restored": true,
+  "before": {
+    "time": 1796407350.3241289,
+    "vram_total_used_bytes": 14718935040,
+    "host_available_bytes": 30765899776,
+    "governor": "powersave",
+    "gpu_busy_percent": 0,
+    "gpu_clocks": "S: 0Mhz *\n1: 500Mhz \n2: 2025Mhz"
+  },
+  "harness_sha256": "a797c558652063e5b2796acc3861cdf973722e378e65632e0a06ea043e13bd27",
+  "fixture_sha256": "8a494b17aeeb69ef610115718d0aafa940ca3a6e7bff4660395c10a572e8e985",
+  "container_id": "5cc078ff771f456e0bbfb2d61cce4cdf34d292a17df7f289b1e2d32efd6e78b4",
+  "startup_seconds_uncontrolled_cache": 14.219607077073306,
+  "native_four_slots_allocated": true,
+  "candidate_state": {
+    "Status": "exited",
+    "Running": false,
+    "Paused": false,
+    "Restarting": false,
+    "OOMKilled": false,
+    "Dead": false,
+    "Pid": 0,
+    "ExitCode": 0,
+    "Error": "",
+    "StartedAt": "2026-12-04T18:02:31.101904223Z",
+    "FinishedAt": "2026-12-04T18:04:34.870317986Z"
+  },
+  "after": {
+    "time": 1796407487.1987104,
+    "vram_total_used_bytes": 14454439936,
+    "host_available_bytes": 31947051008,
+    "governor": "powersave",
+    "gpu_busy_percent": 0,
+    "gpu_clocks": "S: 0Mhz *\n1: 500Mhz \n2: 2025Mhz"
+  },
+  "errors": [],
+  "resource_guard_breached": false
+}

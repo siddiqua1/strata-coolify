@@ -2,7 +2,7 @@
 
 Canonical inputs are machine recipes under `recipes/<machine>/<recipe>/`: `compose.yaml` for local runs, plus `coolify.json` only where a Coolify target exists. `scripts/project-coolify.py` projects them into a deterministic, offline JSON bundle; `scripts/deploy-coolify.py` applies that bundle. Both `archlinux/inkling-strata-fast` (normal) and the frozen `archlinux/inkling` (rollback) have Coolify targets on the same service.
 
-> **Status (confirmed):** `inkling-strata-fast` is live at the stable endpoint and initial-64K-qualified; the deploy helper succeeded, and the public postcheck passed with the URL, model alias, and key unchanged. Full 256K capacity remains unproved, and the frozen `archlinux/inkling` baseline remains the rollback.
+> **Status (confirmed):** `archlinux/qwen4-strata` is live on the generic origin `https://llm.ash-siddiqui.com/v1` as alias `qwen4-35b-a3b`: Strata 0.1.74 main GGUF engine, Unsloth UD-IQ4_XS, `q4_0` KV, four 131072-token slots (524288 combined), Go-based Loop deliberately deferred. The live deployment passed smoke, half-context, full-context and the one-cold/six-warm four-window soak; see [`qualification.json`](<../recipes/archlinux/qwen4-strata/qualification.json>). The previous `archlinux/qwen4-35b-a3b` llama.cpp recipe is superseded but remains a projectable fallback. The Inkling recipes remain the frozen rollback: `inkling-strata-fast` passed the initial-64K mixed gate, and `archlinux/inkling` is the older rollback. Full 256K-per-slot capacity remains unproved.
 
 Run the steps in order. Each step ends in a check; if a check fails, stop there.
 
@@ -64,9 +64,11 @@ The bundle preserves the target route **origin** — scheme and host only, no pa
 
 ### Stable client contract
 
-Clients and harness configs use the base URL `https://inkling.ash-siddiqui.com/v1`, the model alias `inkling-2-mini`, and the existing `API_KEY` from `.env`. Those three are the public contract and stay fixed across image, engine, and profile changes. Do not substitute the `/v1` client URL for the origin in Coolify metadata or projection, and do not put the origin in a client config.
+The generic **origin** is the long-lived contract: `https://llm.ash-siddiqui.com/v1`, with the existing `API_KEY` from `.env`. The served model alias is a property of the deployed recipe (`qwen4-35b-a3b` today, `inkling-2-mini` for the Inkling recipes), so a client that hard-codes one breaks on a model swap. DSH's `local` route follows `GET /v1/models` and therefore tracks the alias automatically. Clients that cannot discover the id must be updated with the recipe. Do not substitute the `/v1` client URL for the origin in Coolify metadata or projection, and do not put the origin in a client config.
 
 A normal image, engine, or profile upgrade updates the existing resource: same Coolify UUID (`7apmlm8onj5j6qzy9gfrnrwr`), service, hostname, model alias, and key. It is not a new resource, hostname, alias, or generated key.
+
+**Coolify keeps a service's environment across a recipe change.** It retained the old llama.cpp keys (`BATCH_SIZE`, `KV_K`, `THREADS`, `TOTAL_CONTEXT=262144`, …) when `qwen4-strata` replaced them. The Qwen4 launcher therefore accepts such inherited names but never applies them: it warns once and keeps its fixed profile. The projected Compose still declares the deployment contract (`TOTAL_CONTEXT=524288`, `PARALLEL=4`, `KV_UNIFIED=0`), which is what the helper uses to verify `4 × n_ctx=131072`. Do not "fix" a Qwen4 start by copying those values into the runtime; they are capacity metadata.
 
 Both recipes target that one service: `archlinux/inkling-strata-fast` is the normal recipe, and `archlinux/inkling` is frozen as the rollback recipe. They are exclusive alternatives for the same UUID, service, hostname, alias, and key, not two resources; deploy one at a time and never create a second Coolify resource.
 

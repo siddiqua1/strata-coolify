@@ -1,11 +1,14 @@
 # Qwen4-35B-A3B Hosting & Optimisation Plan
 
+> **Superseded 2026-12-04:** the live deployment is now `recipes/archlinux/qwen4-strata` — Strata 0.1.74, Unsloth UD-IQ4_XS, `q4_0` KV, four 131072-token slots (524288 combined), Loop deferred. It passed smoke, 64K/129.6K needle retrieval and the six-warm four-window soak, and measures ~86 tok/s single-stream decode against ~42 tok/s for the llama.cpp recipe below. The text below records the previous deployment and its hill-climb plan; keep it as the fallback and comparison.
+
 ## Current target
 
 - **Model:** `ggml-org/Qwen4-35B-A3B-GGUF` — `Qwen4-35B-A3B-Q4_K_M.gguf` (36,007,915,136 bytes, SHA-256 `064e8f1ca0dd253ca8e6ee0120824aec43c005163654e69f7f770bf640197dea`), staged at `/home/ash/models/qwen4-35b-a3b/Qwen4-35B-A3B-Q4_K_M.gguf` (NVMe).
 - **Engine:** Upstream `ggml-org/llama.cpp` `b12973` (ROCm/HIP `gfx1100` via ROCm 7.2.4 runtime closure), image `qwen4-coolify:hip-b12973` (`Dockerfile.qwen4`).
 - **Recipe:** `recipes/archlinux/qwen4-35b-a3b/compose.yaml` + `coolify.json`.
 - **Shared Coolify target:** reuses existing service UUID `7apmlm8onj5j6qzy9gfrnrwr` (`service_name: inkling`) with generic origin `http://llm.ash-siddiqui.com` (public client base `https://llm.ash-siddiqui.com/v1`, alias `qwen4-35b-a3b`).
+- **Client contract:** the origin is generic; clients read the alias from `GET /v1/models`. DSH's `local` route declares `discoverModels` and refreshes that listing every minute, so a redeploy with a different alias appears without a DSH config edit. The Inkling recipes project to the same Coolify service and remain the rollback.
 - **Context goal:** Currently deployed at `TOTAL_CONTEXT=262144` (256K tokens) shared across `PARALLEL=4` agents via `--kv-unified` (1M unified pool verified to allocate at `N_CPU_MOE=32`, deferred to hill-climb).
 
 ## Architecture & memory math (RX 7900 XT 20 GiB VRAM, 46 GiB RAM)
