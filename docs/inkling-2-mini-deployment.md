@@ -1,6 +1,6 @@
 # Inkling 2 Mini: qualified live deployment
 
-OpenAI-compatible base URL: **https://inkling.ash-siddiqui.com/v1**; model **`inkling-2-mini`**. Bearer API key required. This is a separate Coolify resource; original Strata is untouched.
+OpenAI-compatible base URL: **https://inkling.ash-siddiqui.com/v1**; model **`inkling-2-mini`**. Bearer API key required. This is a separate Coolify resource; original Strata is untouched. The client endpoint is HTTPS through Cloudflare; the Coolify route origin is exactly **`http://inkling.ash-siddiqui.com`** (scheme and host, no path), and deployment preserves that origin.
 
 ## API usage
 
@@ -18,7 +18,7 @@ Keep concurrency **at most four**, prefixes stable, and effort constant across t
 
 ## What was measured
 
-[Full-context evidence](<experiments/inkling/results/e12-full-four.json>) qualifies four **262144-token total windows**, including system/tools/input/output—not 262144 input tokens plus output. Four distinct rendered inputs were **252892, 252890, 252878, 252879** tokens, each with **8192 reply allowance + 1024 reserve**.
+[Full-context evidence](<../experiments/inkling/results/e12-full-four.json>) qualifies four **262144-token total windows**, including system/tools/input/output—not 262144 input tokens plus output. Four distinct rendered inputs were **252892, 252890, 252878, 252879** tokens, each with **8192 reply allowance + 1024 reserve**.
 
 - **8/8 rounds passed:** 32 exact retrieval answers, 96 needle values at approximately 10/50/90% depth; every server prompt count agreed with the measured count.
 - All four streams actually decoded in contiguous overlapping windows, not merely allocated slots or simultaneous prefill. Near-full prefix reuse replayed at most **4 tokens**.
@@ -29,11 +29,11 @@ Keep concurrency **at most four**, prefixes stable, and effort constant across t
 
 This validates the measured retrieval/cache/concurrency scope, **not SWE/coding parity**, vision, drafting or speculative decoding. Only string `tool_choice: "required"` with a single tool was validated; this fork does not support named-tool-choice objects. Vulkan and optional `gpu-loop-experts` placement were only built/researched/unit-tested: **not model-qualified and not enabled**.
 
-Strata's own v0.2.20 release now supports Mini, but its HIP build has no host-KV path and needs FP16/FP8 device caches, so four 256K windows do not fit this card with weights. That is why this deployment stayed on llama.cpp; details and a bounded A/B outline are in the [Strata update note](<docs/strata-inkling-update.md>).
+Strata's own v0.2.20 release now supports Mini, but its HIP build has no host-KV path and needs FP16/FP8 device caches, so four 256K windows do not fit this card with weights. That is why this deployment stayed on llama.cpp; details and a bounded A/B outline are in the [Strata update note](<strata-inkling-update.md>).
 
 ## Exact serving recipe
 
-Use the [Compose definition](<docker-compose.inkling.yml>), [HIP build](<Dockerfile.inkling>) and [entrypoint](<scripts/serve-inkling.sh>); source defaults are synchronized to the qualified 6656 MiB cache / microbatch 1. Pin artifacts, not merely a mutable image tag:
+Use the canonical [machine recipe](<../recipes/archlinux/inkling/compose.yaml>), [HIP build](<../Dockerfile.inkling>) and [entrypoint](<../scripts/serve-inkling.sh>); source defaults are synchronized to the qualified 6656 MiB cache / microbatch 1. The local recipe publishes only on `127.0.0.1:18080`; the Coolify target uses service port `8080` and the exact route origin above. The origin is not the client `/v1` URL. Pin artifacts, not merely a mutable image tag:
 
 | Setting | Qualified value |
 | --- | --- |
@@ -50,11 +50,11 @@ Use the [Compose definition](<docker-compose.inkling.yml>), [HIP build](<Dockerf
 | Checkpoints / loader / RAM prompt cache | `1 / none / 0` |
 | Container resources | RAM **17 GiB**, memory+swap **17 GiB** (no extra swap), CPU shares **512** |
 
-In Coolify select the Inkling Compose resource, service port `8080`, read-only HDD model mount, and `API_KEY` as a secret. Keep GPU device selection constrained to the discrete card. Verify actual image/env, `/slots` capacities and resource limits after recreation; allocation alone is not qualification.
+Deploy through the [deployment workflow](<deployment-workflow.md>): it projects the recipe and its Coolify metadata, including the exact route origin. Inkling is the only configured Coolify target, and the helper acts on that target only. The recipe keeps the read-only HDD model mount, supplies `API_KEY` from the environment, and constrains GPU selection to the discrete card. After recreation verify actual image/env, `/slots` capacities and resource limits; allocation alone is not qualification.
 
 ## Reproduce qualification privately
 
-The [qualifier](<scripts/qualify-inkling.py>) is **nonstreaming** and uses diagnostic endpoints. Run via host-local `127.0.0.1:18080`, not the public long-prefill route. `INKLING_KEY_FILE` below is an operator-supplied placeholder for a securely provisioned key file, not a published private path. Run smoke first, then half-context retrieval before the expensive full test:
+The [qualifier](<../scripts/qualify-inkling.py>) is **nonstreaming** and uses diagnostic endpoints. Run via host-local `127.0.0.1:18080`, not the public long-prefill route. `INKLING_KEY_FILE` below is an operator-supplied placeholder for a securely provisioned key file, not a published private path. Run smoke first, then half-context retrieval before the expensive full test:
 
 ```sh
 python3 scripts/qualify-inkling.py --base-url http://127.0.0.1:18080 \
@@ -68,12 +68,12 @@ python3 scripts/qualify-inkling.py --base-url http://127.0.0.1:18080 \
   --samples 8 --warm-concurrent --warm-retrieval --reuse-preparation --timeout 21600 --progress
 ```
 
-Report the last six eligible rounds after two warmups. Do not overlap qualification with other inference experiments. See the [historical log](<experiments/inkling/PLAN.md>) for controls and earlier candidates.
+Report the last six eligible rounds after two warmups. Do not overlap qualification with other inference experiments. See the [historical log](<../experiments/inkling/PLAN.md>) for controls and earlier candidates.
 
 ## Serving security and lifecycle
 
-- Post-promotion public checks passed: TLS/correct model, missing/wrong keys **401**, structured chat and calculator `19 + 23 → 42` roundtrip.
+- Post-promotion public checks passed: TLS/correct model, missing/wrong keys **401** without redirects, structured chat and calculator `19 + 23 → 42` roundtrip. The service is live and healthy; a 401 probe is a negative-key check, not an outage.
 - Public cold SSE test: **8146 prompt tokens**, **386.493 s** wall, first semantic text **384.98 s**, **12 heartbeats** about 30 s apart before text, **32 server-generated tokens**, and `[DONE]`. Cloudflare traversal exceeded 125 s without an added proxy. Streaming is required for long public HTTPS prefills; configure adequate read/overall timeouts. A fifth queued request is **not qualified**; heartbeats while awaiting a slot are not guaranteed.
 - Port `127.0.0.1:18080` is **host-only diagnostics**, not a LAN endpoint. Use authenticated public HTTPS for clients; do not expose diagnostic ports or secrets.
 - Docker restart policy remains **`unless-stopped`**. The qualification guard is temporary; it is **not installed as a production daemon**.
-- The [guard helper](<scripts/watch-inkling.py>) can run separately with an **18.5 GiB total GPU-used ceiling / 3 GiB host-available floor**. This is not a container GPU quota. It resolves a target to an immutable container ID: rearm it after every recreation, without hardcoding an old ID. SIGTERM requests shutdown, not proof of exit; verify exit and follow up only while idle.
+- The [guard helper](<../scripts/watch-inkling.py>) can run separately with an **18.5 GiB total GPU-used ceiling / 3 GiB host-available floor**. This is not a container GPU quota. It resolves a target to an immutable container ID: rearm it after every recreation, without hardcoding an old ID. SIGTERM requests shutdown, not proof of exit; verify exit and follow up only while idle.

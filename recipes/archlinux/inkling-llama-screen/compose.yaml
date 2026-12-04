@@ -1,0 +1,84 @@
+# Local one-shot Compose recipe for a short synthetic all-GPU llama-bench
+# screen on machine archlinux. This is not a serving deployment, not a semantic
+# quality test, and not a four 256K capacity qualification. It loads the same
+# model bytes as the qualified baseline, but all layers are GPU-resident
+# (-ngl 99), the microbatch is 128 and the short context uses 1,024 prompt /
+# 256 generation tokens: placement, microbatch and context all differ from the
+# four long windows. Nothing here replaces or bounds that deployment.
+#
+# Run it from any directory with:
+#   docker compose -f recipes/archlinux/inkling-llama-screen/compose.yaml run --rm inkling-llama-screen
+#
+# Stop the llama.cpp baseline and anything else using the GPU before starting:
+# this container binds /dev/kfd and /dev/dri and takes the same 17 GiB memory
+# backstop. The HDD model directory is mounted read-only at /models; this
+# recipe does not copy, rewrite or delete that cache.
+#
+# llama-bench loads the model, runs the fixed repetitions and exits. It is not
+# a server and exposes no HTTP endpoint. The pinned hip image already contains
+# /opt/llama/llama-bench, so no engine host mount or LD_LIBRARY_PATH override
+# is needed. No API key or LLAMA_ARG environment is used.
+#
+# Reuse the pinned local runtime image; never pull or rebuild it. Its immutable
+# local image ID is
+# sha256:d0a2effe59f39b4005beb2bc911be368bb50d054a917ed0c5cab69ed18c8e645.
+services:
+  inkling-llama-screen:
+    image: inkling-coolify:hip-e07
+    pull_policy: never
+    entrypoint: ["/opt/llama/llama-bench"]
+    command:
+      - "-m"
+      - "/models/Inkling-2-Mini-UD-Q3_K_XL.gguf"
+      - "-ngl"
+      - "99"
+      - "-ctk"
+      - "q4_0"
+      - "-ctv"
+      - "q4_0"
+      - "-fa"
+      - "on"
+      - "-lm"
+      - "none"
+      - "-b"
+      - "128"
+      - "-ub"
+      - "128"
+      - "-t"
+      - "6"
+      - "-p"
+      - "1024"
+      - "-n"
+      - "256"
+      - "-r"
+      - "3"
+      - "-o"
+      - "json"
+    restart: "no"
+    stop_grace_period: 30s
+    healthcheck:
+      disable: true
+    network_mode: "none"
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    # Numeric host GIDs on archlinux: getent group video render -> 985, 989.
+    group_add:
+      - "985"
+      - "989"
+    shm_size: 1gb
+    # Same backstop as the native benchmark; other services share this machine.
+    mem_limit: 17g
+    memswap_limit: 17g
+    cpu_shares: 512
+    environment:
+      # Restrict ROCm to the discrete RX 7900 XT, not the integrated GPU.
+      ROCR_VISIBLE_DEVICES: "0"
+    volumes:
+      # Same Q3 GGUF bytes as the qualified baseline, read-only from HDD.
+      - type: bind
+        source: /mnt/hdd/models/inkling-2-mini
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false

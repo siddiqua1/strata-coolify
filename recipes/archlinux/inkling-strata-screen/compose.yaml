@@ -1,0 +1,101 @@
+# Local one-shot Compose recipe for a short synthetic Strata engine
+# microbenchmark on machine archlinux. This is not a serving deployment, not a
+# semantic-quality or full-context serving test, and not a qualification of the
+# engine, model or host. The explicit 32,768-token max-context applies to every
+# slot in full, not as a divided share; the fixed 1,024-token prompt and
+# 256-token generation fit it, and --bench raises the allocation if prompt plus
+# generation would exceed it. No larger-context capability is implied.
+#
+# Run it from any directory with:
+#   docker compose -f recipes/archlinux/inkling-strata-screen/compose.yaml run --rm inkling-strata-screen
+#
+# Stop the llama.cpp baseline and anything else using the GPU before starting:
+# this container binds /dev/kfd and /dev/dri and takes the same 17 GiB memory
+# backstop. Do not run it while either local Inkling recipe is serving.
+#
+# Stage and verify the active model with the sibling `scripts/stage-model.py`
+# before starting. Both mounts are literal, read-only binds with
+# create_host_path false, so a missing or mismatched path must fail the run
+# rather than be created. The HDD model cache used by the baseline is
+# deliberately left in place: this recipe mounts only the NVMe active-model
+# directory and does not copy, rewrite or delete the HDD cache.
+#
+# The engine directory is the pinned 0.1.66 HIP runtime (binary plus bundled
+# libraries) and is reused as-is. Installed BUILD source 2e87c08db18a has
+# engine files identical to Strata tag v0.2.20 / a34979f. Native --serve is a
+# stdin/stdout protocol wrapper rather than HTTP; this profile deliberately
+# runs --bench one-shot. There is no build and no Coolify target.
+services:
+  inkling-strata-screen:
+    # Reuse the pinned local runtime image; never pull or rebuild it. Its
+    # immutable local image ID is
+    # sha256:d0a2effe59f39b4005beb2bc911be368bb50d054a917ed0c5cab69ed18c8e645.
+    image: inkling-coolify:hip-e07
+    pull_policy: never
+    entrypoint: ["/opt/strata/strata-inkling"]
+    # `--max-context 32768` is source-controlled and stays identical across the
+    # P1 plain, P1 auto/draft and P4 overrides; only --parallel and --draft
+    # change. `--draft off` is honored by the pinned bench even though its help
+    # omits the flag.
+    command:
+      - "--bench"
+      - "--native"
+      - "/models/Inkling-2-Mini-SQ-10.strata"
+      - "--max-context"
+      - "32768"
+      - "--parallel"
+      - "1"
+      - "--kv"
+      - "fp8"
+      - "--prompt-len"
+      - "1024"
+      - "--gen"
+      - "256"
+      - "--vram-experts-gb"
+      - "8.6"
+      - "--ram-experts-gb"
+      - "0"
+      - "--vram-reserve-mib"
+      - "3072"
+      - "--cpu-threads"
+      - "6"
+      - "--draft"
+      - "off"
+    restart: "no"
+    stop_grace_period: 30s
+    healthcheck:
+      disable: true
+    network_mode: "none"
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    # Numeric host GIDs on archlinux: getent group video render -> 985, 989.
+    group_add:
+      - "985"
+      - "989"
+    shm_size: 1gb
+    # Same backstop as the canonical recipe; other services share this machine.
+    mem_limit: 17g
+    memswap_limit: 17g
+    cpu_shares: 512
+    environment:
+      # Restrict ROCm to the discrete RX 7900 XT, not the integrated GPU.
+      ROCR_VISIBLE_DEVICES: "0"
+      LD_LIBRARY_PATH: "/opt/strata:/opt/llama"
+    volumes:
+      # Pinned engine and bundled libraries. The host directory is literal
+      # configuration; do not inspect or create it from tests.
+      - type: bind
+        source: /home/ash/.local/share/strata/components/shapes/inkling2/engine/0.1.66-linux-x86_64-hip-rx7900
+        target: /opt/strata
+        read_only: true
+        bind:
+          create_host_path: false
+      # NVMe active-model staging area; verify it with scripts/stage-model.py
+      # before starting. The HDD cache remains untouched.
+      - type: bind
+        source: /home/ash/models/inkling-2-mini
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false

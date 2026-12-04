@@ -1,0 +1,449 @@
+{
+ "schema_version": 1,
+ "name": "e16-strata-decode-ab",
+ "kind": "screen (small samples, descriptive medians; not a qualification)",
+ "question": "Why does the deployed Inkling decode slower than Strata advertises for the RX 7900 XT?",
+ "window": {
+  "authorization": "user selected 'Run it now' (ask_user_question ab-window)",
+  "live_stopped_utc": "2026-12-02T01:18:58Z",
+  "live_restored_utc": "2026-12-02T01:31:45Z",
+  "live_container": "inkling-7apmlm8onj5j6qzy9gfrnrwr (same container restarted, not redeployed)",
+  "public_postcheck": {
+   "verified_at_utc": "2026-12-02T01:31:48.773890+00:00",
+   "missing_key_status": 401,
+   "wrong_key_status": 401,
+   "public_chat_answer": 42,
+   "public_tool_roundtrip_passed": true,
+   "stable_key_unchanged": true,
+   "same_container_id": true,
+   "passed": true
+  }
+ },
+ "advertised": {
+  "model_card_7900xt_sq10": "54.7+ one request, about 78+ with Beam, prompt 2,685 (strata-engine/Inkling-2-Mini-Strata README)",
+  "release_v0.2.23_7900xt_sq15": "counting 77.5 -> 153.8 with DFlash 2, single request, pre-final test build"
+ },
+ "fixed": {
+  "card": "RX 7900 XT 20 GB (gfx1100), host Ryzen 7 9800X3D",
+  "weights": "Inkling-2-Mini-SQ-10.strata sha256 ac4d452ad03e4930abd9d46f9c5eec22b2f75a1da45a1e49bd24ccd58b065934",
+  "server": "official strata-control 0.1.70 serve.server in image sha256:7759b2b7e0d8a373aad3bf7b342e0a88fae00045dd61347819d5b41e2e2b09a7",
+  "requests": "one at a time, streaming, thinking off (reasoning_effort none), max_tokens 512, seeds 101/102 (short) 200-202 (long)",
+  "decode_metric": "client-side (completion_tokens-1)/(last-first content delta); matches engine timings within 0.5% where both exist (BGEN omits predicted_ms on natural stop)",
+  "prompts_sha256": {
+   "counting": "7fe3043b4e2cc4941057bedbeef01134642949f7fe07eb9eaac3044de0453f89",
+   "code": "fe76b23215b73c61e27daf6c881a1bbc3d7395ddbb636610b125c980697d8d77",
+   "chat": "68b4cf6fba92da5844b430e4f32418833746ac297c53256df8495313a6a45895",
+   "long_code": "2de69589b27fbcdd40d80e4141972ff9a3831080792cec2313d3b7caa125d1ac"
+  },
+  "long_prompt_tokens": 30750
+ },
+ "configs": {
+  "deployed": "bounded 0.1.70 engine, live recipe env: 1x262144 + 3x32768, fp8 KV, --draft off, forced BGEN",
+  "deployed-dflash2": "same as deployed + --draft dflash2 --draft-beam 1 --draft-adapt, dflash2.safetensors beside the model (launcher bypassed for this screen only)",
+  "stock-off": "official rx7900 strata-inkling 0.1.70 (asset sha256 ba3fc159...), --parallel 1 --max-context 32768, engine-default KV (fp16), --draft off",
+  "stock-off-fp8": "stock-off + --kv fp8",
+  "stock-dflash2": "stock-off with drafting dflash2 (control adds --draft dflash2 --draft-beam 1 --draft-adapt); drafter strata-engine/Inkling-2-Mini-DFlash2@04ecd36f mix sha256 cf7dbb08..."
+ },
+ "results": {
+  "deployed": {
+   "peak_vram_gib": 16.955,
+   "startup_s": 10.2,
+   "guard_breaches": 0,
+   "kv_dtype": "fp8",
+   "batch_slots": 4,
+   "max_context": 262144,
+   "drafting": "off",
+   "drafts_accepted": 0,
+   "drafts_offered": 0,
+   "cells": {
+    "counting@t0": {
+     "median_client_decode_tps": 74.7,
+     "n": 2,
+     "server": [
+      75.0,
+      74.7
+     ]
+    },
+    "counting@t1": {
+     "median_client_decode_tps": 75.1,
+     "n": 2,
+     "server": [
+      74.4
+     ]
+    },
+    "code@t0": {
+     "median_client_decode_tps": 73.4,
+     "n": 2,
+     "server": [
+      73.6,
+      73.4
+     ]
+    },
+    "code@t1": {
+     "median_client_decode_tps": 73.0,
+     "n": 2,
+     "server": [
+      73.0,
+      73.3
+     ]
+    },
+    "chat@t0": {
+     "median_client_decode_tps": 73.8,
+     "n": 2,
+     "server": []
+    },
+    "chat@t1": {
+     "median_client_decode_tps": 73.2,
+     "n": 2,
+     "server": []
+    },
+    "long_code@t0": {
+     "median_client_decode_tps": 39.7,
+     "n": 2,
+     "server": [
+      39.9,
+      39.7
+     ]
+    },
+    "long_code@t1": {
+     "median_client_decode_tps": 39.8,
+     "n": 1,
+     "server": [
+      39.9
+     ]
+    }
+   },
+   "long_cold_prefill_tps": 1034.0,
+   "long_cold_ttft_s": 29.78,
+   "long_prompt_tokens": 30750
+  },
+  "deployed-dflash2": {
+   "peak_vram_gib": 17.385,
+   "startup_s": 12.2,
+   "guard_breaches": 0,
+   "kv_dtype": "fp8",
+   "batch_slots": 4,
+   "max_context": 262144,
+   "drafting": "dflash2",
+   "drafts_accepted": 3541,
+   "drafts_offered": 4193,
+   "cells": {
+    "counting@t0": {
+     "median_client_decode_tps": 151.0,
+     "n": 2,
+     "server": [
+      154.4,
+      148.2
+     ]
+    },
+    "counting@t1": {
+     "median_client_decode_tps": 114.0,
+     "n": 2,
+     "server": []
+    },
+    "code@t0": {
+     "median_client_decode_tps": 121.0,
+     "n": 2,
+     "server": [
+      123.3,
+      119.1
+     ]
+    },
+    "code@t1": {
+     "median_client_decode_tps": 110.5,
+     "n": 2,
+     "server": [
+      104.8,
+      116.5
+     ]
+    },
+    "chat@t0": {
+     "median_client_decode_tps": 82.3,
+     "n": 2,
+     "server": []
+    },
+    "chat@t1": {
+     "median_client_decode_tps": 70.5,
+     "n": 2,
+     "server": [
+      68.9
+     ]
+    },
+    "long_code@t0": {
+     "median_client_decode_tps": 60.4,
+     "n": 2,
+     "server": [
+      61.3,
+      59.7
+     ]
+    },
+    "long_code@t1": {
+     "median_client_decode_tps": null,
+     "n": 0,
+     "server": []
+    }
+   },
+   "long_cold_prefill_tps": 1045.0,
+   "long_cold_ttft_s": 29.46,
+   "long_prompt_tokens": 30750
+  },
+  "stock-off": {
+   "peak_vram_gib": 12.398,
+   "startup_s": 10.2,
+   "guard_breaches": 0,
+   "kv_dtype": "fp16",
+   "batch_slots": 1,
+   "max_context": 32768,
+   "drafting": "off",
+   "drafts_accepted": 0,
+   "drafts_offered": 0,
+   "cells": {
+    "counting@t0": {
+     "median_client_decode_tps": 78.9,
+     "n": 2,
+     "server": [
+      79.2,
+      78.9
+     ]
+    },
+    "counting@t1": {
+     "median_client_decode_tps": 80.1,
+     "n": 2,
+     "server": [
+      81.3,
+      81.2
+     ]
+    },
+    "code@t0": {
+     "median_client_decode_tps": 77.9,
+     "n": 2,
+     "server": [
+      78.2,
+      77.9
+     ]
+    },
+    "code@t1": {
+     "median_client_decode_tps": 77.5,
+     "n": 2,
+     "server": [
+      77.7,
+      77.6
+     ]
+    },
+    "chat@t0": {
+     "median_client_decode_tps": 77.7,
+     "n": 2,
+     "server": [
+      77.6,
+      77.5
+     ]
+    },
+    "chat@t1": {
+     "median_client_decode_tps": 77.6,
+     "n": 2,
+     "server": [
+      77.2,
+      77.9
+     ]
+    },
+    "long_code@t0": {
+     "median_client_decode_tps": 52.8,
+     "n": 2,
+     "server": [
+      52.9,
+      52.8
+     ]
+    },
+    "long_code@t1": {
+     "median_client_decode_tps": 52.7,
+     "n": 1,
+     "server": [
+      52.8
+     ]
+    }
+   },
+   "long_cold_prefill_tps": 1270.0,
+   "long_cold_ttft_s": 24.24,
+   "long_prompt_tokens": 30750
+  },
+  "stock-off-fp8": {
+   "peak_vram_gib": 11.573,
+   "startup_s": 10.2,
+   "guard_breaches": 0,
+   "kv_dtype": "fp8",
+   "batch_slots": 1,
+   "max_context": 32768,
+   "drafting": "off",
+   "drafts_accepted": 0,
+   "drafts_offered": 0,
+   "cells": {
+    "counting@t0": {
+     "median_client_decode_tps": 74.7,
+     "n": 2,
+     "server": [
+      76.0,
+      73.7
+     ]
+    },
+    "counting@t1": {
+     "median_client_decode_tps": 72.6,
+     "n": 2,
+     "server": [
+      74.5,
+      71.8
+     ]
+    },
+    "code@t0": {
+     "median_client_decode_tps": 71.1,
+     "n": 2,
+     "server": [
+      68.1,
+      74.4
+     ]
+    },
+    "code@t1": {
+     "median_client_decode_tps": 74.1,
+     "n": 2,
+     "server": [
+      74.3,
+      74.1
+     ]
+    },
+    "chat@t0": {
+     "median_client_decode_tps": 75.1,
+     "n": 2,
+     "server": [
+      74.9,
+      74.8
+     ]
+    },
+    "chat@t1": {
+     "median_client_decode_tps": 74.2,
+     "n": 2,
+     "server": [
+      74.0,
+      74.1
+     ]
+    },
+    "long_code@t0": {
+     "median_client_decode_tps": 40.0,
+     "n": 2,
+     "server": [
+      40.1,
+      40.1
+     ]
+    },
+    "long_code@t1": {
+     "median_client_decode_tps": null,
+     "n": 0,
+     "server": [
+      40.5
+     ]
+    }
+   },
+   "long_cold_prefill_tps": 1138.0,
+   "long_cold_ttft_s": 27.05,
+   "long_prompt_tokens": 30750
+  },
+  "stock-dflash2": {
+   "peak_vram_gib": 12.827,
+   "startup_s": 10.2,
+   "guard_breaches": 0,
+   "kv_dtype": "fp16",
+   "batch_slots": 1,
+   "max_context": 32768,
+   "drafting": "dflash2",
+   "drafts_accepted": 5002,
+   "drafts_offered": 6407,
+   "cells": {
+    "counting@t0": {
+     "median_client_decode_tps": 156.5,
+     "n": 2,
+     "server": [
+      160.1,
+      153.6
+     ]
+    },
+    "counting@t1": {
+     "median_client_decode_tps": 113.3,
+     "n": 2,
+     "server": [
+      124.4,
+      116.3
+     ]
+    },
+    "code@t0": {
+     "median_client_decode_tps": 131.5,
+     "n": 2,
+     "server": [
+      131.2,
+      132.2
+     ]
+    },
+    "code@t1": {
+     "median_client_decode_tps": 112.6,
+     "n": 2,
+     "server": [
+      112.9,
+      112.8
+     ]
+    },
+    "chat@t0": {
+     "median_client_decode_tps": 85.0,
+     "n": 2,
+     "server": [
+      86.6,
+      83.8
+     ]
+    },
+    "chat@t1": {
+     "median_client_decode_tps": 75.0,
+     "n": 2,
+     "server": [
+      75.4,
+      74.9
+     ]
+    },
+    "long_code@t0": {
+     "median_client_decode_tps": 89.2,
+     "n": 2,
+     "server": [
+      93.5,
+      85.1
+     ]
+    },
+    "long_code@t1": {
+     "median_client_decode_tps": 70.2,
+     "n": 1,
+     "server": [
+      70.5
+     ]
+    }
+   },
+   "long_cold_prefill_tps": 1276.0,
+   "long_cold_ttft_s": 24.13,
+   "long_prompt_tokens": 30750
+  }
+ },
+ "findings": [
+  "Strata's figure reproduces here: stock 0.1.70 + DFlash 2 decodes counting at 156.5 tok/s (advertised 153.8).",
+  "At short context the drafter is essentially the whole gap: deployed 73-75 tok/s vs stock+DFlash 2 157 counting / 131 code / 85 chat (greedy).",
+  "At a 30.7K prompt: deployed 39.7 = stock fp8 40.0; fp16 KV lifts it to 52.8; fp16 + DFlash 2 to 89.2.",
+  "The bounded-KV patch, 4 slots, forced BGEN and 262144 max context cost under 1% (deployed vs stock-off-fp8).",
+  "DFlash 2 works in the deployed shape (60.4 at 30.7K, 121 code, 151 counting) for +0.43 GiB VRAM (peak 17.39 GiB); it only engages with one active request on this card.",
+  "Drafting gain depends on content and sampling: chat at temperature 1.0 shows no gain."
+ ],
+ "live_traffic_snapshot_before_window": {
+  "requests": 79,
+  "prompt_tokens": 1862704,
+  "reused_prompt_tokens": 48813,
+  "output_tokens": 21147,
+  "note": "prefix reuse 2.6%; several 34-39K requests cancelled by the client at 125.5 s while queued for slot 0 or prefilling"
+ },
+ "not_proved": [
+  "quality parity of drafted output",
+  "drafter benefit under concurrent requests",
+  "fp16 KV in the 256K+3x32K shape (does not fit)",
+  "any change to the live recipe"
+ ]
+}

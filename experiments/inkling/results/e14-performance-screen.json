@@ -1,0 +1,1211 @@
+{
+  "experiment": "E14",
+  "title": "Inkling 2 Mini performance window: UB1 vs UB4 and synthetic native screens",
+  "status": "complete",
+  "64k": "stopped_at_seven_minute_budget",
+  "restoration": "restored",
+  "screen_only": true,
+  "qualification": false,
+  "observed_at_utc": "2026-11-23T17:46:54Z",
+  "evidence_window": {
+    "ub1_started_utc": "2026-11-23T16:52:34.722121+00:00",
+    "followup_window_started_utc": "2026-11-23T17:14:25.289673+00:00",
+    "final_screen_started_utc": "2026-11-23T17:22:20.913980+00:00",
+    "completed_cases_as_of_utc": "2026-11-23T17:46:54Z",
+    "final_screen_ended_utc": "2026-11-23T17:45:25.216705+00:00",
+    "window_wall_seconds": 3170.4945921478793
+  },
+  "promotion": {
+    "ub1_baseline_authoritative": true,
+    "ub1_changed": false,
+    "ub4_promoted": false,
+    "ub4_coolify_target": false,
+    "restoration_verified": true,
+    "final_public_check": "passed",
+    "candidates_promoted": false
+  },
+  "fixed_config": {
+    "image": "inkling-coolify:hip-e07",
+    "image_id": "sha256:d0a2effe59f39b4005beb2bc911be368bb50d054a917ed0c5cab69ed18c8e645",
+    "engine": "b12588-mix-c0c3de8 HIP",
+    "model_file": "Inkling-2-Mini-UD-Q3_K_XL.gguf",
+    "model_sha256": "f72f396d1b479b14d76346df80baa449c8b1f399653bff38fa4764b359a40048",
+    "kv": "q4_0",
+    "moe_cache_mib": 6656,
+    "cpu_expert_share": 0,
+    "total_context": 1048576,
+    "parallel": 4,
+    "context_per_slot": 262144,
+    "ram_limit": "17g",
+    "memory_plus_swap_limit": "17g",
+    "only_changed_variable": {
+      "name": "UBATCH_SIZE",
+      "ub1": 1,
+      "ub4": 4,
+      "ub16": 16
+    }
+  },
+  "startup": {
+    "source_field": "startup_seconds_warm_filesystem",
+    "normalized_field": "startup_seconds_uncontrolled_cache",
+    "ub1": 116.80719897104427,
+    "ub4": 110.7108300498221,
+    "caveat": "Cache state was uncontrolled. Do not read this as an HDD-vs-NVMe engine-load A/B or as a controlled warm-cache measurement."
+  },
+  "http_ab": {
+    "ub1": {
+      "base_url": "http://127.0.0.1:18080/v1",
+      "concurrent": {
+        "active_window_aggregate_tps": null,
+        "active_window_aggregate_tps_unavailable_reason": "semantic event timing does not provide actual token counters between the first and last events",
+        "batch_wall_seconds": 200.10622137994505,
+        "overlap_definition": "max(0, min(last_semantic_delta_time) - max(first_semantic_delta_time))",
+        "overlap_seconds": 33.984486499102786,
+        "request_wall_aggregate_tps": 5.117282176128417,
+        "request_wall_aggregate_tps_scope": "sum of server usage.completion_tokens / batch_wall_seconds; includes prefill, queueing, network, and non-decode time; not per-slot throughput",
+        "requests": 4,
+        "rounds": 1,
+        "samples": [
+          {
+            "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+            "decode_tps_source": "server_timings_predicted_n",
+            "estimated_decode_tps": null,
+            "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+            "fixture": "concurrent_0",
+            "fixture_sha256": "83d930ca16a1254d0c64bd09e149c7787a69be8cfabc8b145af496c3f63a2539",
+            "index": 0,
+            "last_semantic_seconds": 199.26973554003052,
+            "phase": "concurrent",
+            "prompt_tokens_estimated": 1020,
+            "request_wall_seconds": 199.2698234738782,
+            "seed": 123,
+            "semantic_window_seconds": 91.4024322279729,
+            "server_decode_tps": 2.4589160512132664,
+            "server_decode_tps_source": "timings.predicted_n",
+            "server_predicted_ms": 104110.915,
+            "server_predicted_tokens": 256,
+            "server_prefill_tokens": 844,
+            "server_prefill_tps": 8.870083191501333,
+            "server_prefill_tps_source": "timings.prompt_n",
+            "server_prompt_ms": 95151.306,
+            "time_to_first_semantic_seconds": 107.86730331205763,
+            "usage": {
+              "completion_tokens": 256,
+              "prompt_tokens": 844,
+              "total_tokens": 1100
+            },
+            "usage_decode_tps": null,
+            "usage_decode_tps_source": null,
+            "usage_prefill_tps": null,
+            "usage_prefill_tps_source": null
+          },
+          {
+            "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+            "decode_tps_source": "server_timings_predicted_n",
+            "estimated_decode_tps": null,
+            "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+            "fixture": "concurrent_1",
+            "fixture_sha256": "6531d325e230b3f941b49bd9bc3cd840d45a4c167e2923986a214527e8a03cd8",
+            "index": 1,
+            "last_semantic_seconds": 200.10565142612904,
+            "phase": "concurrent",
+            "prompt_tokens_estimated": 1023,
+            "request_wall_seconds": 200.10575084201992,
+            "seed": 124,
+            "semantic_window_seconds": 35.62891124817543,
+            "server_decode_tps": 7.115290158197359,
+            "server_decode_tps_source": "timings.predicted_n",
+            "server_predicted_ms": 35978.856,
+            "server_predicted_tokens": 256,
+            "server_prefill_tokens": 835,
+            "server_prefill_tps": 5.088044124883587,
+            "server_prefill_tps_source": "timings.prompt_n",
+            "server_prompt_ms": 164110.212,
+            "time_to_first_semantic_seconds": 164.47674017795362,
+            "usage": {
+              "completion_tokens": 256,
+              "prompt_tokens": 835,
+              "total_tokens": 1091
+            },
+            "usage_decode_tps": null,
+            "usage_decode_tps_source": null,
+            "usage_prefill_tps": null,
+            "usage_prefill_tps_source": null
+          },
+          {
+            "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+            "decode_tps_source": "server_timings_predicted_n",
+            "estimated_decode_tps": null,
+            "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+            "fixture": "concurrent_2",
+            "fixture_sha256": "9cf79f57cb5945859c34dfa5db48f3bf7a1da0a1b32fe38eb25f4a219852aa5c",
+            "index": 2,
+            "last_semantic_seconds": 198.4613554070238,
+            "phase": "concurrent",
+            "prompt_tokens_estimated": 1023,
+            "request_wall_seconds": 198.46152861998416,
+            "seed": 125,
+            "semantic_window_seconds": 128.29857784695923,
+            "server_decode_tps": 1.8152085246673617,
+            "server_decode_tps_source": "timings.predicted_n",
+            "server_predicted_ms": 141030.629,
+            "server_predicted_tokens": 256,
+            "server_prefill_tokens": 840,
+            "server_prefill_tps": 14.62823057288696,
+            "server_prefill_tps_source": "timings.prompt_n",
+            "server_prompt_ms": 57423.213,
+            "time_to_first_semantic_seconds": 70.16277756006457,
+            "usage": {
+              "completion_tokens": 256,
+              "prompt_tokens": 840,
+              "total_tokens": 1096
+            },
+            "usage_decode_tps": null,
+            "usage_decode_tps_source": null,
+            "usage_prefill_tps": null,
+            "usage_prefill_tps_source": null
+          },
+          {
+            "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+            "decode_tps_source": "server_timings_predicted_n",
+            "estimated_decode_tps": null,
+            "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+            "fixture": "concurrent_3",
+            "fixture_sha256": "09a707f65773e75c0dfb06fcc2a6c82619135c4d60e00b8998a0ef2e9ea4a315",
+            "index": 3,
+            "last_semantic_seconds": 199.74365461687557,
+            "phase": "concurrent",
+            "prompt_tokens_estimated": 1020,
+            "request_wall_seconds": 199.7437660349533,
+            "seed": 126,
+            "semantic_window_seconds": 49.66356432787143,
+            "server_decode_tps": 4.117759095554804,
+            "server_decode_tps_source": "timings.predicted_n",
+            "server_predicted_ms": 62169.737,
+            "server_predicted_tokens": 256,
+            "server_prefill_tokens": 847,
+            "server_prefill_tps": 6.157037054655495,
+            "server_prefill_tps_source": "timings.prompt_n",
+            "server_prompt_ms": 137566.169,
+            "time_to_first_semantic_seconds": 150.08009028900415,
+            "usage": {
+              "completion_tokens": 256,
+              "prompt_tokens": 847,
+              "total_tokens": 1103
+            },
+            "usage_decode_tps": null,
+            "usage_decode_tps_source": null,
+            "usage_prefill_tps": null,
+            "usage_prefill_tps_source": null
+          }
+        ],
+        "summary": {
+          "completion_token_sample_count": 4,
+          "estimated_decode_sample_count": 0,
+          "median_completion_tokens": 256.0,
+          "median_estimated_decode_tps": null,
+          "median_prompt_tokens": 842.0,
+          "median_request_wall_seconds": 199.50679475441575,
+          "median_server_decode_tps": 3.2883375733840348,
+          "median_time_to_first_semantic_seconds": 128.9736968005309,
+          "median_usage_decode_tps": null,
+          "prompt_token_sample_count": 4,
+          "request_wall_sample_count": 4,
+          "sample_count": 4,
+          "server_decode_sample_count": 4,
+          "time_to_first_semantic_sample_count": 4,
+          "usage_decode_sample_count": 0
+        },
+        "total_completion_tokens": 1024
+      },
+      "fixtures": {
+        "concurrent": [
+          {
+            "approx_tokens_estimate": 1020,
+            "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+            "characters": 4080,
+            "sha256": "83d930ca16a1254d0c64bd09e149c7787a69be8cfabc8b145af496c3f63a2539",
+            "words": 638
+          },
+          {
+            "approx_tokens_estimate": 1023,
+            "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+            "characters": 4095,
+            "sha256": "6531d325e230b3f941b49bd9bc3cd840d45a4c167e2923986a214527e8a03cd8",
+            "words": 614
+          },
+          {
+            "approx_tokens_estimate": 1023,
+            "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+            "characters": 4093,
+            "sha256": "9cf79f57cb5945859c34dfa5db48f3bf7a1da0a1b32fe38eb25f4a219852aa5c",
+            "words": 647
+          },
+          {
+            "approx_tokens_estimate": 1020,
+            "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+            "characters": 4081,
+            "sha256": "09a707f65773e75c0dfb06fcc2a6c82619135c4d60e00b8998a0ef2e9ea4a315",
+            "words": 621
+          }
+        ],
+        "medium": {
+          "approx_tokens_estimate": 8019,
+          "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+          "characters": 32077,
+          "sha256": "28d22e872f8e653b39c85d36eaf08e60b0fc9673991a14aa896875a57c435b45",
+          "words": 4990
+        },
+        "short": {
+          "approx_tokens_estimate": 1018,
+          "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+          "characters": 4073,
+          "sha256": "fe756e5628175f681442d9d7b2a2111dcb30de9988ae338140f3a9b4f28b06fc",
+          "words": 631
+        }
+      },
+      "label": "ub1",
+      "medium": {
+        "samples": [
+          {
+            "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+            "decode_tps_source": "server_timings_predicted_n",
+            "estimated_decode_tps": null,
+            "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+            "fixture": "medium",
+            "fixture_sha256": "28d22e872f8e653b39c85d36eaf08e60b0fc9673991a14aa896875a57c435b45",
+            "index": 0,
+            "last_semantic_seconds": 331.643083659932,
+            "phase": "medium",
+            "prompt_tokens_estimated": 8019,
+            "request_wall_seconds": 331.6432315357961,
+            "seed": 123,
+            "semantic_window_seconds": 11.917348318034783,
+            "server_decode_tps": 21.21435087856831,
+            "server_decode_tps_source": "timings.predicted_n",
+            "server_predicted_ms": 12067.303,
+            "server_predicted_tokens": 256,
+            "server_prefill_tokens": 6420,
+            "server_prefill_tps": 20.09012165713988,
+            "server_prefill_tps_source": "timings.prompt_n",
+            "server_prompt_ms": 319560.036,
+            "time_to_first_semantic_seconds": 319.72573534189723,
+            "usage": {
+              "completion_tokens": 256,
+              "prompt_tokens": 6420,
+              "total_tokens": 6676
+            },
+            "usage_decode_tps": null,
+            "usage_decode_tps_source": null,
+            "usage_prefill_tps": null,
+            "usage_prefill_tps_source": null
+          }
+        ],
+        "samples_requested": 1,
+        "summary": {
+          "completion_token_sample_count": 1,
+          "estimated_decode_sample_count": 0,
+          "median_completion_tokens": 256,
+          "median_estimated_decode_tps": null,
+          "median_prompt_tokens": 6420,
+          "median_request_wall_seconds": 331.6432315357961,
+          "median_server_decode_tps": 21.21435087856831,
+          "median_time_to_first_semantic_seconds": 319.72573534189723,
+          "median_usage_decode_tps": null,
+          "prompt_token_sample_count": 1,
+          "request_wall_sample_count": 1,
+          "sample_count": 1,
+          "server_decode_sample_count": 1,
+          "time_to_first_semantic_sample_count": 1,
+          "usage_decode_sample_count": 0
+        }
+      },
+      "model": "inkling-2-mini",
+      "passed": true,
+      "prompt_source": {
+        "file_sha256": "eb6e91a102e4d95b5580f2db5ffaef2812b0ee6d37f813970c31e92cf005ff8f",
+        "source": "file"
+      },
+      "qualification": false,
+      "schema_version": 1,
+      "screen_only": true,
+      "screen_only_note": "short deterministic screen with small sample counts; medians are descriptive and are not a qualification or SLA",
+      "settings": {
+        "cache_prompt": false,
+        "chat_template_kwargs": {
+          "reasoning_effort": "minimal"
+        },
+        "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+        "max_tokens": 256,
+        "reasoning_effort": "minimal",
+        "seed_base": 123,
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        },
+        "temperature": 0,
+        "timeout_seconds": 600.0
+      },
+      "short": {
+        "samples": [
+          {
+            "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+            "decode_tps_source": "server_timings_predicted_n",
+            "estimated_decode_tps": null,
+            "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+            "fixture": "short",
+            "fixture_sha256": "fe756e5628175f681442d9d7b2a2111dcb30de9988ae338140f3a9b4f28b06fc",
+            "index": 0,
+            "last_semantic_seconds": 53.957501663127914,
+            "phase": "short",
+            "prompt_tokens_estimated": 1018,
+            "request_wall_seconds": 53.95763254817575,
+            "seed": 123,
+            "semantic_window_seconds": 11.724418813129887,
+            "server_decode_tps": 21.55963766333952,
+            "server_decode_tps_source": "timings.predicted_n",
+            "server_predicted_ms": 11874.04,
+            "server_predicted_tokens": 256,
+            "server_prefill_tokens": 832,
+            "server_prefill_tps": 19.77388890767778,
+            "server_prefill_tps_source": "timings.prompt_n",
+            "server_prompt_ms": 42075.689,
+            "time_to_first_semantic_seconds": 42.23308284999803,
+            "usage": {
+              "completion_tokens": 256,
+              "prompt_tokens": 832,
+              "total_tokens": 1088
+            },
+            "usage_decode_tps": null,
+            "usage_decode_tps_source": null,
+            "usage_prefill_tps": null,
+            "usage_prefill_tps_source": null
+          },
+          {
+            "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+            "decode_tps_source": "server_timings_predicted_n",
+            "estimated_decode_tps": null,
+            "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+            "fixture": "short",
+            "fixture_sha256": "fe756e5628175f681442d9d7b2a2111dcb30de9988ae338140f3a9b4f28b06fc",
+            "index": 1,
+            "last_semantic_seconds": 53.13814366282895,
+            "phase": "short",
+            "prompt_tokens_estimated": 1018,
+            "request_wall_seconds": 53.13826732384041,
+            "seed": 124,
+            "semantic_window_seconds": 11.485167504986748,
+            "server_decode_tps": 21.99536069728043,
+            "server_decode_tps_source": "timings.predicted_n",
+            "server_predicted_ms": 11638.818,
+            "server_predicted_tokens": 256,
+            "server_prefill_tokens": 832,
+            "server_prefill_tps": 20.051440621297743,
+            "server_prefill_tps_source": "timings.prompt_n",
+            "server_prompt_ms": 41493.278,
+            "time_to_first_semantic_seconds": 41.652976157842204,
+            "usage": {
+              "completion_tokens": 256,
+              "prompt_tokens": 832,
+              "total_tokens": 1088
+            },
+            "usage_decode_tps": null,
+            "usage_decode_tps_source": null,
+            "usage_prefill_tps": null,
+            "usage_prefill_tps_source": null
+          }
+        ],
+        "samples_requested": 2,
+        "summary": {
+          "completion_token_sample_count": 2,
+          "estimated_decode_sample_count": 0,
+          "median_completion_tokens": 256.0,
+          "median_estimated_decode_tps": null,
+          "median_prompt_tokens": 832.0,
+          "median_request_wall_seconds": 53.54794993600808,
+          "median_server_decode_tps": 21.777499180309974,
+          "median_time_to_first_semantic_seconds": 41.943029503920116,
+          "median_usage_decode_tps": null,
+          "prompt_token_sample_count": 2,
+          "request_wall_sample_count": 2,
+          "sample_count": 2,
+          "server_decode_sample_count": 2,
+          "time_to_first_semantic_sample_count": 2,
+          "usage_decode_sample_count": 0
+        }
+      },
+      "tool": "benchmark-inkling"
+    },
+    "ub4": {
+      "base_url": "http://127.0.0.1:18080/v1",
+      "concurrent": {
+        "active_window_aggregate_tps": null,
+        "active_window_aggregate_tps_unavailable_reason": "semantic event timing does not provide actual token counters between the first and last events",
+        "batch_wall_seconds": 100.68431542185135,
+        "overlap_definition": "max(0, min(last_semantic_delta_time) - max(first_semantic_delta_time))",
+        "overlap_seconds": 21.275145279010758,
+        "request_wall_aggregate_tps": 10.170402368130548,
+        "request_wall_aggregate_tps_scope": "sum of server usage.completion_tokens / batch_wall_seconds; includes prefill, queueing, network, and non-decode time; not per-slot throughput",
+        "requests": 4,
+        "rounds": 1,
+        "samples": [
+          {
+            "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+            "decode_tps_source": "server_timings_predicted_n",
+            "estimated_decode_tps": null,
+            "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+            "fixture": "concurrent_0",
+            "fixture_sha256": "83d930ca16a1254d0c64bd09e149c7787a69be8cfabc8b145af496c3f63a2539",
+            "index": 0,
+            "last_semantic_seconds": 100.29128090897575,
+            "phase": "concurrent",
+            "prompt_tokens_estimated": 1020,
+            "request_wall_seconds": 100.29138488299213,
+            "seed": 123,
+            "semantic_window_seconds": 30.69168720790185,
+            "server_decode_tps": 7.018264924806419,
+            "server_decode_tps_source": "timings.predicted_n",
+            "server_predicted_ms": 36476.252,
+            "server_predicted_tokens": 256,
+            "server_prefill_tokens": 844,
+            "server_prefill_tps": 29.265894171891357,
+            "server_prefill_tps_source": "timings.prompt_n",
+            "server_prompt_ms": 28839.03,
+            "time_to_first_semantic_seconds": 69.5995937010739,
+            "usage": {
+              "completion_tokens": 256,
+              "prompt_tokens": 844,
+              "total_tokens": 1100
+            },
+            "usage_decode_tps": null,
+            "usage_decode_tps_source": null,
+            "usage_prefill_tps": null,
+            "usage_prefill_tps_source": null
+          },
+          {
+            "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+            "decode_tps_source": "server_timings_predicted_n",
+            "estimated_decode_tps": null,
+            "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+            "fixture": "concurrent_1",
+            "fixture_sha256": "6531d325e230b3f941b49bd9bc3cd840d45a4c167e2923986a214527e8a03cd8",
+            "index": 1,
+            "last_semantic_seconds": 99.82916403398849,
+            "phase": "concurrent",
+            "prompt_tokens_estimated": 1023,
+            "request_wall_seconds": 99.82925816997886,
+            "seed": 124,
+            "semantic_window_seconds": 49.85323529411107,
+            "server_decode_tps": 4.598745860926631,
+            "server_decode_tps_source": "timings.predicted_n",
+            "server_predicted_ms": 55667.351,
+            "server_predicted_tokens": 256,
+            "server_prefill_tokens": 835,
+            "server_prefill_tps": 18.91094131124119,
+            "server_prefill_tps_source": "timings.prompt_n",
+            "server_prompt_ms": 44154.333,
+            "time_to_first_semantic_seconds": 49.97592873987742,
+            "usage": {
+              "completion_tokens": 256,
+              "prompt_tokens": 835,
+              "total_tokens": 1091
+            },
+            "usage_decode_tps": null,
+            "usage_decode_tps_source": null,
+            "usage_prefill_tps": null,
+            "usage_prefill_tps_source": null
+          },
+          {
+            "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+            "decode_tps_source": "server_timings_predicted_n",
+            "estimated_decode_tps": null,
+            "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+            "fixture": "concurrent_2",
+            "fixture_sha256": "9cf79f57cb5945859c34dfa5db48f3bf7a1da0a1b32fe38eb25f4a219852aa5c",
+            "index": 2,
+            "last_semantic_seconds": 99.33249374199659,
+            "phase": "concurrent",
+            "prompt_tokens_estimated": 1023,
+            "request_wall_seconds": 99.33259135391563,
+            "seed": 125,
+            "semantic_window_seconds": 67.14806916192174,
+            "server_decode_tps": 3.513445206826981,
+            "server_decode_tps_source": "timings.predicted_n",
+            "server_predicted_ms": 72862.955,
+            "server_predicted_tokens": 256,
+            "server_prefill_tokens": 840,
+            "server_prefill_tps": 31.743312090381373,
+            "server_prefill_tps_source": "timings.prompt_n",
+            "server_prompt_ms": 26462.267,
+            "time_to_first_semantic_seconds": 32.18442458007485,
+            "usage": {
+              "completion_tokens": 256,
+              "prompt_tokens": 840,
+              "total_tokens": 1096
+            },
+            "usage_decode_tps": null,
+            "usage_decode_tps_source": null,
+            "usage_prefill_tps": null,
+            "usage_prefill_tps_source": null
+          },
+          {
+            "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+            "decode_tps_source": "server_timings_predicted_n",
+            "estimated_decode_tps": null,
+            "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+            "fixture": "concurrent_3",
+            "fixture_sha256": "09a707f65773e75c0dfb06fcc2a6c82619135c4d60e00b8998a0ef2e9ea4a315",
+            "index": 3,
+            "last_semantic_seconds": 100.68419126886874,
+            "phase": "concurrent",
+            "prompt_tokens_estimated": 1020,
+            "request_wall_seconds": 100.68431542185135,
+            "seed": 126,
+            "semantic_window_seconds": 22.626285722944885,
+            "server_decode_tps": 11.189433258702145,
+            "server_decode_tps_source": "timings.predicted_n",
+            "server_predicted_ms": 22878.728,
+            "server_predicted_tokens": 256,
+            "server_prefill_tokens": 847,
+            "server_prefill_tps": 19.77860109480512,
+            "server_prefill_tps_source": "timings.prompt_n",
+            "server_prompt_ms": 42824.06,
+            "time_to_first_semantic_seconds": 78.05790554592386,
+            "usage": {
+              "completion_tokens": 256,
+              "prompt_tokens": 847,
+              "total_tokens": 1103
+            },
+            "usage_decode_tps": null,
+            "usage_decode_tps_source": null,
+            "usage_prefill_tps": null,
+            "usage_prefill_tps_source": null
+          }
+        ],
+        "summary": {
+          "completion_token_sample_count": 4,
+          "estimated_decode_sample_count": 0,
+          "median_completion_tokens": 256.0,
+          "median_estimated_decode_tps": null,
+          "median_prompt_tokens": 842.0,
+          "median_request_wall_seconds": 100.0603215264855,
+          "median_server_decode_tps": 5.808505392866525,
+          "median_time_to_first_semantic_seconds": 59.78776122047566,
+          "median_usage_decode_tps": null,
+          "prompt_token_sample_count": 4,
+          "request_wall_sample_count": 4,
+          "sample_count": 4,
+          "server_decode_sample_count": 4,
+          "time_to_first_semantic_sample_count": 4,
+          "usage_decode_sample_count": 0
+        },
+        "total_completion_tokens": 1024
+      },
+      "fixtures": {
+        "concurrent": [
+          {
+            "approx_tokens_estimate": 1020,
+            "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+            "characters": 4080,
+            "sha256": "83d930ca16a1254d0c64bd09e149c7787a69be8cfabc8b145af496c3f63a2539",
+            "words": 638
+          },
+          {
+            "approx_tokens_estimate": 1023,
+            "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+            "characters": 4095,
+            "sha256": "6531d325e230b3f941b49bd9bc3cd840d45a4c167e2923986a214527e8a03cd8",
+            "words": 614
+          },
+          {
+            "approx_tokens_estimate": 1023,
+            "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+            "characters": 4093,
+            "sha256": "9cf79f57cb5945859c34dfa5db48f3bf7a1da0a1b32fe38eb25f4a219852aa5c",
+            "words": 647
+          },
+          {
+            "approx_tokens_estimate": 1020,
+            "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+            "characters": 4081,
+            "sha256": "09a707f65773e75c0dfb06fcc2a6c82619135c4d60e00b8998a0ef2e9ea4a315",
+            "words": 621
+          }
+        ],
+        "medium": {
+          "approx_tokens_estimate": 8019,
+          "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+          "characters": 32077,
+          "sha256": "28d22e872f8e653b39c85d36eaf08e60b0fc9673991a14aa896875a57c435b45",
+          "words": 4990
+        },
+        "short": {
+          "approx_tokens_estimate": 1018,
+          "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+          "characters": 4073,
+          "sha256": "fe756e5628175f681442d9d7b2a2111dcb30de9988ae338140f3a9b4f28b06fc",
+          "words": 631
+        }
+      },
+      "label": "ub4",
+      "medium": {
+        "samples": [
+          {
+            "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+            "decode_tps_source": "server_timings_predicted_n",
+            "estimated_decode_tps": null,
+            "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+            "fixture": "medium",
+            "fixture_sha256": "28d22e872f8e653b39c85d36eaf08e60b0fc9673991a14aa896875a57c435b45",
+            "index": 0,
+            "last_semantic_seconds": 151.4914726719726,
+            "phase": "medium",
+            "prompt_tokens_estimated": 8019,
+            "request_wall_seconds": 151.49160364712588,
+            "seed": 123,
+            "semantic_window_seconds": 11.484768794849515,
+            "server_decode_tps": 21.97565801000287,
+            "server_decode_tps_source": "timings.predicted_n",
+            "server_predicted_ms": 11649.253,
+            "server_predicted_tokens": 256,
+            "server_prefill_tokens": 6420,
+            "server_prefill_tps": 45.9138661592207,
+            "server_prefill_tps_source": "timings.prompt_n",
+            "server_prompt_ms": 139827.04,
+            "time_to_first_semantic_seconds": 140.00670387712307,
+            "usage": {
+              "completion_tokens": 256,
+              "prompt_tokens": 6420,
+              "total_tokens": 6676
+            },
+            "usage_decode_tps": null,
+            "usage_decode_tps_source": null,
+            "usage_prefill_tps": null,
+            "usage_prefill_tps_source": null
+          }
+        ],
+        "samples_requested": 1,
+        "summary": {
+          "completion_token_sample_count": 1,
+          "estimated_decode_sample_count": 0,
+          "median_completion_tokens": 256,
+          "median_estimated_decode_tps": null,
+          "median_prompt_tokens": 6420,
+          "median_request_wall_seconds": 151.49160364712588,
+          "median_server_decode_tps": 21.97565801000287,
+          "median_time_to_first_semantic_seconds": 140.00670387712307,
+          "median_usage_decode_tps": null,
+          "prompt_token_sample_count": 1,
+          "request_wall_sample_count": 1,
+          "sample_count": 1,
+          "server_decode_sample_count": 1,
+          "time_to_first_semantic_sample_count": 1,
+          "usage_decode_sample_count": 0
+        }
+      },
+      "model": "inkling-2-mini",
+      "passed": true,
+      "prompt_source": {
+        "file_sha256": "eb6e91a102e4d95b5580f2db5ffaef2812b0ee6d37f813970c31e92cf005ff8f",
+        "source": "file"
+      },
+      "qualification": false,
+      "schema_version": 1,
+      "screen_only": true,
+      "screen_only_note": "short deterministic screen with small sample counts; medians are descriptive and are not a qualification or SLA",
+      "settings": {
+        "cache_prompt": false,
+        "chat_template_kwargs": {
+          "reasoning_effort": "minimal"
+        },
+        "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+        "max_tokens": 256,
+        "reasoning_effort": "minimal",
+        "seed_base": 123,
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        },
+        "temperature": 0,
+        "timeout_seconds": 600.0
+      },
+      "short": {
+        "samples": [
+          {
+            "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+            "decode_tps_source": "server_timings_predicted_n",
+            "estimated_decode_tps": null,
+            "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+            "fixture": "short",
+            "fixture_sha256": "fe756e5628175f681442d9d7b2a2111dcb30de9988ae338140f3a9b4f28b06fc",
+            "index": 0,
+            "last_semantic_seconds": 30.951688506873325,
+            "phase": "short",
+            "prompt_tokens_estimated": 1018,
+            "request_wall_seconds": 30.951763717923313,
+            "seed": 123,
+            "semantic_window_seconds": 11.918654897017404,
+            "server_decode_tps": 21.187471715552896,
+            "server_decode_tps_source": "timings.predicted_n",
+            "server_predicted_ms": 12082.612,
+            "server_predicted_tokens": 256,
+            "server_prefill_tokens": 832,
+            "server_prefill_tps": 44.110229342442665,
+            "server_prefill_tps_source": "timings.prompt_n",
+            "server_prompt_ms": 18861.838,
+            "time_to_first_semantic_seconds": 19.03303360985592,
+            "usage": {
+              "completion_tokens": 256,
+              "prompt_tokens": 832,
+              "total_tokens": 1088
+            },
+            "usage_decode_tps": null,
+            "usage_decode_tps_source": null,
+            "usage_prefill_tps": null,
+            "usage_prefill_tps_source": null
+          },
+          {
+            "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+            "decode_tps_source": "server_timings_predicted_n",
+            "estimated_decode_tps": null,
+            "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+            "fixture": "short",
+            "fixture_sha256": "fe756e5628175f681442d9d7b2a2111dcb30de9988ae338140f3a9b4f28b06fc",
+            "index": 1,
+            "last_semantic_seconds": 30.65867241192609,
+            "phase": "short",
+            "prompt_tokens_estimated": 1018,
+            "request_wall_seconds": 30.658753393916413,
+            "seed": 124,
+            "semantic_window_seconds": 11.897948957979679,
+            "server_decode_tps": 21.22887488538688,
+            "server_decode_tps_source": "timings.predicted_n",
+            "server_predicted_ms": 12059.047,
+            "server_predicted_tokens": 256,
+            "server_prefill_tokens": 832,
+            "server_prefill_tps": 44.74602356017972,
+            "server_prefill_tps_source": "timings.prompt_n",
+            "server_prompt_ms": 18593.831,
+            "time_to_first_semantic_seconds": 18.76072345394641,
+            "usage": {
+              "completion_tokens": 256,
+              "prompt_tokens": 832,
+              "total_tokens": 1088
+            },
+            "usage_decode_tps": null,
+            "usage_decode_tps_source": null,
+            "usage_prefill_tps": null,
+            "usage_prefill_tps_source": null
+          }
+        ],
+        "samples_requested": 2,
+        "summary": {
+          "completion_token_sample_count": 2,
+          "estimated_decode_sample_count": 0,
+          "median_completion_tokens": 256.0,
+          "median_estimated_decode_tps": null,
+          "median_prompt_tokens": 832.0,
+          "median_request_wall_seconds": 30.805258555919863,
+          "median_server_decode_tps": 21.208173300469888,
+          "median_time_to_first_semantic_seconds": 18.896878531901166,
+          "median_usage_decode_tps": null,
+          "prompt_token_sample_count": 2,
+          "request_wall_sample_count": 2,
+          "sample_count": 2,
+          "server_decode_sample_count": 2,
+          "time_to_first_semantic_sample_count": 2,
+          "usage_decode_sample_count": 0
+        }
+      },
+      "tool": "benchmark-inkling"
+    }
+  },
+  "http_ab_comparison": {
+    "scope": "Same image, engine, Q3 file, CPU-expert cache, CPU share, 17g resources, total context and parallel; only UBATCH_SIZE 1 to 4 changed.",
+    "short": {
+      "actual_prompt_tokens_per_sample": 832,
+      "generated_tokens_per_sample": 256,
+      "samples": 2,
+      "time_to_first_semantic_seconds": {
+        "ub1": 41.943029503920116,
+        "ub4": 18.896878531901166,
+        "ub1_over_ub4": 2.2195744886179534,
+        "ub4_over_ub1": 0.4505368056481235,
+        "basis": "median"
+      },
+      "server_prefill_tps": {
+        "ub1": 19.91266476448776,
+        "ub4": 44.42812645131119,
+        "ub1_over_ub4": 0.4481995158249597,
+        "ub4_over_ub1": 2.2311492196938048,
+        "basis": "median of per-sample prefill rates"
+      },
+      "server_decode_tps": {
+        "ub1": 21.777499180309974,
+        "ub4": 21.208173300469888,
+        "ub1_over_ub4": 1.026844644834521,
+        "ub4_over_ub1": 0.9738571506706868,
+        "basis": "median"
+      },
+      "request_wall_seconds": {
+        "ub1": 53.54794993600808,
+        "ub4": 30.805258555919863,
+        "ub1_over_ub4": 1.7382730237048356,
+        "ub4_over_ub1": 0.5752836213661469,
+        "basis": "median"
+      }
+    },
+    "medium": {
+      "actual_prompt_tokens": 6420,
+      "generated_tokens": 256,
+      "samples": 1,
+      "time_to_first_semantic_seconds": {
+        "ub1": 319.72573534189723,
+        "ub4": 140.00670387712307,
+        "ub1_over_ub4": 2.2836459004313436,
+        "ub4_over_ub1": 0.43789626045400304,
+        "basis": "single sample"
+      },
+      "server_prefill_tps": {
+        "ub1": 20.09012165713988,
+        "ub4": 45.9138661592207,
+        "ub1_over_ub4": 0.43756109728314085,
+        "ub4_over_ub1": 2.2853951281526093,
+        "basis": "single sample"
+      },
+      "server_decode_tps": {
+        "ub1": 21.21435087856831,
+        "ub4": 21.97565801000287,
+        "ub1_over_ub4": 0.9653567992781819,
+        "ub4_over_ub1": 1.0358864212151626,
+        "basis": "single sample"
+      },
+      "request_wall_seconds": {
+        "ub1": 331.6432315357961,
+        "ub4": 151.49160364712588,
+        "ub1_over_ub4": 2.1891855624441274,
+        "ub4_over_ub1": 0.4567908802045748,
+        "basis": "single sample"
+      }
+    },
+    "four_cold_requests": {
+      "requests": 4,
+      "rounds": 1,
+      "actual_prompt_tokens_each": [
+        844,
+        835,
+        840,
+        847
+      ],
+      "generated_tokens_each": 256,
+      "total_completion_tokens": 1024,
+      "request_wall_aggregate_tps": {
+        "ub1": 5.117282176128417,
+        "ub4": 10.170402368130548,
+        "ub1_over_ub4": 0.5031543483632143,
+        "ub4_over_ub1": 1.9874617068361804,
+        "basis": "aggregate requests"
+      },
+      "batch_wall_seconds": {
+        "ub1": 200.10622137994505,
+        "ub4": 100.68431542185135,
+        "ub1_over_ub4": 1.9874617068361804,
+        "ub4_over_ub1": 0.5031543483632143,
+        "basis": "batch"
+      },
+      "active_window_aggregate_tps": null,
+      "caveat": "Request-wall throughput includes prefill, queueing and straggler tails. It is not active-window throughput and is not directly comparable to the prior 20.873 four-full-cached aggregate or 27.803 short-cached result."
+    },
+    "caveat": "Short and medium screens have small sample counts and are descriptive only, not a qualification or SLA. Decode is nearly unchanged; no decode gain is proven."
+  },
+  "ub16": {
+    "profile": "recipes/archlinux/inkling-ub16/compose.yaml",
+    "result": "startup_failed",
+    "restart_count": 1,
+    "oom_killed": false,
+    "throughput": null,
+    "failure_kind": "GPU VRAM allocation failure, not physical RAM OOM",
+    "sequence": "Initial five-minute readiness failure; a bounded retry reproduced the startup failure.",
+    "failed_allocation_mib": 4314.91,
+    "failed_allocation_gib": 4.213779296875,
+    "failed_allocation_bytes": 4524513664,
+    "log_lines": [
+      "allocating 4314.91 MiB on device 0: cudaMalloc failed: out of memory",
+      "graph_reserve: failed to allocate compute buffers",
+      "failed to allocate compute pp buffers",
+      "server_run_i: exiting due to model loading error"
+    ],
+    "caveat": "No UB16 throughput value exists. This is a startup fit check, not a completed throughput or quality qualification."
+  },
+  "native_sq10_synthetic": {
+    "kind": "synthetic-not-chat",
+    "engine": {
+      "version": "0.1.66",
+      "build_source": "2e87c08db18a"
+    },
+    "model": "Inkling-2-Mini-SQ-10.strata",
+    "model_bytes": 10471526400,
+    "model_sha256": "ac4d452ad03e4930abd9d46f9c5eec22b2f75a1da45a1e49bd24ccd58b065934",
+    "kv": "fp8 (native actual)",
+    "max_context_per_slot": 32768,
+    "prompt_tokens_per_slot": 1024,
+    "generated_tokens_per_slot": 256,
+    "gpu_experts_gib": 8.6,
+    "ram_experts_gib": 0,
+    "vram_reserve_mib": 3072,
+    "cpu_threads": 6,
+    "results": [
+      {
+        "label": "strata-p1-plain",
+        "parallel": 1,
+        "draft_requested": "off",
+        "prefill_tps_aggregate": 1894.2,
+        "prefill_seconds": 0.54,
+        "decode_tps_aggregate": 67.9,
+        "decode_tps_per_slot": 67.9,
+        "decode_seconds": 3.77
+      },
+      {
+        "label": "strata-p1-auto",
+        "parallel": 1,
+        "draft_requested": "auto",
+        "prefill_tps_aggregate": 1937.8,
+        "prefill_seconds": 0.53,
+        "decode_tps_aggregate": 87.8,
+        "decode_tps_per_slot": 87.8,
+        "decode_seconds": 2.91
+      },
+      {
+        "label": "strata-p4-plain",
+        "parallel": 4,
+        "draft_requested": "off",
+        "prefill_tps_aggregate": 1517.2,
+        "prefill_seconds": 2.7,
+        "decode_tps_aggregate": 129.7,
+        "decode_tps_per_slot": 32.4,
+        "decode_seconds": 7.89
+      }
+    ],
+    "draft_caveat": "Draft auto was requested, but Beam engagement was not counted; no Beam acceleration is proven.",
+    "quality_caveat": "Synthetic engine screen only; no semantic-quality proof."
+  },
+  "llama_bench_all_gpu": {
+    "kind": "synthetic-not-chat",
+    "tool": "llama-bench",
+    "model": "same HDD-cached Q3 GGUF",
+    "placement": "all GPU (-ngl 99)",
+    "kv": "q4_0",
+    "batch": 128,
+    "microbatch": 128,
+    "repetitions": 3,
+    "results": [
+      {
+        "case": "prompt-only",
+        "prompt_tokens": 1024,
+        "generated_tokens": 0,
+        "depth": 0,
+        "avg_tps": 781.376437,
+        "samples_tps": [
+          782.336,
+          782.561,
+          779.233
+        ]
+      },
+      {
+        "case": "decode-only",
+        "prompt_tokens": 0,
+        "generated_tokens": 256,
+        "depth": 0,
+        "avg_tps": 34.053029,
+        "samples_tps": [
+          34.0518,
+          34.0563,
+          34.051
+        ]
+      }
+    ],
+    "parse_caveat": "Parsed with JSONDecoder.raw_decode from the log starting at \"[\"; trailing backend stderr was ignored.",
+    "caveat": "Placement, microbatch and context differ from the native 1K-depth and HTTP screens; no direct causal A/B."
+  },
+  "native_4x32k": {
+    "kind": "synthetic-not-chat",
+    "prompt_tokens_per_slot": 32512,
+    "generated_tokens_per_slot": 256,
+    "max_context_per_slot": 32768,
+    "parallel": 4,
+    "kv": "fp8",
+    "draft_requested": "off",
+    "prefill_tps_aggregate": 347.7,
+    "prefill_seconds": 374.07,
+    "decode_tps_aggregate": 73.8,
+    "decode_tps_per_slot": 18.4,
+    "decode_seconds": 13.88,
+    "seconds_including_load": 396.2791506249923,
+    "peak_total_vram_gib": 14.55667495727539,
+    "min_host_available_gib": 29.800064086914062,
+    "guard_breaches": 0,
+    "scope": "Passes synthetic allocation and throughput only; no retrieval, tool or coding quality qualification at full context.",
+    "64k": "stopped_at_seven_minute_budget"
+  },
+  "storage": {
+    "method": "Two 1GiB sequential O_DIRECT reads each; no global cache drop or file deletion.",
+    "hdd_mib_per_second": 137.37374871717395,
+    "nvme_mib_per_second": 5409.709698369317,
+    "nvme_over_hdd": 39.379501170248076,
+    "scope": "Actual file reads only; not engine-load or generation speed."
+  },
+  "host": {
+    "installed_ram_gb": 48,
+    "usable_host_ram_gib_approx": 46,
+    "swap": "full swap observed",
+    "vmstat_current_paging": 0,
+    "measured_host_availability": "healthy across the completed screens",
+    "more_ram_justified_by_screens": false,
+    "reason": "The capacity data do not justify a RAM purchase; more RAM would not solve the GPU compute OOM, the HIP KV VRAM limit or the Beam single-active-request gate. This is not a claim that RAM bandwidth never limits.",
+    "post_run_host_ram_gib": 46.15117263793945,
+    "post_run_available_gib": 18.953994750976562,
+    "post_run_swap_used_gib": 3.9998817443847656,
+    "post_run_nvme_free_gib": 64.1659164428711,
+    "vmstat_zero_scope": "Two consecutive 1-second post-run intervals only; zero swap-in/out there does not cover the whole benchmark or long-term paging."
+  },
+  "staging": {
+    "model": "Inkling-2-Mini-SQ-10.strata",
+    "path": "/home/ash/models/inkling-2-mini/Inkling-2-Mini-SQ-10.strata",
+    "bytes": 10471526400,
+    "sha256": "ac4d452ad03e4930abd9d46f9c5eec22b2f75a1da45a1e49bd24ccd58b065934",
+    "verified": true,
+    "hdd_download_cache_retained": true,
+    "nvme_free_gib_after_stage": 65,
+    "cleanup_needed": false,
+    "existing_data_deleted": false,
+    "tool": "scripts/stage-model.py",
+    "usage": "--source ABS --destination ABS --sha256 HEX [--dry-run]",
+    "behavior": "Default 20GiB free-space reserve; copy-only; no overwrite; no auto-eviction; original source retained."
+  },
+  "recommendations": [
+    "Before any UB4 promotion, run the full four-window 256K retrieval, tool and eight-round qualification; this was not done in the one-hour screen.",
+    "A fast Strata smaller-context serving profile is separate work: it needs an HTTP wrapper plus semantic tool and coding-quality tests. Do not deploy the bench recipe as a serving path.",
+    "Keep the HDD download cache and stage active packs to NVMe. Do not buy more RAM yet, and do not promise a hardware upgrade or quality parity."
+  ],
+  "caveats": [
+    "This result is a screen with small sample counts, not a qualification, SLA or promotion.",
+    "The startup field was mislabelled; cache state was uncontrolled, so no HDD/NVMe engine-load A/B is claimed.",
+    "Four-request batch throughput is request-wall throughput, not active-window throughput, and is not comparable to the prior 20.873 or 27.803 cached figures.",
+    "Synthetic Strata and llama-bench screens are not chat/HTTP measurements and do not prove semantic quality; draft auto does not prove Beam engagement.",
+    "The 4x32K case proves synthetic allocation and throughput only, not retrieval, tool or coding quality at full context.",
+    "The 64K trial was stopped intentionally at the seven-minute screen budget with no completed bench summary. It is not an OOM and does not prove full-window capacity or throughput.",
+    "The restore helper verified the qualified UB1 image, environment, 4x262144 slots and route origin; the public post-check passed at 2026-11-23T17:46:54Z with production healthy.",
+    "UB16 failed on GPU VRAM allocation, not host RAM. No UB16 throughput is claimed.",
+    "UB4 is not promoted and has no Coolify target; UB1 remains the authoritative qualified baseline.",
+    "The 30 unrelated IDs were stable; one sentinel ID changed and its cause is not asserted. Zero unrelated mutations were requested."
+  ],
+  "sources": {
+    "research_doc": "docs/inkling-performance-research.md",
+    "model_card": "https://huggingface.co/strata-engine/Inkling-2-Mini-Strata",
+    "strata_release": "https://github.com/Niko1221/Strata/releases/tag/v0.2.20",
+    "profile_paths": [
+      "recipes/archlinux/inkling/compose.yaml",
+      "recipes/archlinux/inkling-ub4/compose.yaml",
+      "recipes/archlinux/inkling-ub16/compose.yaml",
+      "recipes/archlinux/inkling-strata-screen/compose.yaml",
+      "recipes/archlinux/inkling-llama-screen/compose.yaml"
+    ],
+    "final_64k_outcome": ".generated/strata-four-64k-outcome.json",
+    "final_screen_summary": ".generated/performance-final-screen/summary.json",
+    "postverification_artifact": ".generated/performance-post-verify.json",
+    "host_post_artifact": ".generated/performance-host-post.json"
+  },
+  "cli_exit_explanation": "The initial and follow-up CLI windows exited 1 for recorded negative outcomes: the GPU startup failure and the 64K screen-budget stop. Those exits are not restoration failures; the restore helper completed and verified the qualified UB1 service.",
+  "final_screen": {
+    "restored": true,
+    "started_utc": "2026-11-23T17:22:20.913980+00:00",
+    "original_window_started_utc": "2026-11-23T16:52:34.722121+00:00",
+    "ended_utc": "2026-11-23T17:45:25.216705+00:00",
+    "window_wall_seconds": 3170.4945921478793,
+    "errors": [
+      "strata-four-64k: RuntimeError: Synthetic trial exceeded seven-minute screen budget"
+    ],
+    "four_32k": {
+      "seconds_including_load": 396.2791506249923,
+      "peak_total_vram_gib": 14.55667495727539,
+      "min_host_available_gib": 29.800064086914062,
+      "guard_breaches": 0
+    },
+    "final_64k": {
+      "status": "stopped_at_seven_minute_budget",
+      "requested_slots": 4,
+      "requested_context_per_slot": 65536,
+      "requested_prompt_tokens_per_slot": 65280,
+      "requested_generated_tokens_per_slot": 256,
+      "observed_seconds": 420.3299832344055,
+      "peak_gpu_gib": 16.552352905273438,
+      "min_host_available_gib": 29.155925750732422,
+      "guard_breaches": 0,
+      "throughput": null,
+      "capacity_proved": false,
+      "note": "No completed bench summary; timeout is not evidence of OOM or successful full-window completion",
+      "state_before_intentional_stop": {
+        "restart_count": 0,
+        "running": true,
+        "oom_killed": false,
+        "exit_code": 0,
+        "error": ""
+      },
+      "completed_bench_summary": false,
+      "oom": false,
+      "evidence_note": "Stopped intentionally at the seven-minute screen budget; this is not OOM and not a completed full-window capacity result."
+    },
+    "restoration_verification": {
+      "deploy": "OK",
+      "image_id": "sha256:d0a2effe59f39b4005beb2bc911be368bb50d054a917ed0c5cab69ed18c8e645",
+      "image_match": true,
+      "environment_keys_checked": 16,
+      "slots": "4 x n_ctx=262144",
+      "route": "application inkling fqdn matches target.domain",
+      "container_replaced_healthy": true,
+      "public_final_check": "passed"
+    },
+    "postverification_artifact": ".generated/performance-post-verify.json"
+  },
+  "completion": "completed-with-negative-cases",
+  "candidates_promoted": false,
+  "postverification": {
+    "verified_utc": "2026-11-23T17:46:54.146734+00:00",
+    "production_healthy": true,
+    "image_id": "sha256:d0a2effe59f39b4005beb2bc911be368bb50d054a917ed0c5cab69ed18c8e645",
+    "microbatch": 1,
+    "parallel": 4,
+    "total_context": 1048576,
+    "public_missing_key_status": 401,
+    "public_wrong_key_status": 401,
+    "public_redirects": 0,
+    "public_authenticated_model_status": 200,
+    "public_model": "inkling-2-mini",
+    "public_answer": "42",
+    "remaining_trial_containers": 0,
+    "jellyfin_healthy": true,
+    "unrelated_ids_stable": 30,
+    "unrelated_id_changes": [
+      "coolify-sentinel"
+    ],
+    "unrelated_mutations_requested": 0,
+    "nvme_model_cache_source_retained": true
+  },
+  "host_post": {
+    "observed_utc": "2026-11-23T17:49:41.322670+00:00",
+    "host_ram_gib": 46.15117263793945,
+    "host_available_gib": 18.953994750976562,
+    "swap_used_gib": 3.9998817443847656,
+    "nvme_free_gib": 64.1659164428711,
+    "one_second_intervals": [
+      {
+        "swap_in_kib_per_second": 0,
+        "swap_out_kib_per_second": 0
+      },
+      {
+        "swap_in_kib_per_second": 0,
+        "swap_out_kib_per_second": 0
+      }
+    ]
+  }
+}

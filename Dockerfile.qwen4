@@ -1,0 +1,33 @@
+# Upstream ggml-org llama.cpp ROCm/HIP release with Qwen4 (qwen4_moe) support.
+# Uses the pinned gfx110X ROCm 7 runtime libraries bundled in the Unsloth ROCm
+# release tarball so the final image stays slim, fast to build, and reproducible.
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289
+ARG ENGINE_TAG=b12973
+ARG ENGINE_SHA256=216f580f73752de2696061f605bb90b8f576b78abbbeb2890f10db3b713d610b
+ARG ROCM_BUNDLE_TAG=b12588-mix-c0c3de8
+ARG ROCM_BUNDLE_SHA256=e285fda47a14612eb01a0bf9bd759ab0d198c086189676077cb7bb99f918fe3e
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl libdrm2 libdrm-amdgpu1 libelf1t64 libgomp1 libnuma1 libstdc++6 libzstd1 \
+    && rm -rf /var/lib/apt/lists/*
+RUN set -eu; \
+    mkdir -p /opt/rocm-rt /opt/llama; \
+    curl -fL --retry 3 \
+      "https://github.com/unslothai/llama.cpp/releases/download/${ROCM_BUNDLE_TAG}/app-${ROCM_BUNDLE_TAG}-linux-x64-rocm-gfx110X.tar.gz" \
+      -o /tmp/rocm.tar.gz; \
+    echo "${ROCM_BUNDLE_SHA256}  /tmp/rocm.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/rocm.tar.gz -C /opt/rocm-rt; \
+    rm -f /tmp/rocm.tar.gz /opt/rocm-rt/llama-* /opt/rocm-rt/libggml* /opt/rocm-rt/libllama* /opt/rocm-rt/libmtmd*; \
+    curl -fL --retry 3 \
+      "https://github.com/ggml-org/llama.cpp/releases/download/${ENGINE_TAG}/llama-${ENGINE_TAG}-bin-ubuntu-rocm-10.0-x64.tar.gz" \
+      -o /tmp/engine.tar.gz; \
+    echo "${ENGINE_SHA256}  /tmp/engine.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/engine.tar.gz -C /opt/llama --strip-components=1; \
+    rm /tmp/engine.tar.gz
+ENV LD_LIBRARY_PATH=/opt/llama:/opt/rocm-rt
+WORKDIR /opt/llama
+COPY scripts/serve-qwen4.sh /usr/local/bin/serve-qwen4
+RUN chmod 755 /usr/local/bin/serve-qwen4
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30m --retries=3 \
+    CMD curl -fsS http://127.0.0.1:8080/health || exit 1
+ENTRYPOINT ["/usr/local/bin/serve-qwen4"]

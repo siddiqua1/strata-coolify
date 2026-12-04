@@ -11,12 +11,30 @@
 > qualified deployment was not migrated: [Strata update note](<docs/strata-inkling-update.md>).
 > See the [deployment and API guide](<docs/inkling-2-mini-deployment.md>),
 > [measured result](<experiments/inkling/results/e12-full-four.json>) and
-> [qualification log](<experiments/inkling/PLAN.md>). Original Strata instructions
-> below are preserved; its deployment was not changed.
+> [qualification log](<experiments/inkling/PLAN.md>). Original Strata deployment
+> notes below are preserved and marked legacy; that deployment is left unchanged.
 
-Runs [Strata](https://github.com/Niko1221/Strata) 0.2.10 (Qwen3.8-Flash-Next,
-the full model at `IQ2_XS`) on an AMD RX 7900 XT (`gfx1100`) as a Coolify
-Docker Compose resource, sharing the card with Jellyfin.
+> **Performance screens are complete:** UB1→UB4 HTTP, the UB16 startup failure, synthetic Strata and 4×32K/64K screen outcomes are in the [performance findings](<docs/inkling-performance.md>). UB1 is restored and publicly post-checked; no candidate is promoted.
+
+## Canonical workflow
+
+Local testing and Coolify deployment now run from machine recipes, not root compose files.
+
+1. **Test locally:** `API_KEY="${API_KEY:?provision securely}" docker compose -f recipes/archlinux/inkling/compose.yaml up -d` (host-only `127.0.0.1:18080`). The recipe uses the same GPU, model and host-local port resources as the live Inkling service: never overlap it with inference or the Strata recipe.
+2. **Project:** `python3 scripts/project-coolify.py --machine archlinux --recipe inkling --output .generated/inkling.json`
+3. **Dry run:** `python3 scripts/deploy-coolify.py .generated/inkling.json --dry-run`
+4. **Deploy:** export both `COOLIFY_TOKEN` and `API_KEY` securely, then run `python3 scripts/deploy-coolify.py .generated/inkling.json --timeout 900`.
+5. **Verify** the actual image, literal environment and slots, then the client route `https://inkling.ash-siddiqui.com/v1`; Coolify's route origin is the exact `http://inkling.ash-siddiqui.com`.
+
+Only `archlinux/inkling` has a Coolify target. The original Strata deployment below is an existing legacy resource, left untouched; its local recipe (`recipes/archlinux/strata/compose.yaml`, port `18081`) has no Coolify target yet. Full steps, resource warnings and recovery: [deployment workflow](<docs/deployment-workflow.md>).
+
+## Original Strata deployment (legacy, untouched)
+
+This documents the original Strata resource, which is left untouched and is not projected by the canonical workflow.
+
+The original resource was configured for [Strata](https://github.com/Niko1221/Strata)
+0.2.10 (Qwen3.8-Flash-Next, the full model at `IQ2_XS`) on an AMD RX 7900 XT
+(`gfx1100`) as a Coolify Docker Compose resource, sharing the card with Jellyfin.
 
 The image is assembled from the v0.2.10 Terminal source and the signed 0.1.56
 HIP engine package (`strata-engine-0.1.56-linux-x86_64-hip-rx7900`), because
@@ -83,32 +101,9 @@ the useful shape here; a wider fan-out is not.
 
 ## Deploying in Coolify
 
-1. **New Resource → Docker Compose** from `siddiqua1/strata-coolify`.
-   Set **Docker Compose Location** to `/docker-compose.yml` (Coolify's default
-   is `/docker-compose.yaml`, and this repo's file is `.yml`).
-2. **Environment Variables**: at minimum `API_KEY` (long random value, marked
-   as a secret). Optional overrides: `STRATA_DATA_PATH` (default
-   `/home/ash/strata`), `VIDEO_GID` (985), `RENDER_GID` (989), `FAMILY`,
-   `MODEL`, `CONTEXT`, `KV`, `PARALLEL`, `VISION`, `TUNE`, `STRATA_SET`,
-   `STRATA_VERSION`, `ENGINE_SHA256`.
-   Remove the old `LOW_RAM`, `LAZY_LOAD`, `IDLE_UNLOAD_S`, `VRAM_RESERVE_MIB`,
-   `KV_STREAMING`, `ROCM_TAG` and `STRATA_REF` variables if they were added in
-   Coolify; 0.2.x does not read them.
-3. **Domains**: add `http://strata.example.com` to service `strata`, port
-   `8080`. Coolify generates the Traefik router, service and container labels
-   from that domain and attaches the service to its own network, to which it
-   also connects `coolify-proxy`. The compose file carries no Traefik labels or
-   networks.
-4. **Deploy.** The build downloads the pinned source (~32 MB), the engine
-   package (~286 MB) and the Terminal's Python; no engine compile. On the first
-   start the 0.2.x entrypoint moves the old `/data/models`, `/data/packs` and
-   `/data/mtp` into `/data/Strata-data` with a rename inside the volume — no
-   copy, no model download. It verifies the model files, downloads the 1.2 GB
-   DFlash2 drafter once (the MTP is used because two slots are configured),
-   writes the installed config and starts.
-5. **Tune the server config once** after the first start (see below) and
-   restart. This is what sets the sampling defaults, the thinking cap, the idle
-   unload and `lazy_load`.
+Canonical deployment steps are in the [deployment workflow](<docs/deployment-workflow.md>). New work must project a machine recipe; do not recreate the old manual Coolify payload.
+
+**Original Strata resource (legacy, untouched).** It was created manually from a since-removed root compose file, is left unchanged, and is not deployed by the new helper. Its local canonical recipe is [recipes/archlinux/strata/compose.yaml](<recipes/archlinux/strata/compose.yaml>) (`127.0.0.1:18081`, local testing only) and has no Coolify target yet; do not invent one or repoint that resource. Its Coolify-stored compose payload and environment are left as they were until a target is added and qualified.
 
 `strata.example.com` already resolves to the Cloudflare tunnel
 (`*.example.com` → `http://localhost:80` → Traefik). Cloudflare terminates
@@ -124,6 +119,8 @@ second gate.
 and use `http://` (port 80). The same router serves both paths. That path is
 plain HTTP, so the bearer key crosses the LAN unencrypted; use the Cloudflare
 route on networks you do not control.
+
+> The remaining sections apply to the original Strata resource, not to the Inkling deployment or the new helpers.
 
 ## Post-deploy config (sampling, thinking, idle unload)
 
@@ -222,10 +219,12 @@ bounds; the deployment does not turn the box into a parallel inference farm.
 ## Notes and known limits
 
 - Upstream publishes container images from 0.2.1 on, but the newest published
-  HIP tag at the time of writing is `0.2.9-rocm-gfx110x`; 0.2.10 is built from
-  the release source and the signed engine package here. When
-  `ghcr.io/niko1221/strata:0.2.10-rocm-gfx110x` appears, remove the `build:`
-  block and use that `image:` instead.
+  HIP tag at the time of writing is `0.2.9-rocm-gfx110x`; the canonical local
+  recipe [recipes/archlinux/strata/compose.yaml](<recipes/archlinux/strata/compose.yaml>)
+  builds 0.2.10 from the release source and the signed engine package. When
+  `ghcr.io/niko1221/strata:0.2.10-rocm-gfx110x` appears, replace that recipe's
+  `build:` block with the image and requalify/update metadata before any future
+  deployment. The original resource still uses its old stored payload.
 - The 28.8 GB n-gram (PLE) table is read with `O_DIRECT`, bypassing page cache,
   so it does not count against `mem_limit`. It needs a fast NVMe.
 - A cold 128K prompt has not been timed; a 13K-token prompt is measured at

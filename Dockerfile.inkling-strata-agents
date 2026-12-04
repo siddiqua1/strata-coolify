@@ -1,0 +1,28 @@
+# Candidate overlay for archlinux/inkling-strata-agents.
+#
+# Starts FROM the qualified bounded-KV image (Dockerfile.inkling-strata,
+# inkling-candidate:strata-0.1.70-bounded-kv1, image ID
+# sha256:7759b2b7e0d8a373aad3bf7b342e0a88fae00045dd61347819d5b41e2e2b09a7) and
+# replaces only the runtime adapter, the launcher and the healthcheck.  The
+# native engine, the official strata-control terminal, the tokenizer and every
+# other layer are the base image's, byte for byte, so the native runtime is the
+# one already measured; only the Python routing/fit policy changes.  Verify the
+# base after a build: the new image's RootFS layers must start with the base's.
+#
+#   docker build -f Dockerfile.inkling-strata-agents \
+#     -t inkling-candidate:strata-0.1.70-bounded-kv2 .
+ARG BASE_IMAGE=inkling-candidate:strata-0.1.70-bounded-kv1
+FROM ${BASE_IMAGE}
+
+COPY scripts/serve-inkling-strata.py /usr/local/lib/serve-inkling-strata.py
+COPY scripts/healthcheck-inkling-strata.py /usr/local/bin/healthcheck-inkling-strata
+COPY scripts/inkling_strata_runtime.py /usr/local/lib/inkling_strata_runtime.py
+
+RUN chmod 0755 /usr/local/lib/serve-inkling-strata.py \
+              /usr/local/bin/healthcheck-inkling-strata \
+              /usr/local/lib/inkling_strata_runtime.py \
+ && /opt/strata-control/python/bin/python3 -m py_compile \
+      /usr/local/lib/serve-inkling-strata.py \
+      /usr/local/lib/inkling_strata_runtime.py \
+      /usr/local/bin/healthcheck-inkling-strata \
+ && /opt/strata-engine/strata-inkling --version | grep -qx 'strata-inkling 0.1.70 kv_budget_patch=1'

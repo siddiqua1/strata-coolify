@@ -1,6 +1,7 @@
 .git
 .gitignore
 .scratch
+.generated
 PLAN.md
 README.md
 *.md

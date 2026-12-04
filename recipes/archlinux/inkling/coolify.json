@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "service_uuid": "7apmlm8onj5j6qzy9gfrnrwr",
+  "service_name": "inkling",
+  "container_name": "inkling-7apmlm8onj5j6qzy9gfrnrwr",
+  "domain": "http://llm.ash-siddiqui.com",
+  "local_url": "http://127.0.0.1:18080",
+  "image_id": "sha256:d0a2effe59f39b4005beb2bc911be368bb50d054a917ed0c5cab69ed18c8e645",
+  "api_url": "http://127.0.0.1:8000/api/v1"
+}

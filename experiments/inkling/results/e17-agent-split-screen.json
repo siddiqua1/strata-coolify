@@ -1,0 +1,206 @@
+{
+ "schema_version": 1,
+ "name": "e17-agent-split-screen",
+ "kind": "screen + gates (small samples; not a deployment)",
+ "question": "Does splitting the same 360448-token KV budget 1x163840 + 3x65536 and routing on prompt + min(max_tokens, 16384) fix the slot-0 funnel for DSH agent traffic?",
+ "authorization": "user selected 'Screen + qualify + deploy if it wins'",
+ "window": {
+  "started_utc": "2026-12-02T02:30:26Z",
+  "live_stopped_utc": "2026-12-02T02:30:27Z",
+  "live_restored_utc": "2026-12-02T02:46:43Z",
+  "live_restored": true,
+  "finished_utc": "2026-12-02T02:46:43Z"
+ },
+ "candidate": {
+  "image": "inkling-candidate:strata-0.1.70-bounded-kv2",
+  "image_id": "sha256:52da7dd9aaf57cdbaa5dfdc90753f980f96f20332776b75d7c71f681242df7ee",
+  "base_image_id": "sha256:7759b2b7e0d8a373aad3bf7b342e0a88fae00045dd61347819d5b41e2e2b09a7",
+  "split": [
+   163840,
+   65536,
+   65536,
+   65536
+  ],
+  "reply_reserve": 16384,
+  "fit_max_tokens": true,
+  "cold_prefill_staggering": false
+ },
+ "replay_workload": "3 concurrent agents, distinct 28.8K/37.5K/39.1K-token code sessions, +~480-token tool result per turn, 4 turns, OpenAI streaming, max_tokens 32000 (DSH-like), thinking off",
+ "replay": {
+  "live_baseline": {
+   "label": "live-baseline",
+   "agents": 3,
+   "turns": 4,
+   "wall_s": 383.4,
+   "requests_ok": 12,
+   "requests_failed": 0,
+   "prompt_tokens_total": 432994,
+   "prompt_tokens_read": 355687,
+   "reuse_share": 0.1785,
+   "median_ttft_first_turn_s": 62.80435451120138,
+   "median_ttft_later_turns_s": 69.11687281029299,
+   "median_wall_later_turns_s": 73.63369487505406,
+   "max_ttft_s": 204.66424551885575
+  },
+  "candidate": {
+   "label": "agents-candidate",
+   "agents": 3,
+   "turns": 4,
+   "wall_s": 401.3,
+   "requests_ok": 12,
+   "requests_failed": 0,
+   "prompt_tokens_total": 432160,
+   "prompt_tokens_read": 110028,
+   "reuse_share": 0.7454,
+   "median_ttft_first_turn_s": 347.2427305309102,
+   "median_ttft_later_turns_s": 3.2578857303597033,
+   "median_wall_later_turns_s": 10.153310733381659,
+   "max_ttft_s": 358.27633396722376
+  }
+ },
+ "gates": {
+  "smoke": {
+   "status": "passed",
+   "passed": true,
+   "gates": {
+    "calculator_tool_roundtrip": true,
+    "models_authenticated": true,
+    "models_unauthenticated_401": true,
+    "models_wrong_key_401": true,
+    "overcontext_rejected_status_400": true,
+    "props_policy": true,
+    "q_smoke_passed": true,
+    "redirects_not_followed": true,
+    "runtime_policy": true,
+    "slots_policy": true,
+    "strict_json_chat": true
+   }
+  },
+  "mixed_80k_long_only": {
+   "status": "passed",
+   "passed": true,
+   "gates": {
+    "all_rounds_completed": true,
+    "calibration_within_64_tokens_under_target": true,
+    "cold_prefill_overlap_gate_passed": true,
+    "cold_round_passed": true,
+    "no_deadline": true,
+    "props_policy": true,
+    "runtime_policy": true,
+    "slots_policy": true,
+    "warm_cached_rounds_all_passed": true
+   },
+   "elapsed_seconds": 540.759
+  }
+ },
+ "memory": {
+  "peak_vram_gib": 16.928,
+  "min_host_available_gib": 29.973,
+  "guard_breaches": 0
+ },
+ "candidate_state": {
+  "restart_count": 0,
+  "oom_killed": false,
+  "status": "running"
+ },
+ "criteria": {
+  "replay_requests_ok": 12,
+  "replay_reuse_share_min": 0.6,
+  "replay_median_ttft_later_max_s": 10.0,
+  "replay_max_ttft_below_s": 125.0
+ },
+ "checks": {
+  "replay_all_ok": true,
+  "replay_reuse": true,
+  "replay_ttft_later": true,
+  "replay_max_ttft": false,
+  "smoke_passed": true,
+  "mixed_passed": true,
+  "memory_ok": true,
+  "candidate_stable": true,
+  "no_errors": true
+ },
+ "deploy_ready": false,
+ "deployed": false,
+ "overlap_finding": {
+  "statement": "A cold prefill that overlaps decoding slots reads ~5-7x slower and the decoding slots crawl (~0.5 tok/s); this also holds for the live config (e15).",
+  "candidate_mixed_rounds": [
+   {
+    "round": 0,
+    "cold": true,
+    "wall_s": 515.887,
+    "long_prompt_tokens": 79854,
+    "long_first_token_s": 498.825,
+    "shorts_last_token_s": [
+     504.645,
+     503.075,
+     503.075
+    ],
+    "shorts_output_tokens": [
+     273,
+     240,
+     241
+    ]
+   },
+   {
+    "round": 1,
+    "cold": false,
+    "wall_s": 22.079,
+    "long_prompt_tokens": 79854,
+    "long_first_token_s": 0.082,
+    "shorts_last_token_s": [
+     16.118,
+     15.969,
+     14.389
+    ],
+    "shorts_output_tokens": [
+     260,
+     259,
+     226
+    ]
+   }
+  ],
+  "live_config_e15_rounds": [
+   {
+    "round": 0,
+    "cold": true,
+    "wall_s": 338.21,
+    "long_prompt_tokens": 63454,
+    "long_first_token_s": 322.967,
+    "shorts_last_token_s": [
+     329.619,
+     330.887,
+     328.463
+    ],
+    "shorts_output_tokens": [
+     266,
+     299,
+     241
+    ]
+   },
+   {
+    "round": 1,
+    "cold": false,
+    "wall_s": 18.498,
+    "long_prompt_tokens": 63454,
+    "long_first_token_s": 0.071,
+    "shorts_last_token_s": [
+     14.41,
+     12.76,
+     13.955
+    ],
+    "shorts_output_tokens": [
+     260,
+     223,
+     251
+    ]
+   }
+  ],
+  "solo_cold_prefill_tok_s_reference": {
+   "30.7K (e16 deployed)": 1034,
+   "30.7K (e16 stock fp16)": 1270
+  }
+ },
+ "cold_burst_finding": "Three cold prompts read concurrently at ~310 tok/s combined vs ~1100 tok/s for one alone; all three first tokens arrived at ~350 s.",
+ "follow_up_in_code_not_screened": "scripts/inkling_strata_runtime.py now admits a cold prompt (>= 8192 uncached tokens) only while no other slot is reading (COLD_PREFILL_TOKENS); unit-tested, not yet built or screened."
+}

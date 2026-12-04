@@ -1,0 +1,113 @@
+# Canonical recipe for the pinned Strata 0.1.70 bounded-KV Inkling HTTP server
+# on machine archlinux (the normal deploy; archlinux/inkling is the frozen
+# llama.cpp rollback).  From the repository root:
+#   API_KEY=... docker compose -f recipes/archlinux/inkling-strata-fast/compose.yaml up -d
+#
+# Agent split: the memory-qualified 360448-token FP8 KV budget (5632 pages per
+# visit) is one long slot at 163840 tokens and three short slots at 65536.  The
+# runtime adapter routes on prompt + min(max_tokens, 16384): agent sessions up to
+# ~48K tokens each keep their own slot and cached prefix even when the client
+# sends max_tokens 128000, and a short-eligible reply is capped to its slot's
+# room.  The official fit_max_tokens default is kept (a budget over the room left
+# is shortened; one above the whole context is refused).  A cold read (8192+
+# tokens not held by its slot) gets the engine to itself, because on this card a
+# cold read beside other slots is ~5x slower and makes them crawl.
+# Evidence: experiments/inkling/results/e17-agent-split-screen.json and
+# e18-agent-split-exclusive.json.  The previous 1x262144 + 3x32768 profile is
+# snapshotted in experiments/inkling/recipes/strata-0.1.70-bounded-kv1-1x256k.*
+#
+# The image is Dockerfile.inkling-strata-agents: an overlay FROM the qualified
+# bounded-kv1 image (Dockerfile.inkling-strata) that replaces only the adapter,
+# launcher and healthcheck; the native engine layers are byte-identical.
+#
+# Stop any other Inkling deployment before starting a local copy: this recipe
+# shares the GPU and exceeds host memory together with it.  The NVMe model
+# directory is a literal read-only bind with create_host_path false.
+services:
+  inkling:
+    image: inkling-candidate:strata-0.1.70-bounded-kv4
+    pull_policy: never
+    build:
+      context: ../../..
+      dockerfile: Dockerfile.inkling-strata-agents
+    # Explicit entrypoint and probe list so a generic deployment can verify the
+    # real launcher and healthcheck rather than only the default CMD.
+    entrypoint:
+      - /opt/strata-control/python/bin/python3
+      - /usr/local/lib/serve-inkling-strata.py
+    command: ["--serve"]
+    healthcheck:
+      test:
+        - CMD
+        - /opt/strata-control/python/bin/python3
+        - /usr/local/bin/healthcheck-inkling-strata
+      interval: 30s
+      timeout: 10s
+      start_period: 30m
+      retries: 3
+    restart: unless-stopped
+    stop_grace_period: 5m
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    # Numeric host GIDs on archlinux: getent group video render -> 985, 989.
+    group_add:
+      - "985"
+      - "989"
+    shm_size: 1gb
+    # Keep a backstop below host capacity; other services share this machine.
+    mem_limit: 17g
+    memswap_limit: 17g
+    cpu_shares: 512
+    environment:
+      API_KEY: "${API_KEY:?set API_KEY}"
+      # Restrict ROCm to the discrete RX 7900 XT, not the integrated GPU.
+      ROCR_VISIBLE_DEVICES: "0"
+      MODEL_FILE: "Inkling-2-Mini-SQ-10.strata"
+      MODEL_ALIAS: "inkling-2-mini"
+      # Per-slot context for the long worker; the three short slots are 65536.
+      MAX_CONTEXT: "163840"
+      PARALLEL: "4"
+      KV_CACHE_TYPE: "fp8"
+      DRAFT_MODE: "off"
+      GPU_EXPERTS_GIB: "8.6"
+      # The launcher pins --ram-experts-gb 0 through the official user_args;
+      # 0.1.70's wrapper would otherwise drop it and enable the auto RAM tier.
+      CPU_EXPERTS_GIB: "0"
+      CPU_THREADS: "6"
+      # Candidate policy values checked by the launcher and consumed by both
+      # the bounded engine and the runtime adapter.  Coalescing and the solo
+      # GEN path must stay off so a long prefill cannot bypass the policy.
+      STRATA_KV_TOKEN_BUDGET: "360448"
+      STRATA_KV_SHORT_CONTEXT: "65536"
+      STRATA_KV_LONG_SLOT: "0"
+      STRATA_KV_STRICT_DEVICE: "1"
+      STRATA_KV_PREALLOCATE: "1"
+      STRATA_COALESCE_PREFILL: "0"
+      # The adapter forces BGEN so short slots progress during a long prefill;
+      # the unpatched solo GEN path must not be used.
+      STRATA_PARALLEL_SOLO: "0"
+    volumes:
+      - type: bind
+        source: /home/ash/models/inkling-2-mini
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /run:size=64m,mode=0700
+    ports:
+      - "127.0.0.1:18080:8080"
+    expose:
+      - "8080"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # Descriptor for projection/deployment runtime verification. Scheduling
+    # limits come from the literal environment; the bounded image reports them from
+    # GET /runtime after the marker check.
+    x-inkling-runtime:
+      engine: strata-inkling
+      context_mode: shared-paged

@@ -1,0 +1,268 @@
+# Pinned Strata 0.1.70 bounded-KV Inkling HTTP serving candidate for an RX 7900 XT.
+#
+# One Dockerfile builds the serving image from pinned sources and official
+# components; no externally prebuilt serving image is required:
+#   * the native HIP engine is compiled from the pinned Strata v0.2.23 source
+#     with the owned bounded-KV patch in the strata-engine-build stage below;
+#   * the official strata-control-0.1.70 Python terminal (private CPython
+#     3.12.15 and serve/server.py) is SHA-verified and extracted to
+#     /opt/strata-control; and
+#   * the first-party Inkling-2-Mini tokenizer.json is pinned to an immutable HF
+#     commit and baked in, because the SQ-10 pack's --export-tokenizer carries
+#     the chat template but no HF tokenizer JSON.
+#
+# The stock native release asset
+# https://github.com/Niko1221/Strata/releases/download/v0.2.23/strata-inkling-0.1.70-linux-x86_64-hip-rx7900.tar.gz
+# (SHA-256 ba3fc159e086dbf98aa89aaa15231623ebb605a48fae0f1b7a6594f970057bd2)
+# is superseded by the source-built bounded engine below.  It is recorded for
+# provenance only and is not downloaded.
+#
+# This is a candidate, not a qualification.  The runtime adapter verifies the
+# kv_budget_patch=1 marker before the official HTTP main starts, enforces the
+# shared-paged policy and routes short requests.  No Coolify target exists.
+#
+# Build from the repository root:
+#   docker build -f Dockerfile.inkling-strata -t inkling-candidate:strata-0.1.70-bounded-kv1 .
+
+ARG STRATA_ROCM_IMAGE=rocm/dev-ubuntu-24.04:7.2.4-complete@sha256:92f309c51b52cef8762867848f1529dee821624f23cd5df38455e819538f762f
+
+# ---- compile the owned patch into the pinned source -------------------------
+FROM ${STRATA_ROCM_IMAGE} AS strata-engine-build
+
+ARG STRATA_COMMIT=4560d03793482ef367294cfbd86a4df8d5679e72
+ARG STRATA_SOURCE_SHA256=218fbc70f96f74e404d4597647d5d9405b7ce8f40590965bee11d7d915888d9f
+ARG STRATA_ROCM_PATH=/opt/rocm
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    ROCM_PATH=/opt/rocm \
+    PATH=/opt/rocm/bin:/opt/rocm/llvm/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# The complete SDK is expected to carry the compiler, HIP language support, and
+# hipBLAS that CMake/hip.cmake require. Fail early if the tag is not what it says.
+RUN set -eu; \
+    test -x /opt/rocm/llvm/bin/clang++; \
+    test -d /opt/rocm/lib/cmake/hip; \
+    test -d /opt/rocm/lib/cmake/hipblas; \
+    /opt/rocm/llvm/bin/clang++ --version | head -n 1
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates curl cmake ninja-build build-essential libnuma-dev patch patchelf \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+RUN set -eu; \
+    curl -fsSL --retry 5 --retry-delay 2 --connect-timeout 20 \
+      -o /tmp/strata-src.tar.gz \
+      "https://codeload.github.com/Niko1221/Strata/tar.gz/${STRATA_COMMIT}"; \
+    printf '%s  %s\n' "$STRATA_SOURCE_SHA256" /tmp/strata-src.tar.gz | sha256sum -c -; \
+    mkdir -p /src; \
+    tar -xzf /tmp/strata-src.tar.gz --strip-components=1 -C /src; \
+    rm -f /tmp/strata-src.tar.gz
+
+# The header is owned by this repository; the patch only adds the integration
+# hooks. Copy it to the exact include location used by ink_main.cpp and the HIP
+# backend before applying the patch.
+COPY native/strata-kv-policy.hpp /src/engine/src/inkling2/ink_kv_budget.hpp
+COPY patches/strata-0.1.70-bounded-kv.patch /tmp/strata-bounded-kv.patch
+
+RUN set -eu; \
+    cd /src; \
+    patch -p1 --batch --forward --dry-run -i /tmp/strata-bounded-kv.patch; \
+    patch -p1 --batch --forward -i /tmp/strata-bounded-kv.patch; \
+    grep -q 'ink_kv_budget::version_marker()' engine/src/inkling2/ink_main.cpp; \
+    grep -q 'Policy::from_env' engine/src/inkling2/hip/ink_hip_backend.hip.cpp; \
+    grep -q 'role_pages' engine/src/inkling2/hip/ink_hip_backend.hip.cpp; \
+    grep -q 'prealloc_pages' engine/src/inkling2/hip/ink_hip_backend.hip.cpp; \
+    test -f engine/src/inkling2/ink_kv_budget.hpp
+
+RUN cmake -S engine -B build -G Ninja \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_HIP_COMPILER=${STRATA_ROCM_PATH}/llvm/bin/clang++ \
+      -DCMAKE_HIP_ARCHITECTURES=gfx1100 \
+      -DSTRATA_INK_HIP_EXTRA_FLAGS=-fPIC \
+      -DCMAKE_PREFIX_PATH=${STRATA_ROCM_PATH} \
+      -DSTRATA_ROCM_PATH=${STRATA_ROCM_PATH} \
+      -DSTRATA_ENABLE_HIP=ON \
+      -DSTRATA_ENABLE_CUDA=OFF \
+      -DSTRATA_ENABLE_SYCL=OFF \
+      -DSTRATA_HIP_GFX906=OFF \
+      -DSTRATA_BUILD_TESTS=OFF \
+      -DSTRATA_BUILD_HY4=OFF \
+      -DSTRATA_BUILD_SPLIT=OFF \
+      -DSTRATA_BUILD_INKLING=ON \
+      -DSTRATA_BUILD_INKLING2=ON \
+      -DSTRATA_NATIVE_EXPERTS=ON \
+      -DSTRATA_Q6K_EXPERTS=ON \
+      -DSTRATA_AMD_COMMUNITY_TUNING=ON \
+ && cmake --build build --target strata-inkling --parallel 1
+
+# CPU-only provenance check: --version returns before any device is opened.
+RUN set -eu; \
+    test -x /src/build/src/inkling2/strata-inkling; \
+    export LD_LIBRARY_PATH=/opt/rocm/lib:/opt/rocm/lib/llvm/lib:/opt/rocm/lib/rocm_sysdeps/lib; \
+    /src/build/src/inkling2/strata-inkling --version > /tmp/version.txt; \
+    cat /tmp/version.txt; \
+    grep -qx 'strata-inkling 0.1.70 kv_budget_patch=1' /tmp/version.txt
+
+# ---- collect the non-OS runtime closure into /out --------------------------
+# ldd follows NEEDED, but HIP reaches COMGR through dlopen, so start a second
+# queue at the SDK's COMGR entrypoint and let the same closure collect LLVM,
+# clang and the ROCm sysdeps it needs.  Only files whose resolved path is under
+# /opt/rocm are copied, named by their NEEDED soname. libc/libm/ld-linux/
+# libstdc++/libgcc/NUMA/DRM/ELF/ZSTD from the host build image are deliberately
+# NOT copied; they are recorded in SYSTEM-LIBS.txt and must come from the
+# Ubuntu 24.04 serving base.  hiprtc is not seeded: the engine's serve path
+# does not use the runtime compiler.
+RUN set -eu; \
+    mkdir -p /out; \
+    export LD_LIBRARY_PATH=/opt/rocm/lib:/opt/rocm/lib/llvm/lib:/opt/rocm/lib/rocm_sysdeps/lib; \
+    install -m 0755 /src/build/src/inkling2/strata-inkling /out/strata-inkling; \
+    patchelf --set-rpath '$ORIGIN' /out/strata-inkling; \
+    test -x /lib64/ld-linux-x86-64.so.2; \
+    printf '%s\n' ld-linux-x86-64.so.2 > /out/system-libs.raw; \
+    comgr=/opt/rocm/lib/libamd_comgr.so.3; \
+    [ -e "$comgr" ] || comgr=/opt/rocm/lib/libamd_comgr.so.3.0.0; \
+    [ -e "$comgr" ] || comgr=/opt/rocm/lib/llvm/lib/libamd_comgr.so.3; \
+    test -e "$comgr" || { echo "missing expected SDK dynamic entrypoint: /opt/rocm/lib/libamd_comgr.so.3"; exit 1; }; \
+    printf '%s\n' "$comgr" > /out/DYNAMIC.txt; \
+    install -m 0755 "$comgr" /out/libamd_comgr.so.3; \
+    patchelf --set-rpath '$ORIGIN' /out/libamd_comgr.so.3; \
+    queue="/out/strata-inkling /out/libamd_comgr.so.3"; \
+    seen=" "; \
+    while [ -n "$queue" ]; do \
+      set -- $queue; current="$1"; shift; queue="$*"; \
+      case " $seen " in *" $current "*) continue ;; esac; \
+      seen="$seen $current"; \
+      ldd "$current" > /tmp/ldd-current.txt; \
+      if grep -q 'not found' /tmp/ldd-current.txt; then \
+        echo "unresolved shared libraries for $current:"; cat /tmp/ldd-current.txt; exit 1; \
+      fi; \
+      while read -r name arrow path rest; do \
+        [ "$arrow" = "=>" ] || continue; \
+        base=$(basename "$name"); \
+        case "$base" in \
+          ld-linux*) continue ;; \
+          libc.so.*|libm.so.*|libpthread.so.*|librt.so.*|libdl.so.*|libgcc_s.so.*|libstdc++.so.*) \
+            printf '%s\n' "$base" >> /out/system-libs.raw; continue ;; \
+        esac; \
+        case "$path" in \
+          /opt/rocm/*) \
+            if [ ! -f "/out/$name" ]; then \
+              cp -L "$path" "/out/$name"; \
+              chmod 0755 "/out/$name"; \
+              patchelf --set-rpath '$ORIGIN' "/out/$name"; \
+              queue="$queue /out/$name"; \
+            fi ;; \
+          /*) printf '%s\n' "$base" >> /out/system-libs.raw ;; \
+          *) echo "unresolved library $name for $current"; exit 1 ;; \
+        esac; \
+      done < /tmp/ldd-current.txt; \
+    done; \
+    test -f /out/libamd_comgr.so.3 || { echo "COMGR was not packaged into /out"; exit 1; }; \
+    LD_LIBRARY_PATH=/out ldd /out/libamd_comgr.so.3 > /tmp/ldd-comgr.txt; \
+    if grep -q 'not found' /tmp/ldd-comgr.txt; then \
+      echo "unresolved dynamic COMGR closure:"; cat /tmp/ldd-comgr.txt; exit 1; \
+    fi; \
+    readelf -d /out/libamd_comgr.so.3 > /tmp/readelf-comgr.txt; \
+    grep -Fq '$ORIGIN' /tmp/readelf-comgr.txt; \
+    sort -u /out/system-libs.raw > /out/SYSTEM-LIBS.txt; \
+    rm -f /out/system-libs.raw; \
+    readelf -d /out/strata-inkling | awk '/\(NEEDED\)/ { sub(/.*\[/, ""); sub(/\].*/, ""); print }' > /out/NEEDED.txt; \
+    while read -r needed; do \
+      [ -f "/out/$needed" ] || grep -qx "$needed" /out/SYSTEM-LIBS.txt || { \
+        echo "missing runtime library: $needed"; exit 1; }; \
+    done < /out/NEEDED.txt; \
+    readelf -d /out/strata-inkling > /tmp/readelf-final.txt; \
+    grep -Fq '$ORIGIN' /tmp/readelf-final.txt; \
+    printf '%s\n' \
+      "{\"version\":\"0.1.70\",\"source\":\"${STRATA_COMMIT}\",\"source_sha256\":\"${STRATA_SOURCE_SHA256}\",\"patch\":\"strata-0.1.70-bounded-kv.patch\",\"rocm_image\":\"rocm/dev-ubuntu-24.04:7.2.4-complete\",\"rocm_manifest_digest\":\"sha256:92f309c51b52cef8762867848f1529dee821624f23cd5df38455e819538f762f\",\"arch\":\"gfx1100\",\"dynamic_entrypoints\":[\"libamd_comgr.so.3\"],\"kv_budget_patch\":1}" \
+      > /out/BUILD.json; \
+    ls -l /out
+
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS fetch
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN set -eu; \
+    mkdir -p /assets/control /assets/tokenizer; \
+    curl -fsSL --retry 5 --retry-delay 2 --connect-timeout 20 \
+      -o /tmp/strata-control.tar.gz \
+      "https://github.com/Niko1221/Strata/releases/download/v0.2.23/strata-control-0.1.70-linux-x86_64.tar.gz"; \
+    printf '%s  %s\n' \
+      "f38d85bd5bd19393808e2bd0c7867e34c4fed968065371d77f37c11c451eeb6a" \
+      /tmp/strata-control.tar.gz | sha256sum -c -; \
+    tar -xzf /tmp/strata-control.tar.gz -C /assets/control; \
+    test -x /assets/control/python/bin/python3; \
+    test -f /assets/control/serve/server.py; \
+    test -f /assets/control/tools/inkling_tokenizer.py; \
+    curl -fsSL --retry 5 --retry-delay 2 --connect-timeout 20 \
+      -o /assets/tokenizer/tokenizer.json \
+      "https://huggingface.co/strata-engine/Inkling-2-Mini-Strata/resolve/04996a1e2c45009b6a04f2af126cb6bdb2ba3587/tokenizer.json"; \
+    printf '%s  %s\n' \
+      "7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6" \
+      /assets/tokenizer/tokenizer.json | sha256sum -c -; \
+    rm -f /tmp/strata-control.tar.gz
+
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289
+ENV DEBIAN_FRONTEND=noninteractive
+
+# The bounded engine's SYSTEM-LIBS.txt expects the Ubuntu HIP/DRM/ELF/NUMA/ZSTD
+# set; the SSL/FFI and compression packages cover private CPython's optional
+# extension modules.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates curl libgomp1 libnuma1 libstdc++6 \
+      libssl3t64 libffi8 zlib1g libbz2-1.0 liblzma5 libsqlite3-0 \
+      libdrm2 libdrm-amdgpu1 libelf1t64 libzstd1 libpci3 libtinfo6 libatomic1 \
+ && rm -rf /var/lib/apt/lists/* /var/cache/apt/*
+
+COPY --from=fetch /assets/control/ /opt/strata-control/
+COPY --from=fetch /assets/tokenizer/tokenizer.json /opt/strata-tokenizer/tokenizer.json
+COPY --from=strata-engine-build /out/ /opt/strata-engine/
+COPY scripts/serve-inkling-strata.py /usr/local/lib/serve-inkling-strata.py
+COPY scripts/healthcheck-inkling-strata.py /usr/local/bin/healthcheck-inkling-strata
+# The runtime adapter is owned by the separate policy unit.  It verifies the
+# native marker and installs the shared-paged KV policy before the HTTP main.
+COPY scripts/inkling_strata_runtime.py /usr/local/lib/inkling_strata_runtime.py
+
+RUN chmod 0755 /usr/local/lib/serve-inkling-strata.py \
+              /usr/local/bin/healthcheck-inkling-strata \
+              /usr/local/lib/inkling_strata_runtime.py \
+ && mkdir -p /run/strata \
+ && chmod 0700 /run/strata \
+ && test -x /opt/strata-control/python/bin/python3 \
+ && test -x /opt/strata-engine/strata-inkling \
+ && test -f /opt/strata-engine/libamd_comgr.so.3 \
+ && test -f /opt/strata-tokenizer/tokenizer.json \
+ && test -f /usr/local/lib/inkling_strata_runtime.py
+
+ENV LD_LIBRARY_PATH=/opt/strata-engine:/opt/strata-control/python/lib \
+    PYTHONPATH=/opt/strata-control \
+    PYTHONUNBUFFERED=1 \
+    PYTHONNOUSERSITE=1
+WORKDIR /opt/strata-control
+
+# No model, GPU, or secret is touched at build time.  These smoke checks prove
+# the official module, the CLI, the bounded native marker and the dlopen COMGR
+# packaging seam resolve.  ctypes.CDLL is CPU-only and opens no device.
+RUN /opt/strata-control/python/bin/python3 -c \
+    "import ctypes; ctypes.CDLL('libamd_comgr.so.3'); print('comgr ok')"
+RUN /opt/strata-control/python/bin/python3 -c "import serve.server" \
+ && /opt/strata-control/python/bin/python3 -m serve.server --help >/dev/null
+RUN /opt/strata-engine/strata-inkling --version \
+ && /opt/strata-engine/strata-inkling --version | grep -qx 'strata-inkling 0.1.70 kv_budget_patch=1'
+RUN /opt/strata-engine/strata-inkling --help >/dev/null
+RUN /opt/strata-control/python/bin/python3 -m py_compile \
+      /usr/local/lib/serve-inkling-strata.py \
+      /usr/local/lib/inkling_strata_runtime.py \
+      /usr/local/bin/healthcheck-inkling-strata
+
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30m --retries=3 \
+    CMD ["/opt/strata-control/python/bin/python3", "/usr/local/bin/healthcheck-inkling-strata"]
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["/opt/strata-control/python/bin/python3", "/usr/local/lib/serve-inkling-strata.py"]
+CMD ["--serve"]

@@ -9,7 +9,8 @@
 # `0.2.10-rocm-gfx110x` tag yet (the newest published HIP image is 0.2.9). This
 # file assembles the same image from the release sources and the signed engine
 # package until that tag exists. To move to a release that has a published
-# image, replace the `build:` block in docker-compose.yml with:
+# image, update the canonical recipe at recipes/archlinux/strata/compose.yaml,
+# replacing its `build:` block with:
 #
 #   image: ghcr.io/niko1221/strata:0.2.10-rocm-gfx110x
 #

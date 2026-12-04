@@ -1,0 +1,220 @@
+diff --git a/engine/src/inkling2/ink_main.cpp b/engine/src/inkling2/ink_main.cpp
+--- a/engine/src/inkling2/ink_main.cpp
++++ b/engine/src/inkling2/ink_main.cpp
+@@ -14,6 +14,7 @@
+ 
+ #include "ink_backend.h"
+ #include "ink_batch.h"
++#include "ink_kv_budget.hpp"
+ #include "ink_manifest.h"
+ #include "ink_serve.h"
+ #include "ink_vision.h"
+@@ -382,7 +383,9 @@
+             return argv[++i];
+         };
+         if (a == "--version") {
+-            printf("strata-inkling %s\n", INKLING_VERSION);
++            // Keep the existing "<name> <version>" token first; the marker is an
++            // extra end token so old parsers still read the same version.
++            printf("strata-inkling %s%s\n", INKLING_VERSION, ink_kv_budget::version_marker());
+             return 0;
+         } else if (a == "--info") {
+             mode_info = true; info_file = next();
+diff --git a/engine/src/inkling2/hip/ink_hip_backend.hip.cpp b/engine/src/inkling2/hip/ink_hip_backend.hip.cpp
+--- a/engine/src/inkling2/hip/ink_hip_backend.hip.cpp
++++ b/engine/src/inkling2/hip/ink_hip_backend.hip.cpp
+@@ -14,6 +14,7 @@
+ #include "ink_backend.h"
+ #include "ink_gguf_transcode.h"
+ #include "../ink_cold_store.hpp"
++#include "../ink_kv_budget.hpp"
+ #include "ink_vision.h"
+ #include "ink_hip_ops.hip.h"
+ #include "ink_hip_tree.hip.h"
+@@ -232,6 +233,13 @@
+     int cap_pages = 0;
+     int used_pages = 0;
+     uint64_t pool_gen = 0;
++    const ink_kv_budget::Policy* kv_budget = nullptr;
++    bool kv_role_caps = false;
++
++    void set_kv_budget_policy(const ink_kv_budget::Policy* policy, bool role_caps) {
++        kv_budget = policy;
++        kv_role_caps = role_caps;
++    }
+ 
+     std::vector<int32_t> free_pages;
+     std::vector<int32_t> h_pt;  // [max_slots * max_pages_per_slot], -1 = unallocated
+@@ -304,11 +312,26 @@
+     }
+ 
+     bool grow_pool(int min_pages, hipStream_t st, std::string& err) {
+-        const int max_total_pages = std::max(min_pages, max_slots * max_pages_per_slot);
++        const bool bounded = (kv_budget && kv_budget->enabled);
++        const int upstream_max_pages = max_slots * max_pages_per_slot;
++        const int max_total_pages = bounded
++            ? ink_kv_budget::effective_max_pages(*kv_budget, min_pages, upstream_max_pages)
++            : std::max(min_pages, upstream_max_pages);
++        if (max_total_pages < 0 || min_pages > max_total_pages) {
++            err = "[strata-kv] bounded KV pool hard cap reached; refusing growth before allocation";
++            return false;
++        }
+         const size_t elem_b = is_fp8 ? 1u : 2u;
+         const size_t page_b = static_cast<size_t>(kKvPageTokens) * kv_dim * elem_b;
+ 
+-        int new_cap = std::min(max_total_pages, std::max(min_pages, std::max(16, cap_pages * 2)));
++        int new_cap = bounded
++            ? ink_kv_budget::planned_growth_pages(*kv_budget, cap_pages, min_pages,
++                                                  upstream_max_pages, 0)
++            : std::min(max_total_pages, std::max(min_pages, std::max(16, cap_pages * 2)));
++        if (new_cap < 0) {
++            err = "[strata-kv] bounded KV pool growth plan is over the hard cap";
++            return false;
++        }
+         size_t vfree = 0, vtot = 0;
+         const bool have_vinfo = (!is_uma && !host_offload && hipMemGetInfo(&vfree, &vtot) == hipSuccess);
+         if (have_vinfo) {
+@@ -317,12 +340,21 @@
+             const size_t need_bytes = static_cast<size_t>(new_cap) * page_b * 2u;
+             if (vfree < (1536ULL << 20) || need_bytes > (vfree * 7u) / 10u) {
+                 const int step = (vfree < (512ULL << 20)) ? 8 : 32;
+-                new_cap = std::min(max_total_pages, std::max(min_pages, cap_pages + step));
++                new_cap = bounded
++                    ? ink_kv_budget::planned_growth_pages(*kv_budget, cap_pages, min_pages,
++                                                          upstream_max_pages, step)
++                    : std::min(max_total_pages, std::max(min_pages, cap_pages + step));
++                if (new_cap < 0) {
++                    err = "[strata-kv] bounded KV pool step plan is over the hard cap";
++                    return false;
++                }
+             }
+         }
+ 
+         GpuBuffer nk, nv, nks, nvs;
+         bool use_host = (is_uma || host_offload);
++        const bool strict_device = bounded && !ink_kv_budget::host_fallback_allowed(*kv_budget);
++        if (strict_device) use_host = false;
+         if (!try_alloc_pool_buffers(new_cap, use_host, nk, nv, nks, nvs)) {
+             // Retry with exact min_pages before falling back to host-mapped pinned KV.
+             if (new_cap > min_pages) {
+@@ -334,6 +366,12 @@
+                 (void)hipGetLastError();
+             }
+             if (!nk.dev_ptr && !use_host) {
++                if (strict_device) {
++                    // Old K/V buffers stay allocated: do not free anything until the
++                    // replacement GPU allocation and copy have both succeeded.
++                    err = "[strata-kv] strict device: KV pool GPU allocation failed; host-mapped spill is disabled";
++                    return false;
++                }
+                 // VRAM exhausted: seamlessly fall back to host-mapped pinned KV (zero kernel changes, zero OOM!).
+                 use_host = true;
+                 new_cap = std::min(max_total_pages, std::max(min_pages, cap_pages + 32));
+@@ -390,6 +428,20 @@
+             err = "KV logical page out of range (" + std::to_string(logical_page) + " >= " + std::to_string(max_pages_per_slot) + ")";
+             return false;
+         }
++        if (kv_role_caps && kv_budget && kv_budget->enabled) {
++            if (slot < 0 || slot >= max_slots) {
++                err = "[strata-kv] global KV slot is out of range";
++                return false;
++            }
++            const int role_pages = ink_kv_budget::role_pages(*kv_budget, slot);
++            if (role_pages <= 0 || logical_page >= role_pages) {
++                // Global-visit position exceeds this slot's role cap. Refuse before
++                // touching the page table or allocating a physical page. SWA pools
++                // never set kv_role_caps: their positions are modulo the 1024 window.
++                err = "[strata-kv] global KV role cap exceeded; refusing page before allocation";
++                return false;
++            }
++        }
+         int32_t& entry = h_pt[static_cast<size_t>(slot) * max_pages_per_slot + logical_page];
+         if (entry >= 0) return true;
+         int phys = -1;
+@@ -563,6 +615,20 @@
+         c_ = model.m.c;
+         dspark_cfg_ = model.m.dspark;
+ 
++        // Bounded pooled-KV policy. All four required variables absent means the
++        // upstream path is used unchanged; any partial or invalid configuration
++        // fails startup before the KV pools or expert weights are allocated.
++        {
++            std::string kv_budget_err;
++            if (!ink_kv_budget::Policy::from_env(opts.max_ctx, opts.parallel, kv_budget_, kv_budget_err)) {
++                err = kv_budget_err;
++                return false;
++            }
++        }
++        if (kv_budget_.enabled) {
++            std::fprintf(stderr, "[ink-hip] %s\n", kv_budget_.summary().c_str());
++        }
++
+         int dev_count = 0;
+         if (hipGetDeviceCount(&dev_count) != hipSuccess || dev_count < 1) {
+             err = "[ink-hip] no HIP devices visible";
+@@ -1375,10 +1441,12 @@
+         swa_pools_.resize(c_.n_swa_visits);
+         for (int i = 0; i < c_.n_swa_visits; ++i) {
+             if (!swa_pools_[i].init(true, is_fp8, mem_info_.is_uma, max_slots_, max_swa_pages, kv_dim, err)) return false;
++            swa_pools_[i].set_kv_budget_policy(kv_budget_.enabled ? &kv_budget_ : nullptr, false);
+         }
+         glob_pools_.resize(c_.n_global_visits);
+         for (int i = 0; i < c_.n_global_visits; ++i) {
+             if (!glob_pools_[i].init(false, is_fp8, mem_info_.is_uma, max_slots_, max_glob_pages, kv_dim, err)) return false;
++            glob_pools_[i].set_kv_budget_policy(kv_budget_.enabled ? &kv_budget_ : nullptr, true);
+         }
+ 
+         const size_t kv_all_b = static_cast<size_t>(c_.n_visits) * max_slots_ * 3 * kv_dim * sizeof(uint16_t);
+@@ -1392,6 +1460,33 @@
+         HIP_ZERO(d_sconv_k_all_); HIP_ZERO(d_sconv_v_all_);
+         HIP_ZERO(d_sconv_attn_all_); HIP_ZERO(d_sconv_mlp_all_);
+ 
++        // Optional bounded preallocation, after weights/experts and every other
++        // persistent allocation have succeeded, and before the serve loop can
++        // print READY. The pool target is min(upstream pages, budget pages), so
++        // a live request never triggers an old+new grow copy; a failure here
++        // fails init (and therefore startup) under strict device mode.
++        if (kv_budget_.enabled && kv_budget_.preallocate) {
++            const int swa_prealloc_pages = ink_kv_budget::prealloc_pages(
++                kv_budget_, max_slots_ * max_swa_pages);
++            const int glob_prealloc_pages = ink_kv_budget::prealloc_pages(
++                kv_budget_, max_slots_ * max_glob_pages);
++            for (auto& pool : swa_pools_) {
++                if (swa_prealloc_pages > 0 && !pool.grow_pool(swa_prealloc_pages, stream_, err)) {
++                    err = "[strata-kv] bounded SWA pool preallocation failed: " + err;
++                    return false;
++                }
++            }
++            for (auto& pool : glob_pools_) {
++                if (glob_prealloc_pages > 0 && !pool.grow_pool(glob_prealloc_pages, stream_, err)) {
++                    err = "[strata-kv] bounded global pool preallocation failed: " + err;
++                    return false;
++                }
++            }
++            std::fprintf(stderr,
++                         "[ink-hip] bounded KV preallocated: swa=%d pages/visit, global=%d pages/visit (no runtime grow copies)\n",
++                         swa_prealloc_pages, glob_prealloc_pages);
++        }
++
+         slots_.resize(max_slots_);
+         return true;
+     }
+@@ -5427,6 +5522,7 @@
+     bool has_dspark_ = false;
+     int max_slots_ = 1;
+     int max_ctx_ = 32768;
++    ink_kv_budget::Policy kv_budget_;
+ 
+     std::vector<GpuBuffer> trunk_qkvrg_;
+     std::unordered_map<std::string, GpuBuffer> trunk_bf16_;
+diff --git a/engine/src/inkling2/hip/CMakeLists.txt b/engine/src/inkling2/hip/CMakeLists.txt
+--- a/engine/src/inkling2/hip/CMakeLists.txt
++++ b/engine/src/inkling2/hip/CMakeLists.txt
+@@ -82,6 +82,7 @@
+           "${_ink_hip_src}" -o "${_ink_hip_obj}"
+   DEPENDS "${_ink_hip_src}"
+           "${CMAKE_CURRENT_SOURCE_DIR}/../ink_gguf_transcode.h"
++          "${CMAKE_CURRENT_SOURCE_DIR}/../ink_kv_budget.hpp"
+           "${CMAKE_CURRENT_SOURCE_DIR}/ink_hip_common.hip.h"
+           "${CMAKE_CURRENT_SOURCE_DIR}/ink_hip_codecs.hip.h"
+           "${CMAKE_CURRENT_SOURCE_DIR}/ink_hip_ops.hip.h"

@@ -1,7 +1,6 @@
-# Strata 0.2.10 on Coolify (Docker Compose build pack), next to Jellyfin on the
-# same RX 7900 XT. Set the required variables in Coolify's environment tab;
-# API_KEY as a secret. The domain is set on the service in Coolify's Domains
-# tab (port 8080); Coolify adds the Traefik router and network itself.
+# Canonical local Compose recipe for Strata 0.2.10 on machine archlinux, next
+# to Jellyfin on the same RX 7900 XT. Set the required variables in the shell or
+# an untracked env file; API_KEY as a secret. Diagnostics bind to 127.0.0.1.
 #
 # This image is built from the v0.2.10 source and the signed 0.1.56 HIP engine
 # package, because upstream has no 0.2.10 ROCm image tag yet. Once
@@ -10,7 +9,7 @@
 services:
   strata:
     build:
-      context: .
+      context: ../../..
       dockerfile: Dockerfile.rocm
       args:
         STRATA_VERSION: ${STRATA_VERSION:-0.2.10}
@@ -65,11 +64,12 @@ services:
       # on first start, without copying). An NVMe directory that does not hold
       # Jellyfin's media or transcode directory.
       - ${STRATA_DATA_PATH:-/home/ash/strata}:/data
+    ports:
+      - "127.0.0.1:18081:8080"
     expose:
       - "8080"
-    # No Traefik labels or networks here: Coolify generates the router from the
-    # domain set in the Domains tab, attaches the service to its own network and
-    # connects coolify-proxy to it.
+    # No routing labels or custom networks: this is a plain local Compose
+    # project; the probe port above is host-local only.
     logging:
       driver: json-file
       options:

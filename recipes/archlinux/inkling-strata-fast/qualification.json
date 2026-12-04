@@ -1,0 +1,87 @@
+{
+  "name": "strata-0.1.70-bounded-kv3-agent-split",
+  "captured_at_utc": "2026-12-02T03:11:34Z",
+  "status": "agent-split-qualified-pending-deployment",
+  "image": {
+    "tag": "inkling-candidate:strata-0.1.70-bounded-kv4",
+    "id": "sha256:20903e6f8595e713b3d64e87172304ab5b7ef2cad4c0b79cda06637392a1bb53",
+    "base_image_id": "sha256:7759b2b7e0d8a373aad3bf7b342e0a88fae00045dd61347819d5b41e2e2b09a7",
+    "dockerfile": "Dockerfile.inkling-strata-agents",
+    "service": "inkling"
+  },
+  "engine": {
+    "version": "0.1.70",
+    "release": "v0.2.23",
+    "public_source_commit": "4560d03793482ef367294cfbd86a4df8d5679e72",
+    "bounded_kv_patch": "patches/strata-0.1.70-bounded-kv.patch"
+  },
+  "weights": {
+    "file": "/home/ash/models/inkling-2-mini/Inkling-2-Mini-SQ-10.strata",
+    "bytes": 10471526400,
+    "sha256": "ac4d452ad03e4930abd9d46f9c5eec22b2f75a1da45a1e49bd24ccd58b065934"
+  },
+  "environment": {
+    "ROCR_VISIBLE_DEVICES": "0",
+    "MODEL_FILE": "Inkling-2-Mini-SQ-10.strata",
+    "MODEL_ALIAS": "inkling-2-mini",
+    "MAX_CONTEXT": "163840",
+    "PARALLEL": "4",
+    "KV_CACHE_TYPE": "fp8",
+    "DRAFT_MODE": "off",
+    "GPU_EXPERTS_GIB": "8.6",
+    "CPU_EXPERTS_GIB": "0",
+    "CPU_THREADS": "6",
+    "STRATA_KV_TOKEN_BUDGET": "360448",
+    "STRATA_KV_SHORT_CONTEXT": "65536",
+    "STRATA_KV_LONG_SLOT": "0",
+    "STRATA_KV_STRICT_DEVICE": "1",
+    "STRATA_KV_PREALLOCATE": "1",
+    "STRATA_COALESCE_PREFILL": "0",
+    "STRATA_PARALLEL_SOLO": "0"
+  },
+  "measured": {
+    "agent_replay_3x4": {
+      "median_ttft_later_turns_s": 3.2671006326563656,
+      "median_ttft_first_turn_s": 63.17776075005531,
+      "max_ttft_s": 105.21691277762875,
+      "reuse_share": 0.7457,
+      "wall_s": 151.6
+    },
+    "peak_total_vram_gib": 16.93,
+    "min_host_available_gib": 28.546,
+    "guard_breaches": 0
+  },
+  "tested_scope": {
+    "smoke": "passed",
+    "mixed_long_context": 81920,
+    "mixed_long_only_slot0": true,
+    "cold_read_policy": "exclusive",
+    "cold_rounds": 1,
+    "warm_rounds": 1,
+    "simultaneous_short_workers": 3,
+    "agent_replay": "3 agents x 4 turns, 29-41K sessions"
+  },
+  "configured_slot_limits": [
+    163840,
+    65536,
+    65536,
+    65536
+  ],
+  "full_256k_capacity_proved": false,
+  "not_proved": [
+    "contexts above 163840 (the long slot)",
+    "quality parity or coding/SWE performance",
+    "more than four concurrently cached sessions"
+  ],
+  "evidence": "experiments/inkling/results/e18-agent-split-exclusive.json",
+  "rollback": [
+    "python3 scripts/deploy-coolify.py .generated/inkling-strata-fast-1x256k-bounded-kv1.json --timeout 900",
+    "python3 scripts/restore-inkling-recipe.py --timeout 360"
+  ],
+  "stable_client": {
+    "base_url": "https://inkling.ash-siddiqui.com/v1",
+    "model": "inkling-2-mini",
+    "key": "unchanged API_KEY in ignored .env"
+  },
+  "client_note": "DSH's inkling provider contextWindow must not exceed 163840"
+}

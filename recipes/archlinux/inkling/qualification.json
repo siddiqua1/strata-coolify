@@ -1,0 +1,68 @@
+{
+  "name": "qualified-llamacpp-hip-q3",
+  "captured_at_utc": "2026-11-23T01:13:30.417712+00:00",
+  "status": "live-and-qualified",
+  "image": {
+    "tag": "inkling-coolify:hip-e07",
+    "id": "sha256:d0a2effe59f39b4005beb2bc911be368bb50d054a917ed0c5cab69ed18c8e645"
+  },
+  "engine": "unsloth llama.cpp b12588-mix-c0c3de8 (HIP), source 883286076efe5b85fddb31d9cc7035a6b698ba9b",
+  "weights": {
+    "file": "/mnt/hdd/models/inkling-2-mini/Inkling-2-Mini-UD-Q3_K_XL.gguf",
+    "bytes": 13631778016,
+    "sha256": "f72f396d1b479b14d76346df80baa449c8b1f399653bff38fa4764b359a40048",
+    "alternate_retained": "/mnt/hdd/models/inkling-2-mini/Inkling-2-Mini-UD-Q4_K_XL.gguf"
+  },
+  "environment": {
+    "MODEL_FILE": "Inkling-2-Mini-UD-Q3_K_XL.gguf",
+    "TOTAL_CONTEXT": "1048576",
+    "PARALLEL": "4",
+    "KV_K": "q4_0",
+    "KV_V": "q4_0",
+    "MOE_PLACEMENT": "cpu-experts",
+    "MOE_CACHE_MIB": "6656",
+    "LLAMA_ARG_MOE_CACHE_CPU_SHARE": "0",
+    "CTX_CHECKPOINTS": "1",
+    "BATCH_SIZE": "128",
+    "UBATCH_SIZE": "1",
+    "THREADS": "6",
+    "THREADS_BATCH": "8",
+    "LOAD_MODE": "none",
+    "ROCR_VISIBLE_DEVICES": "0"
+  },
+  "container": {
+    "ram_bytes": 18253611008,
+    "memory_swap_bytes": 18253611008,
+    "cpu_shares": 512,
+    "restart_policy": "unless-stopped",
+    "devices": [
+      "/dev/kfd",
+      "/dev/dri"
+    ],
+    "model_mount": [
+      [
+        "/mnt/hdd/models/inkling-2-mini",
+        "/models",
+        false
+      ]
+    ]
+  },
+  "measured": {
+    "four_windows_parallel": 4,
+    "window_tokens": 262144,
+    "rendered_prompts": [
+      252892,
+      252890,
+      252878,
+      252879
+    ],
+    "rounds_passed": 8,
+    "exact_needle_values": 96,
+    "median_four_active_tps": 20.87305249429903,
+    "short_four_active_tps": 27.80329399046059,
+    "cold_prefill_prompt_tps": 21.14,
+    "peak_total_gpu_gib": 17.706
+  },
+  "restore": "historical record: restore through the canonical recipe with python3 scripts/restore-inkling-recipe.py --dry-run (then without --dry-run); see recipes/archlinux/inkling/compose.yaml and coolify.json",
+  "note": "Frozen copy of the qualified Inkling deployment for the canonical archlinux machine recipe. The original experiments/inkling/recipes/qualified-llamacpp-hip-q3.json remains the historical snapshot. This file is qualification evidence, not deployment input."
+}

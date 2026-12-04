@@ -1,0 +1,63 @@
+# Canonical local Compose recipe for Qwen4-35B-A3B (Q4_K_M) on machine archlinux.
+# Build and run it from any directory with:
+#   docker compose -f recipes/archlinux/qwen4-35b-a3b/compose.yaml up -d
+# The image is the locally built tag; pull_policy never prevents a registry pull.
+# Diagnostics bind 127.0.0.1 only; no routing labels or networks.
+services:
+  inkling:
+    image: qwen4-coolify:hip-b12973
+    pull_policy: never
+    build:
+      context: ../../..
+      dockerfile: Dockerfile.qwen4
+    command: ["-lv", "4"]
+    restart: unless-stopped
+    stop_grace_period: 5m
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    # Numeric host GIDs on archlinux: getent group video render -> 985, 989.
+    group_add:
+      - "985"
+      - "989"
+    shm_size: 1gb
+    # Keep a backstop below host capacity; mmap lets clean NVMe pages evict cleanly.
+    mem_limit: 26g
+    memswap_limit: 26g
+    cpu_shares: 512
+    environment:
+      API_KEY: "${API_KEY:?set API_KEY}"
+      # Restrict ROCm to the discrete RX 7900 XT, not the integrated GPU.
+      ROCR_VISIBLE_DEVICES: "0"
+      MODEL_FILE: "Qwen4-35B-A3B-Q4_K_M.gguf"
+      MODEL_ALIAS: "qwen4-35b-a3b"
+      TOTAL_CONTEXT: "262144"
+      PARALLEL: "4"
+      KV_UNIFIED: "1"
+      KV_K: "q4_0"
+      KV_V: "q4_0"
+      MOE_PLACEMENT: "n-cpu-moe"
+      N_CPU_MOE: "22"
+      BATCH_SIZE: "512"
+      UBATCH_SIZE: "256"
+      CACHE_RAM: "0"
+      THREADS: "6"
+      THREADS_BATCH: "8"
+    volumes:
+      - type: bind
+        source: /home/ash/models/qwen4-35b-a3b
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /run:size=1m,mode=0700
+    ports:
+      - "127.0.0.1:18080:8080"
+    expose:
+      - "8080"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

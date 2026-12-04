@@ -1,0 +1,219 @@
+{
+  "experiment": "E14",
+  "title": "UB1 vs UB4 HTTP window, UB16 startup check, and native synthetic screens",
+  "status": "complete",
+  "64k": "stopped_at_seven_minute_budget",
+  "restoration": "restored",
+  "screen_only": true,
+  "qualification": false,
+  "created_at_utc": "2026-11-23T17:42:45Z",
+  "completion_utc": "2026-11-23T17:45:25.216705Z",
+  "public_verified_utc": "2026-11-23T17:46:54Z",
+  "purpose": "Measure the UBATCH_SIZE 1 to 4 change with everything else fixed, check UB16 startup, and collect separate synthetic capacity/speed screens without promoting a serving configuration.",
+  "only_variable": {
+    "name": "UBATCH_SIZE",
+    "ub1": 1,
+    "ub4": 4,
+    "ub16": 16
+  },
+  "fixed_config": {
+    "image": "inkling-coolify:hip-e07",
+    "image_id": "sha256:d0a2effe59f39b4005beb2bc911be368bb50d054a917ed0c5cab69ed18c8e645",
+    "engine": "b12588-mix-c0c3de8 HIP",
+    "model_file": "Inkling-2-Mini-UD-Q3_K_XL.gguf",
+    "model_sha256": "f72f396d1b479b14d76346df80baa449c8b1f399653bff38fa4764b359a40048",
+    "total_context": 1048576,
+    "parallel": 4,
+    "context_per_slot": 262144,
+    "moe_cache_mib": 6656,
+    "cpu_expert_share": 0,
+    "kv": "q4_0",
+    "ram_limit": "17g",
+    "memory_plus_swap_limit": "17g",
+    "cpu_shares": 512,
+    "threads": 6,
+    "threads_batch": 8
+  },
+  "profiles": {
+    "ub1": {
+      "path": "recipes/archlinux/inkling/compose.yaml",
+      "sha256": "4b683400448422351b7b61fec3b6c451f20fc402b7a99b983c04fbcef96c4ed5",
+      "ubatch": 1,
+      "coolify_target": true
+    },
+    "ub4": {
+      "path": "recipes/archlinux/inkling-ub4/compose.yaml",
+      "sha256": "5221fef3e56fc514f539f49b45c4ade99b4e1cc15de703596ade8f565239a67c",
+      "ubatch": 4,
+      "coolify_target": false
+    },
+    "ub16": {
+      "path": "recipes/archlinux/inkling-ub16/compose.yaml",
+      "sha256": "1d668ce89f01deaad5c6da1cfcdb6b8d77c008d7e0b4ef21b4da269b81d1e4fb",
+      "ubatch": 16,
+      "coolify_target": false
+    },
+    "strata_short": {
+      "path": "recipes/archlinux/inkling-strata-screen/compose.yaml",
+      "sha256": "04ed8e00d38893706a53221eb27f5fc8eb1bb1667bc5b6b55b2cea0aca43efd4",
+      "coolify_target": false
+    },
+    "strata_four_32k": {
+      "path": "recipes/archlinux/inkling-strata-screen/compose.yaml",
+      "sha256": "04ed8e00d38893706a53221eb27f5fc8eb1bb1667bc5b6b55b2cea0aca43efd4",
+      "coolify_target": false
+    },
+    "llama_all_gpu": {
+      "path": "recipes/archlinux/inkling-llama-screen/compose.yaml",
+      "sha256": "f35fae502b4f1687580eb2dba709399cbffb0a812f4afe547ddb053df4d12f7a",
+      "coolify_target": false
+    }
+  },
+  "http_ab": {
+    "prompts": {
+      "path": ".generated/perf-prompts.json",
+      "sha256": "eb6e91a102e4d95b5580f2db5ffaef2812b0ee6d37f813970c31e92cf005ff8f"
+    },
+    "settings": {
+      "cache_prompt": false,
+      "temperature": 0,
+      "max_tokens": 256,
+      "reasoning_effort": "minimal",
+      "chat_template_kwargs": {
+        "reasoning_effort": "minimal"
+      },
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "timeout_seconds": 600
+    },
+    "phases": {
+      "short": {
+        "prompt_tokens": 832,
+        "generated_tokens": 256,
+        "samples_per_variant": 2
+      },
+      "medium": {
+        "prompt_tokens": 6420,
+        "generated_tokens": 256,
+        "samples_per_variant": 1
+      },
+      "four_cold_requests": {
+        "requests": 4,
+        "rounds": 1,
+        "prompt_tokens_each": [
+          844,
+          835,
+          840,
+          847
+        ],
+        "generated_tokens_each": 256,
+        "total_completion_tokens": 1024
+      }
+    },
+    "smoke": {
+      "chat_structured": true,
+      "calculator_call": true,
+      "tool_result_roundtrip": true,
+      "calculator_expression": "19+23",
+      "calculator_result": 42
+    }
+  },
+  "native_screens": {
+    "strata_short": {
+      "engine": "0.1.66",
+      "build_source": "2e87c08db18a",
+      "model": "Inkling-2-Mini-SQ-10.strata",
+      "kv": "fp8",
+      "max_context_per_slot": 32768,
+      "prompt_tokens_per_slot": 1024,
+      "generated_tokens_per_slot": 256,
+      "gpu_experts_gib": 8.6,
+      "ram_experts_gib": 0,
+      "vram_reserve_mib": 3072,
+      "cpu_threads": 6,
+      "variants": [
+        {
+          "parallel": 1,
+          "draft_requested": "off"
+        },
+        {
+          "parallel": 1,
+          "draft_requested": "auto"
+        },
+        {
+          "parallel": 4,
+          "draft_requested": "off"
+        }
+      ]
+    },
+    "strata_four_32k": {
+      "parallel": 4,
+      "max_context_per_slot": 32768,
+      "prompt_tokens_per_slot": 32512,
+      "generated_tokens_per_slot": 256,
+      "kv": "fp8",
+      "draft_requested": "off"
+    },
+    "llama_all_gpu": {
+      "model": "same HDD-cached Q3 GGUF",
+      "placement": "-ngl 99",
+      "batch": 128,
+      "microbatch": 128,
+      "repetitions": 3,
+      "tests": [
+        {
+          "n_prompt": 1024,
+          "n_gen": 0,
+          "n_depth": 0
+        },
+        {
+          "n_prompt": 0,
+          "n_gen": 256,
+          "n_depth": 0
+        }
+      ]
+    },
+    "ub16_startup": {
+      "profile": "recipes/archlinux/inkling-ub16/compose.yaml",
+      "purpose": "Startup check for a potential improvement; the diagnostic confirmed an actual startup failure.",
+      "observed_result": "startup_failed"
+    },
+    "model": "Inkling-2-Mini-SQ-10.strata",
+    "model_bytes": 10471526400,
+    "model_sha256": "ac4d452ad03e4930abd9d46f9c5eec22b2f75a1da45a1e49bd24ccd58b065934",
+    "strata_four_64k": {
+      "parallel": 4,
+      "max_context_per_slot": 65536,
+      "prompt_tokens_per_slot": 65280,
+      "generated_tokens_per_slot": 256,
+      "kv": "fp8",
+      "draft_requested": "off",
+      "screen_budget_seconds": 420,
+      "observed_seconds": 420.3299832344055,
+      "throughput": null,
+      "capacity_proved": false,
+      "observed_result": "stopped_at_seven_minute_budget",
+      "note": "No completed bench summary; the stop is not OOM and not a completed full-window capacity test."
+    }
+  },
+  "limits": {
+    "total_gpu_gib": 18.5,
+    "min_host_available_gib": 3,
+    "window_seconds": 3600,
+    "restore_reserve_seconds": 420
+  },
+  "pending": [],
+  "notes": [
+    "Fixed comparison holds image, engine, Q3 file, cache, CPU share, resources, total context and parallel constant; only UBATCH_SIZE changes.",
+    "Native Strata and llama-bench screens are not HTTP/chat qualification and do not prove semantic quality.",
+    "Draft auto was requested but Beam engagement was not counted.",
+    "UB1 remains the authoritative qualified baseline. UB4 is not promoted and has no Coolify target.",
+    "The 64K trial stopped at the seven-minute screen budget with no throughput and capacity_proved=false; it is not an OOM or a completed capacity test.",
+    "Recorded negative outcomes: the GPU startup failure and the 64K screen-budget stop. Plan-level CLI exit 1 reflects those outcomes, not a restoration failure.",
+    "Public post-check passed at 2026-11-23T17:46:54Z; no candidate was promoted and UB4 has no Coolify target."
+  ],
+  "completion": "completed-with-negative-cases",
+  "candidates_promoted": false
+}

@@ -1,4 +1,5 @@
-"""Launcher contract tests using only owned temporary files and a fake server."""
+"""Launcher, canonical recipe, and restore-wrapper contract tests."""
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -6,7 +7,11 @@ import stat
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
+from unittest import mock
+
+import yaml
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -167,10 +172,88 @@ class ServeInklingTests(unittest.TestCase):
         result = self.launch(MODEL_FILE='missing.gguf')
         self.assert_rejected(result, 'Model is missing or unreadable')
 
-    def test_compose_only_adds_legacy_placement_selector(self):
-        compose = (ROOT / 'docker-compose.inkling.yml').read_text()
-        self.assertIn('      MOE_PLACEMENT: ${MOE_PLACEMENT:-cpu-experts}\n', compose)
-        self.assertIn('      MOE_CACHE_MIB: ${MOE_CACHE_MIB:-6656}\n', compose)
+    def test_canonical_recipe_pins_qualified_literal_configuration(self):
+        recipe = ROOT / 'recipes' / 'archlinux' / 'inkling' / 'compose.yaml'
+        compose = yaml.safe_load(recipe.read_text())
+        service = compose['services']['inkling']
+
+        self.assertEqual(service['image'], 'inkling-coolify:hip-e07')
+        self.assertEqual(service['pull_policy'], 'never')
+        self.assertEqual(service['ports'], ['127.0.0.1:18080:8080'])
+        self.assertEqual(service['build']['context'], '../../..')
+
+        environment = service['environment']
+        qualified = {
+            'MODEL_FILE': 'Inkling-2-Mini-UD-Q3_K_XL.gguf',
+            'TOTAL_CONTEXT': '1048576',
+            'PARALLEL': '4',
+            'KV_K': 'q4_0',
+            'KV_V': 'q4_0',
+            'MOE_PLACEMENT': 'cpu-experts',
+            'MOE_CACHE_MIB': '6656',
+            'LLAMA_ARG_MOE_CACHE_CPU_SHARE': '0',
+            'CTX_CHECKPOINTS': '1',
+            'BATCH_SIZE': '128',
+            'UBATCH_SIZE': '1',
+            'THREADS': '6',
+            'THREADS_BATCH': '8',
+            'LOAD_MODE': 'none',
+            'ROCR_VISIBLE_DEVICES': '0',
+        }
+        for name, expected in qualified.items():
+            with self.subTest(variable=name):
+                self.assertEqual(str(environment[name]), expected)
+                self.assertNotIn('${', str(environment[name]))
+        # The bearer stays an environment requirement, never a literal in the recipe.
+        self.assertTrue(environment['API_KEY'].startswith('${API_KEY'))
+
+    def test_canonical_strata_recipe_is_local_only(self):
+        recipe = ROOT / 'recipes' / 'archlinux' / 'strata' / 'compose.yaml'
+        compose = yaml.safe_load(recipe.read_text())
+        service = compose['services']['strata']
+
+        self.assertEqual(service['ports'], ['127.0.0.1:18081:8080'])
+        self.assertFalse((recipe.parent / 'coolify.json').exists())
+
+
+class RestoreRecipeWrapperTests(unittest.TestCase):
+    def load_wrapper(self):
+        self.projected = []
+        fake = types.ModuleType('deployment_recipe')
+
+        def project(machine, recipe):
+            self.projected.append((machine, recipe))
+            return {'machine': machine, 'recipe': recipe}
+
+        fake.project = project
+        original_path = list(sys.path)
+        try:
+            with mock.patch.dict(sys.modules, {'deployment_recipe': fake}):
+                spec = importlib.util.spec_from_file_location(
+                    'restore_inkling_recipe',
+                    ROOT / 'scripts' / 'restore-inkling-recipe.py')
+                wrapper = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(wrapper)
+        finally:
+            sys.path[:] = original_path
+        return wrapper
+
+    def test_default_timeout_and_dry_run_forwarding(self):
+        wrapper = self.load_wrapper()
+        with mock.patch.object(wrapper.subprocess, 'run') as run, \
+                mock.patch.object(sys, 'argv',
+                                  ['restore-inkling-recipe.py', '--dry-run']):
+            run.return_value.returncode = 0
+            self.assertEqual(wrapper.main(), 0)
+
+        command = run.call_args.args[0]
+        self.assertEqual(command[0], sys.executable)
+        self.assertEqual(command[1], str(ROOT / 'scripts' / 'deploy-coolify.py'))
+        self.assertTrue(command[2].endswith('inkling.json'))
+        self.assertEqual(command[3:], ['--dry-run', '--timeout', '900'])
+        self.assertEqual(run.call_args.kwargs['cwd'], ROOT)
+        self.assertFalse(Path(command[2]).exists())
+        self.assertEqual(self.projected, [('archlinux', 'inkling')])
 
 
 if __name__ == '__main__':

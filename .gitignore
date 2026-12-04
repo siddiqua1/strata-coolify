@@ -1,4 +1,5 @@
 .scratch/
+.generated/
 .env
 .env.*
 !.env.example

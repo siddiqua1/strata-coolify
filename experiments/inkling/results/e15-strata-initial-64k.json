@@ -1,0 +1,1904 @@
+{
+  "schema_version": 1,
+  "captured_utc": "2026-12-02T00:28:38.163144+00:00",
+  "scope": "Initial 64K-budget long request plus three short workers, cold and one warm round; not full 256K qualification",
+  "full_256k_capacity_proved": false,
+  "window": {
+    "status": "initial_64k_qualification_complete_pending_lead_review",
+    "stages": [
+      {
+        "label": "smoke",
+        "status": "passed",
+        "full_mixed_capacity_proved": false
+      },
+      {
+        "label": "real-http-screen",
+        "status": "completed"
+      },
+      {
+        "label": "mixed-64k",
+        "status": "passed",
+        "full_mixed_capacity_proved": true
+      }
+    ],
+    "errors": [],
+    "restored": true,
+    "promoted": false,
+    "authorized_window_seconds": 10800,
+    "restore_reserve_seconds": 600,
+    "rollback_api_authenticated": true,
+    "baseline_container_id": "83c9c65dd14af783b17ff78facb0303f90f7c73a9e64ad4b4886c580241e8121",
+    "started_utc": "2026-12-02T00:19:33.685418+00:00",
+    "original_window_started_utc": "2026-12-02T00:07:18.708812+00:00",
+    "authorization_record": ".generated/strata-serving-authorization-2.json",
+    "qualification_scope": "User-requested initial 64K mixed workload; 256K capacity and separate numerical ring check not tested",
+    "preflight_and_ring_seconds": 0.7451214757747948,
+    "candidate": {
+      "image_id": "sha256:7759b2b7e0d8a373aad3bf7b342e0a88fae00045dd61347819d5b41e2e2b09a7",
+      "environment": {
+        "ROCR_VISIBLE_DEVICES": "0",
+        "MODEL_FILE": "Inkling-2-Mini-SQ-10.strata",
+        "MODEL_ALIAS": "inkling-2-mini",
+        "MAX_CONTEXT": "262144",
+        "PARALLEL": "4",
+        "KV_CACHE_TYPE": "fp8",
+        "DRAFT_MODE": "off",
+        "GPU_EXPERTS_GIB": "8.6",
+        "CPU_EXPERTS_GIB": "0",
+        "CPU_THREADS": "6",
+        "STRATA_KV_TOKEN_BUDGET": "360448",
+        "STRATA_KV_SHORT_CONTEXT": "32768",
+        "STRATA_KV_LONG_SLOT": "0",
+        "STRATA_KV_STRICT_DEVICE": "1",
+        "STRATA_KV_PREALLOCATE": "1",
+        "STRATA_COALESCE_PREFILL": "0",
+        "STRATA_PARALLEL_SOLO": "0"
+      },
+      "entrypoint": [
+        "/opt/strata-control/python/bin/python3",
+        "/usr/local/lib/serve-inkling-strata.py"
+      ],
+      "command": [
+        "--serve"
+      ],
+      "runtime_resources_and_readonly_mount_verified": true
+    },
+    "startup_seconds_uncontrolled_cache": 10.254618500359356,
+    "reused_reports": "Smoke and real HTTP screen from window-4: exact same immutable image and environment; only mixed-test reply allowance changed",
+    "full_256k_capacity_proved": false,
+    "ended_utc": "2026-12-02T00:27:49.779711+00:00",
+    "window_wall_seconds": 496.0942882457748,
+    "memory": {
+      "peak_total_vram_gib": 16.996517181396484,
+      "min_host_available_gib": 29.615074157714844,
+      "guard_breaches": 0
+    }
+  },
+  "smoke": {
+    "base_url": "http://127.0.0.1:18080",
+    "credential_policy": "environment variable only; no credential files are read",
+    "deadline_exceeded": false,
+    "elapsed_seconds": 2.23,
+    "error": null,
+    "finished_at": "2026-12-02T00:07:33.492627+00:00",
+    "full_mixed_capacity_proved": false,
+    "inconclusive": false,
+    "mixed": null,
+    "mode": "smoke",
+    "model": "inkling-2-mini",
+    "partial": false,
+    "passed": true,
+    "props": {
+      "model_alias": "inkling-2-mini",
+      "n_ctx": 262144,
+      "total_slots": 4
+    },
+    "queue_policy_evidence": {
+      "covered_by_offline_tests": true,
+      "live_second_long_probe": false,
+      "reason": "no second 256K request or queue-blocking inference is sent; a queued long request has no slot identity, so /slots cannot prove it active",
+      "runtime_affinity_helper": "eligible_slots(required > short_context) == (0,)"
+    },
+    "runtime": {
+      "context_mode": "shared-paged",
+      "engine": "strata-inkling",
+      "kv_token_budget": 360448,
+      "loaded": true,
+      "long_slot": 0,
+      "max_context": 262144,
+      "native_patch": "bounded-kv-v1",
+      "parallel": 4,
+      "preallocated": true,
+      "schema_version": 1,
+      "short_context": 32768,
+      "slot_limits": [
+        262144,
+        32768,
+        32768,
+        32768
+      ],
+      "strict_device": true
+    },
+    "sample_policy": {
+      "cold_long_rounds": 0,
+      "counts_exclude_smoke_gates": true,
+      "extra_live_second_long_probe": false,
+      "note": "one cold plus the requested cached repeats; the second-long queue is covered by an offline policy/observation test, not another live 256K request",
+      "samples_are_explicit_not_aggregated_medians": true,
+      "short_requests_per_round": 0,
+      "total_long_requests": 0,
+      "total_short_requests": 0,
+      "warm_cached_long_rounds": 0
+    },
+    "schema_version": 1,
+    "scope": "one long 256K-class retrieval request plus three short structured-text requests, with actual request overlap; this is not a coding/SWE-parity or throughput qualification",
+    "semantics_scope": "retrieval plus basic structured text; not coding, SWE, or quality parity",
+    "settings": {
+      "base_url": "http://127.0.0.1:18080",
+      "deadline_seconds": 180.0,
+      "history_or_prompt_body_persisted": false,
+      "long_context": 262144,
+      "long_count_endpoint": "/v1/messages/count_tokens",
+      "long_generation_endpoint": "/v1/messages",
+      "mode": "smoke",
+      "model": "inkling-2-mini",
+      "reply_reserve_tokens": 8192,
+      "safety_reserve_tokens": 1024,
+      "server_lifecycle_actions": false,
+      "short_context": 32768,
+      "short_generation_endpoint": "/v1/chat/completions",
+      "short_output_tokens": 256,
+      "stream": true,
+      "temperature": 0,
+      "thinking": {
+        "type": "disabled"
+      },
+      "timeout_seconds": 300.0,
+      "token_accounting": "server usage only (Anthropic message_start/message_delta and OpenAI stream usage); SSE events and frames are never counted as tokens",
+      "warm_rounds": 2
+    },
+    "slots": [
+      {
+        "id": 0,
+        "is_processing": false,
+        "n_ctx": 262144,
+        "role": "long"
+      },
+      {
+        "id": 1,
+        "is_processing": false,
+        "n_ctx": 32768,
+        "role": "short"
+      },
+      {
+        "id": 2,
+        "is_processing": false,
+        "n_ctx": 32768,
+        "role": "short"
+      },
+      {
+        "id": 3,
+        "is_processing": false,
+        "n_ctx": 32768,
+        "role": "short"
+      }
+    ],
+    "smoke": {
+      "auth_security": {
+        "proxies_disabled": true,
+        "redirects_followed": 0,
+        "unauthenticated_models_401": true,
+        "wrong_key_models_401": true
+      },
+      "errors": [],
+      "gates": {
+        "calculator_tool_roundtrip": true,
+        "models_authenticated": true,
+        "models_unauthenticated_401": true,
+        "models_wrong_key_401": true,
+        "overcontext_rejected_status_400": true,
+        "props_policy": true,
+        "q_smoke_passed": true,
+        "redirects_not_followed": true,
+        "runtime_policy": true,
+        "slots_policy": true,
+        "strict_json_chat": true
+      },
+      "models": {
+        "ids": [
+          "inkling-2-mini"
+        ]
+      },
+      "overcontext": {
+        "huge_max_tokens": 262145,
+        "request_count_safe": "stream headers only; no large prefill or generation consumed",
+        "status": 400,
+        "tiny_prompt": true
+      },
+      "passed": true,
+      "props": {
+        "model_alias": "inkling-2-mini",
+        "n_ctx": 262144,
+        "total_slots": 4
+      },
+      "props_check": {
+        "errors": [],
+        "model_alias": "inkling-2-mini",
+        "n_ctx": 262144,
+        "passed": true,
+        "total_slots": 4
+      },
+      "q_smoke": {
+        "calculator_call": true,
+        "chat_structured": true,
+        "passed": true,
+        "tool_result_roundtrip": true
+      },
+      "runtime": {
+        "context_mode": "shared-paged",
+        "engine": "strata-inkling",
+        "kv_token_budget": 360448,
+        "loaded": true,
+        "long_slot": 0,
+        "max_context": 262144,
+        "native_patch": "bounded-kv-v1",
+        "parallel": 4,
+        "preallocated": true,
+        "schema_version": 1,
+        "short_context": 32768,
+        "slot_limits": [
+          262144,
+          32768,
+          32768,
+          32768
+        ],
+        "strict_device": true
+      },
+      "runtime_check": {
+        "capacity_evidence": "none",
+        "declared_limits_only": true,
+        "errors": [],
+        "exact_contract_key_count": 13,
+        "passed": true
+      },
+      "scope": "declared limits, authentication, structured chat, calculator tool/result, and over-context rejection; not model/metadata capacity and not SWE parity",
+      "slots": [
+        {
+          "id": 0,
+          "is_processing": false,
+          "n_ctx": 262144,
+          "role": "long"
+        },
+        {
+          "id": 1,
+          "is_processing": false,
+          "n_ctx": 32768,
+          "role": "short"
+        },
+        {
+          "id": 2,
+          "is_processing": false,
+          "n_ctx": 32768,
+          "role": "short"
+        },
+        {
+          "id": 3,
+          "is_processing": false,
+          "n_ctx": 32768,
+          "role": "short"
+        }
+      ],
+      "slots_check": {
+        "errors": [],
+        "passed": true,
+        "slots": [
+          {
+            "id": 0,
+            "is_processing": false,
+            "n_ctx": 262144,
+            "role": "long"
+          },
+          {
+            "id": 1,
+            "is_processing": false,
+            "n_ctx": 32768,
+            "role": "short"
+          },
+          {
+            "id": 2,
+            "is_processing": false,
+            "n_ctx": 32768,
+            "role": "short"
+          },
+          {
+            "id": 3,
+            "is_processing": false,
+            "n_ctx": 32768,
+            "role": "short"
+          }
+        ]
+      },
+      "status": "passed"
+    },
+    "started_at": "2026-12-02T00:07:31.262224+00:00",
+    "status": "passed",
+    "throughput_claim": "none; active-window TPS is null without real per-token counters",
+    "tool": "qualify-inkling-mixed"
+  },
+  "benchmark": {
+    "base_url": "http://127.0.0.1:18080/v1",
+    "concurrent": {
+      "active_window_aggregate_tps": null,
+      "active_window_aggregate_tps_unavailable_reason": "semantic event timing does not provide actual token counters between the first and last events",
+      "batch_wall_seconds": 10.625096143223345,
+      "overlap_definition": "max(0, min(last_semantic_delta_time) - max(first_semantic_delta_time))",
+      "overlap_seconds": 7.352446318138391,
+      "request_wall_aggregate_tps": 96.37559850722896,
+      "request_wall_aggregate_tps_scope": "sum of server usage.completion_tokens / batch_wall_seconds; includes prefill, queueing, network, and non-decode time; not per-slot throughput",
+      "requests": 4,
+      "rounds": 1,
+      "samples": [
+        {
+          "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+          "decode_tps_source": "server_timings_predicted_n",
+          "estimated_decode_tps": null,
+          "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+          "fixture": "concurrent_0",
+          "fixture_sha256": "83d930ca16a1254d0c64bd09e149c7787a69be8cfabc8b145af496c3f63a2539",
+          "index": 0,
+          "last_semantic_seconds": 10.6243387311697,
+          "phase": "concurrent",
+          "prompt_tokens_estimated": 1020,
+          "request_wall_seconds": 10.62462251028046,
+          "seed": 123,
+          "semantic_window_seconds": 7.469798447098583,
+          "server_decode_tps": 34.27133256579828,
+          "server_decode_tps_source": "timings.predicted_n",
+          "server_predicted_ms": 7469.8,
+          "server_predicted_tokens": 256,
+          "server_prefill_tokens": 844,
+          "server_prefill_tps": 352.91657955258205,
+          "server_prefill_tps_source": "timings.prompt_n",
+          "server_prompt_ms": 2391.5,
+          "time_to_first_semantic_seconds": 3.1545402840711176,
+          "usage": {
+            "completion_tokens": 256,
+            "prompt_tokens": 844,
+            "reasoning_tokens": 0,
+            "total_tokens": 1100
+          },
+          "usage_decode_tps": null,
+          "usage_decode_tps_source": null,
+          "usage_prefill_tps": null,
+          "usage_prefill_tps_source": null
+        },
+        {
+          "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+          "decode_tps_source": "server_timings_predicted_n",
+          "estimated_decode_tps": null,
+          "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+          "fixture": "concurrent_1",
+          "fixture_sha256": "6531d325e230b3f941b49bd9bc3cd840d45a4c167e2923986a214527e8a03cd8",
+          "index": 1,
+          "last_semantic_seconds": 10.507262777071446,
+          "phase": "concurrent",
+          "prompt_tokens_estimated": 1023,
+          "request_wall_seconds": 10.507498325780034,
+          "seed": 124,
+          "semantic_window_seconds": 9.048015049193054,
+          "server_decode_tps": 28.292607451123416,
+          "server_decode_tps_source": "timings.predicted_n",
+          "server_predicted_ms": 9048.3,
+          "server_predicted_tokens": 256,
+          "server_prefill_tokens": 835,
+          "server_prefill_tps": 578.2148050689011,
+          "server_prefill_tps_source": "timings.prompt_n",
+          "server_prompt_ms": 1444.1,
+          "time_to_first_semantic_seconds": 1.4592477278783917,
+          "usage": {
+            "completion_tokens": 256,
+            "prompt_tokens": 835,
+            "reasoning_tokens": 0,
+            "total_tokens": 1091
+          },
+          "usage_decode_tps": null,
+          "usage_decode_tps_source": null,
+          "usage_prefill_tps": null,
+          "usage_prefill_tps_source": null
+        },
+        {
+          "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+          "decode_tps_source": "server_timings_predicted_n",
+          "estimated_decode_tps": null,
+          "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+          "fixture": "concurrent_2",
+          "fixture_sha256": "9cf79f57cb5945859c34dfa5db48f3bf7a1da0a1b32fe38eb25f4a219852aa5c",
+          "index": 2,
+          "last_semantic_seconds": 10.62428563227877,
+          "phase": "concurrent",
+          "prompt_tokens_estimated": 1023,
+          "request_wall_seconds": 10.624492248054594,
+          "seed": 125,
+          "semantic_window_seconds": 7.4696969371289015,
+          "server_decode_tps": 34.27133256579828,
+          "server_decode_tps_source": "timings.predicted_n",
+          "server_predicted_ms": 7469.8,
+          "server_predicted_tokens": 256,
+          "server_prefill_tokens": 840,
+          "server_prefill_tps": 412.9996558336201,
+          "server_prefill_tps_source": "timings.prompt_n",
+          "server_prompt_ms": 2033.9,
+          "time_to_first_semantic_seconds": 3.1545886951498687,
+          "usage": {
+            "completion_tokens": 256,
+            "prompt_tokens": 840,
+            "reasoning_tokens": 0,
+            "total_tokens": 1096
+          },
+          "usage_decode_tps": null,
+          "usage_decode_tps_source": null,
+          "usage_prefill_tps": null,
+          "usage_prefill_tps_source": null
+        },
+        {
+          "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+          "decode_tps_source": "server_timings_predicted_n",
+          "estimated_decode_tps": null,
+          "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+          "fixture": "concurrent_3",
+          "fixture_sha256": "09a707f65773e75c0dfb06fcc2a6c82619135c4d60e00b8998a0ef2e9ea4a315",
+          "index": 3,
+          "last_semantic_seconds": 10.582848196849227,
+          "phase": "concurrent",
+          "prompt_tokens_estimated": 1020,
+          "request_wall_seconds": 10.583129420876503,
+          "seed": 126,
+          "semantic_window_seconds": 7.825176056008786,
+          "server_decode_tps": 32.7139826718123,
+          "server_decode_tps_source": "timings.predicted_n",
+          "server_predicted_ms": 7825.4,
+          "server_predicted_tokens": 256,
+          "server_prefill_tokens": 847,
+          "server_prefill_tps": 348.53098510410666,
+          "server_prefill_tps_source": "timings.prompt_n",
+          "server_prompt_ms": 2430.2,
+          "time_to_first_semantic_seconds": 2.757672140840441,
+          "usage": {
+            "completion_tokens": 256,
+            "prompt_tokens": 847,
+            "reasoning_tokens": 0,
+            "total_tokens": 1103
+          },
+          "usage_decode_tps": null,
+          "usage_decode_tps_source": null,
+          "usage_prefill_tps": null,
+          "usage_prefill_tps_source": null
+        }
+      ],
+      "summary": {
+        "completion_token_sample_count": 4,
+        "estimated_decode_sample_count": 0,
+        "median_completion_tokens": 256.0,
+        "median_estimated_decode_tps": null,
+        "median_prompt_tokens": 842.0,
+        "median_request_wall_seconds": 10.603810834465548,
+        "median_server_decode_tps": 33.492657618805296,
+        "median_time_to_first_semantic_seconds": 2.9561062124557793,
+        "median_usage_decode_tps": null,
+        "prompt_token_sample_count": 4,
+        "request_wall_sample_count": 4,
+        "sample_count": 4,
+        "server_decode_sample_count": 4,
+        "time_to_first_semantic_sample_count": 4,
+        "usage_decode_sample_count": 0
+      },
+      "total_completion_tokens": 1024
+    },
+    "fixtures": {
+      "concurrent": [
+        {
+          "approx_tokens_estimate": 1020,
+          "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+          "characters": 4080,
+          "sha256": "83d930ca16a1254d0c64bd09e149c7787a69be8cfabc8b145af496c3f63a2539",
+          "words": 638
+        },
+        {
+          "approx_tokens_estimate": 1023,
+          "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+          "characters": 4095,
+          "sha256": "6531d325e230b3f941b49bd9bc3cd840d45a4c167e2923986a214527e8a03cd8",
+          "words": 614
+        },
+        {
+          "approx_tokens_estimate": 1023,
+          "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+          "characters": 4093,
+          "sha256": "9cf79f57cb5945859c34dfa5db48f3bf7a1da0a1b32fe38eb25f4a219852aa5c",
+          "words": 647
+        },
+        {
+          "approx_tokens_estimate": 1020,
+          "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+          "characters": 4081,
+          "sha256": "09a707f65773e75c0dfb06fcc2a6c82619135c4d60e00b8998a0ef2e9ea4a315",
+          "words": 621
+        }
+      ],
+      "medium": {
+        "approx_tokens_estimate": 8019,
+        "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+        "characters": 32077,
+        "sha256": "28d22e872f8e653b39c85d36eaf08e60b0fc9673991a14aa896875a57c435b45",
+        "words": 4990
+      },
+      "short": {
+        "approx_tokens_estimate": 1018,
+        "approx_tokens_method": "characters//4 before server usage; server usage.prompt_tokens is authoritative",
+        "characters": 4073,
+        "sha256": "fe756e5628175f681442d9d7b2a2111dcb30de9988ae338140f3a9b4f28b06fc",
+        "words": 631
+      }
+    },
+    "label": "strata-real-shared",
+    "medium": {
+      "samples": [
+        {
+          "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+          "decode_tps_source": "server_timings_predicted_n",
+          "estimated_decode_tps": null,
+          "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+          "fixture": "medium",
+          "fixture_sha256": "28d22e872f8e653b39c85d36eaf08e60b0fc9673991a14aa896875a57c435b45",
+          "index": 0,
+          "last_semantic_seconds": 8.576555347070098,
+          "phase": "medium",
+          "prompt_tokens_estimated": 8019,
+          "request_wall_seconds": 8.576972836162895,
+          "seed": 123,
+          "semantic_window_seconds": 4.058651846833527,
+          "server_decode_tps": 63.06972160630697,
+          "server_decode_tps_source": "timings.predicted_n",
+          "server_predicted_ms": 4059.0,
+          "server_predicted_tokens": 256,
+          "server_prefill_tokens": 6420,
+          "server_prefill_tps": 1424.6721256906997,
+          "server_prefill_tps_source": "timings.prompt_n",
+          "server_prompt_ms": 4506.3,
+          "time_to_first_semantic_seconds": 4.517903500236571,
+          "usage": {
+            "completion_tokens": 256,
+            "prompt_tokens": 6420,
+            "reasoning_tokens": 0,
+            "total_tokens": 6676
+          },
+          "usage_decode_tps": null,
+          "usage_decode_tps_source": null,
+          "usage_prefill_tps": null,
+          "usage_prefill_tps_source": null
+        }
+      ],
+      "samples_requested": 1,
+      "summary": {
+        "completion_token_sample_count": 1,
+        "estimated_decode_sample_count": 0,
+        "median_completion_tokens": 256,
+        "median_estimated_decode_tps": null,
+        "median_prompt_tokens": 6420,
+        "median_request_wall_seconds": 8.576972836162895,
+        "median_server_decode_tps": 63.06972160630697,
+        "median_time_to_first_semantic_seconds": 4.517903500236571,
+        "median_usage_decode_tps": null,
+        "prompt_token_sample_count": 1,
+        "request_wall_sample_count": 1,
+        "sample_count": 1,
+        "server_decode_sample_count": 1,
+        "time_to_first_semantic_sample_count": 1,
+        "usage_decode_sample_count": 0
+      }
+    },
+    "model": "inkling-2-mini",
+    "passed": true,
+    "prompt_source": {
+      "file_sha256": "eb6e91a102e4d95b5580f2db5ffaef2812b0ee6d37f813970c31e92cf005ff8f",
+      "source": "file"
+    },
+    "qualification": false,
+    "requested_reasoning_effort": "none",
+    "schema_version": 1,
+    "screen_only": true,
+    "screen_only_note": "short deterministic screen with small sample counts; medians are descriptive and are not a qualification or SLA",
+    "settings": {
+      "cache_prompt": false,
+      "chat_template_kwargs": {
+        "reasoning_effort": "none"
+      },
+      "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+      "max_tokens": 256,
+      "reasoning_effort": "none",
+      "seed_base": 123,
+      "stream": true,
+      "stream_options": {
+        "include_usage": true
+      },
+      "temperature": 0,
+      "timeout_seconds": 300.0
+    },
+    "short": {
+      "samples": [
+        {
+          "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+          "decode_tps_source": "server_timings_predicted_n",
+          "estimated_decode_tps": null,
+          "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+          "fixture": "short",
+          "fixture_sha256": "fe756e5628175f681442d9d7b2a2111dcb30de9988ae338140f3a9b4f28b06fc",
+          "index": 0,
+          "last_semantic_seconds": 4.223237460944802,
+          "phase": "short",
+          "prompt_tokens_estimated": 1018,
+          "request_wall_seconds": 4.223466098308563,
+          "seed": 123,
+          "semantic_window_seconds": 3.6218959037214518,
+          "server_decode_tps": 70.67528021644306,
+          "server_decode_tps_source": "timings.predicted_n",
+          "server_predicted_ms": 3622.2,
+          "server_predicted_tokens": 256,
+          "server_prefill_tokens": 832,
+          "server_prefill_tps": 1422.95194116641,
+          "server_prefill_tps_source": "timings.prompt_n",
+          "server_prompt_ms": 584.7,
+          "time_to_first_semantic_seconds": 0.6013415572233498,
+          "usage": {
+            "completion_tokens": 256,
+            "prompt_tokens": 832,
+            "reasoning_tokens": 0,
+            "total_tokens": 1088
+          },
+          "usage_decode_tps": null,
+          "usage_decode_tps_source": null,
+          "usage_prefill_tps": null,
+          "usage_prefill_tps_source": null
+        },
+        {
+          "completion_token_scope": "server usage.completion_tokens; SSE frames are not token counts; reasoning and special tokens are included when the server counts them",
+          "decode_tps_source": "server_timings_predicted_n",
+          "estimated_decode_tps": null,
+          "estimated_decode_tps_note": "usage.completion_tokens / (last_semantic - first_semantic); the first event can contain more than one token, so this is an estimate",
+          "fixture": "short",
+          "fixture_sha256": "fe756e5628175f681442d9d7b2a2111dcb30de9988ae338140f3a9b4f28b06fc",
+          "index": 1,
+          "last_semantic_seconds": 3.6498288712464273,
+          "phase": "short",
+          "prompt_tokens_estimated": 1018,
+          "request_wall_seconds": 3.650197759270668,
+          "seed": 124,
+          "semantic_window_seconds": 3.6247900230810046,
+          "server_decode_tps": 70.62458618406532,
+          "server_decode_tps_source": "timings.predicted_n",
+          "server_predicted_ms": 3624.8,
+          "server_predicted_tokens": 256,
+          "server_prefill_tokens": 1,
+          "server_prefill_tps": 56.81818181818181,
+          "server_prefill_tps_source": "timings.prompt_n",
+          "server_prompt_ms": 17.6,
+          "time_to_first_semantic_seconds": 0.025038848165422678,
+          "usage": {
+            "completion_tokens": 256,
+            "prompt_tokens": 832,
+            "reasoning_tokens": 0,
+            "total_tokens": 1088
+          },
+          "usage_decode_tps": null,
+          "usage_decode_tps_source": null,
+          "usage_prefill_tps": null,
+          "usage_prefill_tps_source": null
+        }
+      ],
+      "samples_requested": 2,
+      "summary": {
+        "completion_token_sample_count": 2,
+        "estimated_decode_sample_count": 0,
+        "median_completion_tokens": 256.0,
+        "median_estimated_decode_tps": null,
+        "median_prompt_tokens": 832.0,
+        "median_request_wall_seconds": 3.9368319287896156,
+        "median_server_decode_tps": 70.6499332002542,
+        "median_time_to_first_semantic_seconds": 0.31319020269438624,
+        "median_usage_decode_tps": null,
+        "prompt_token_sample_count": 2,
+        "request_wall_sample_count": 2,
+        "sample_count": 2,
+        "server_decode_sample_count": 2,
+        "time_to_first_semantic_sample_count": 2,
+        "usage_decode_sample_count": 0
+      }
+    },
+    "tool": "benchmark-inkling"
+  },
+  "mixed_64k": {
+    "base_url": "http://127.0.0.1:18080",
+    "credential_policy": "environment variable only; no credential files are read",
+    "deadline_exceeded": false,
+    "elapsed_seconds": 359.403,
+    "error": null,
+    "finished_at": "2026-12-02T00:25:44.140986+00:00",
+    "full_mixed_capacity_proved": true,
+    "inconclusive": false,
+    "mixed": {
+      "calibration": {
+        "archive_seed": 20261124,
+        "body_characters": 301775,
+        "calibration_calls": 20,
+        "character_positions_reported": true,
+        "completed": true,
+        "count_endpoint": "/v1/messages/count_tokens",
+        "count_is_not_character_guess": true,
+        "count_method": "CPU-only rendered Anthropic count with the same messages and thinking as generation",
+        "document_characters": 302322,
+        "exact_token_depth_claimed": false,
+        "fixture_version": 1,
+        "needle_positions": [
+          {
+            "body_character_end": 30131,
+            "body_character_fraction": 0.099707,
+            "body_character_start": 30089,
+            "document_character_start": 30187,
+            "label": "A",
+            "prefix_count_tokens": 6372,
+            "token_fraction_estimate": 0.100419,
+            "token_fraction_method": "prefix count endpoint estimate on a truncated user message, divided by the full rendered input count; approximate, not an exact token-depth measurement"
+          },
+          {
+            "body_character_end": 150859,
+            "body_character_fraction": 0.499766,
+            "body_character_start": 150817,
+            "document_character_start": 150915,
+            "label": "B",
+            "prefix_count_tokens": 31700,
+            "token_fraction_estimate": 0.499574,
+            "token_fraction_method": "prefix count endpoint estimate on a truncated user message, divided by the full rendered input count; approximate, not an exact token-depth measurement"
+          },
+          {
+            "body_character_end": 271389,
+            "body_character_fraction": 0.89917,
+            "body_character_start": 271347,
+            "document_character_start": 271445,
+            "label": "C",
+            "prefix_count_tokens": 56977,
+            "token_fraction_estimate": 0.897926,
+            "token_fraction_method": "prefix count endpoint estimate on a truncated user message, divided by the full rendered input count; approximate, not an exact token-depth measurement"
+          }
+        ],
+        "needle_values_persisted": false,
+        "needle_values_sha256": [
+          "bce9a1950449d7b7b39c198bd142934e504d425f37b5d1869ba44e88bb16e81a",
+          "1af44979a1d32f1ed6beea5ad6245c976442082f64905f56b689b258f780f626",
+          "b5aca71b8143775ff3026d355da3403175129ccfdce0655a53e9f90617b9aeeb"
+        ],
+        "partial_last_record": false,
+        "prompt_count_tokens": 63454,
+        "prompt_sha256": "9a14f803a9395f0f12b9b64c8e8f640664efce41a4533666a78715f1334912fb",
+        "prompt_target_tokens": 63488,
+        "record_count": 1330,
+        "records_fully_included": 1330,
+        "requested_explanation_words": 150,
+        "requires_explanation_words": 80,
+        "tokens_under_target": 34,
+        "trim_characters": null,
+        "trimmed_suffix_characters": 0,
+        "within_64_tokens_under_target": true
+      },
+      "cpu_input_tokens": 63454,
+      "deadline_exceeded": false,
+      "error": null,
+      "full_mixed_capacity_proved": true,
+      "gates": {
+        "all_rounds_completed": true,
+        "calibration_within_64_tokens_under_target": true,
+        "cold_prefill_overlap_gate_passed": true,
+        "cold_round_passed": true,
+        "no_deadline": true,
+        "props_policy": true,
+        "runtime_policy": true,
+        "slots_policy": true,
+        "warm_cached_rounds_all_passed": true
+      },
+      "long_request": {
+        "count_and_generation_messages_and_thinking_match": true,
+        "count_endpoint": "/v1/messages/count_tokens",
+        "endpoint": "/v1/messages",
+        "max_tokens": 1024,
+        "model": "inkling-2-mini",
+        "rendered_input_counted_before_inference": true,
+        "stream": true,
+        "temperature": 0,
+        "thinking": {
+          "type": "disabled"
+        }
+      },
+      "needle_positions": [
+        {
+          "body_character_end": 30131,
+          "body_character_fraction": 0.099707,
+          "body_character_start": 30089,
+          "document_character_start": 30187,
+          "label": "A",
+          "prefix_count_tokens": 6372,
+          "token_fraction_estimate": 0.100419,
+          "token_fraction_method": "prefix count endpoint estimate on a truncated user message, divided by the full rendered input count; approximate, not an exact token-depth measurement"
+        },
+        {
+          "body_character_end": 150859,
+          "body_character_fraction": 0.499766,
+          "body_character_start": 150817,
+          "document_character_start": 150915,
+          "label": "B",
+          "prefix_count_tokens": 31700,
+          "token_fraction_estimate": 0.499574,
+          "token_fraction_method": "prefix count endpoint estimate on a truncated user message, divided by the full rendered input count; approximate, not an exact token-depth measurement"
+        },
+        {
+          "body_character_end": 271389,
+          "body_character_fraction": 0.89917,
+          "body_character_start": 271347,
+          "document_character_start": 271445,
+          "label": "C",
+          "prefix_count_tokens": 56977,
+          "token_fraction_estimate": 0.897926,
+          "token_fraction_method": "prefix count endpoint estimate on a truncated user message, divided by the full rendered input count; approximate, not an exact token-depth measurement"
+        }
+      ],
+      "partial": false,
+      "passed": true,
+      "phase": "rounds",
+      "prefill_overlap": {
+        "claim": "proved",
+        "cold_available": true,
+        "cold_proved": true,
+        "scope": "long prefill plus a short semantic-delta interval; request overlap remains a separate label and never means four decoders"
+      },
+      "prompt_sha256": "9a14f803a9395f0f12b9b64c8e8f640664efce41a4533666a78715f1334912fb",
+      "props": {
+        "model_alias": "inkling-2-mini",
+        "n_ctx": 262144,
+        "total_slots": 4
+      },
+      "rounds": [
+        {
+          "active_window_tokens_per_second": null,
+          "active_window_unavailable_reason": "no real per-token counters; SSE frames are not tokens",
+          "cold": true,
+          "cold_prefill_overlap_claimed_as_four_decoders": false,
+          "cold_prefill_overlap_proved": true,
+          "cpu_input_tokens": 63454,
+          "deadline_exceeded": false,
+          "elapsed_seconds": 338.22,
+          "error": null,
+          "four_active_decoders_proved": false,
+          "gates": {
+            "all_shorts_within_long_active_request": true,
+            "cold_short_semantic_during_long_prefill_or_unavailable": true,
+            "exactly_three_short_requests_started": true,
+            "four_request_intervals_intersect": true,
+            "long_answer_exact_and_explained": true,
+            "long_completed": true,
+            "long_not_truncated": true,
+            "long_server_input_matches_cpu_count": true,
+            "long_slot0_processing_observed": true,
+            "no_deadline": true,
+            "no_setup_error": true,
+            "short_answers_exact_and_explained": true,
+            "short_prompts_within_short_context": true,
+            "short_slots_1_2_3_processing_observed": true,
+            "shorts_not_truncated": true,
+            "three_short_completed": true
+          },
+          "long": {
+            "completed": true,
+            "cpu_input_tokens": 63454,
+            "ended_offset_seconds": 338.21,
+            "error": null,
+            "error_kind": null,
+            "finish_reason": null,
+            "first_semantic_offset_seconds": 322.967,
+            "first_text_offset_seconds": 322.967,
+            "last_semantic_offset_seconds": 338.143,
+            "last_text_offset_seconds": 338.143,
+            "max_tokens": 1024,
+            "not_truncated": true,
+            "passed": true,
+            "reasoning_present": false,
+            "server_input_matches_cpu_count": true,
+            "sse_event_count": 394,
+            "started_offset_seconds": 0.0,
+            "stop_reason": "end_turn",
+            "stream_bytes": 50618,
+            "text_characters": 1539,
+            "text_sha256": "5dbf0e92c5adc0a7bf8eb2586c916285a7c7eb946b07d10c9191996c5ef21d8d",
+            "usage": {
+              "input_tokens": 63454,
+              "output_tokens": 391,
+              "source": "server_usage_only"
+            },
+            "validation": {
+              "answers_exact": true,
+              "explanation_words": 230,
+              "minimum_explanation_words": 80,
+              "passed": true,
+              "text_scope": "assistant_final_text_only",
+              "valid_json": true
+            },
+            "validation_text_scope": "assistant_final_text_only"
+          },
+          "long_slots_activation_observed": true,
+          "metrics_errors": [],
+          "monitor_errors": [],
+          "overlap": {
+            "active_window_tokens_per_second": null,
+            "active_window_unavailable_reason": "no real per-token counters between semantic events; SSE frames are not tokens",
+            "all_four_semantic_delta_intervals_overlap": true,
+            "all_shorts_within_long_request": true,
+            "decoder_evidence_scope": "request_active_and_semantic_delta_intervals_only",
+            "four_active_decoders_proved": false,
+            "overlap_definition": "max(0, min(last)-(max(first)) over actual request or semantic-delta intervals",
+            "request_intersection_seconds": 328.4522120663896,
+            "semantic_delta_intersection_seconds": 5.495363971218467,
+            "strict_four_request_overlap": true
+          },
+          "partial": false,
+          "passed": true,
+          "prefill_decode_evidence": {
+            "available": true,
+            "four_active_decoders_proved": false,
+            "long_prefill_states_accepted": [
+              "reading",
+              "prefill",
+              "prompt"
+            ],
+            "long_total_prompt_tokens": 63454,
+            "n_prompt_tokens_used_as_prefill_progress": false,
+            "observed": true,
+            "observed_snapshot_count": 1554,
+            "observed_snapshots": [
+              {
+                "long_state": "reading",
+                "long_total_prompt_tokens": 63454,
+                "long_total_prompt_tokens_source": "metrics.prompt_tokens",
+                "offset_seconds": 1.345,
+                "prompt_read": 0,
+                "short_semantic_indices": [
+                  1
+                ],
+                "short_states": {
+                  "1": "reading"
+                }
+              },
+              {
+                "long_state": "reading",
+                "long_total_prompt_tokens": 63454,
+                "long_total_prompt_tokens_source": "metrics.prompt_tokens",
+                "offset_seconds": 1.551,
+                "prompt_read": 0,
+                "short_semantic_indices": [
+                  1,
+                  2
+                ],
+                "short_states": {
+                  "1": "decoding",
+                  "2": "reading"
+                }
+              },
+              {
+                "long_state": "reading",
+                "long_total_prompt_tokens": 63454,
+                "long_total_prompt_tokens_source": "metrics.prompt_tokens",
+                "offset_seconds": 1.759,
+                "prompt_read": 0,
+                "short_semantic_indices": [
+                  1,
+                  2
+                ],
+                "short_states": {
+                  "1": "decoding",
+                  "2": "reading"
+                }
+              },
+              {
+                "long_state": "reading",
+                "long_total_prompt_tokens": 63454,
+                "long_total_prompt_tokens_source": "metrics.prompt_tokens",
+                "offset_seconds": 1.965,
+                "prompt_read": 0,
+                "short_semantic_indices": [
+                  1,
+                  2
+                ],
+                "short_states": {
+                  "1": "decoding",
+                  "2": "reading"
+                }
+              },
+              {
+                "long_state": "reading",
+                "long_total_prompt_tokens": 63454,
+                "long_total_prompt_tokens_source": "metrics.prompt_tokens",
+                "offset_seconds": 2.171,
+                "prompt_read": 0,
+                "short_semantic_indices": [
+                  0,
+                  1,
+                  2
+                ],
+                "short_states": {
+                  "0": "reading",
+                  "1": "decoding",
+                  "2": "decoding"
+                }
+              },
+              {
+                "long_state": "reading",
+                "long_total_prompt_tokens": 63454,
+                "long_total_prompt_tokens_source": "metrics.prompt_tokens",
+                "offset_seconds": 2.393,
+                "prompt_read": 0,
+                "short_semantic_indices": [
+                  0,
+                  1,
+                  2
+                ],
+                "short_states": {
+                  "0": "reading",
+                  "1": "decoding",
+                  "2": "decoding"
+                }
+              },
+              {
+                "long_state": "reading",
+                "long_total_prompt_tokens": 63454,
+                "long_total_prompt_tokens_source": "metrics.prompt_tokens",
+                "offset_seconds": 2.599,
+                "prompt_read": 0,
+                "short_semantic_indices": [
+                  0,
+                  1,
+                  2
+                ],
+                "short_states": {
+                  "0": "reading",
+                  "1": "decoding",
+                  "2": "decoding"
+                }
+              },
+              {
+                "long_state": "reading",
+                "long_total_prompt_tokens": 63454,
+                "long_total_prompt_tokens_source": "metrics.prompt_tokens",
+                "offset_seconds": 2.805,
+                "prompt_read": 0,
+                "short_semantic_indices": [
+                  0,
+                  1,
+                  2
+                ],
+                "short_states": {
+                  "0": "reading",
+                  "1": "decoding",
+                  "2": "decoding"
+                }
+              }
+            ],
+            "observed_snapshots_truncated": true,
+            "scope": "long prefill versus short semantic generation; request overlap is reported separately and is not proof of four decoders",
+            "short_indices": [
+              0,
+              1,
+              2
+            ],
+            "short_semantic_generation_during_long_prefill": true,
+            "snapshot_count": 1633,
+            "source": "official /metrics slots_view.state and slots_view.prompt_read",
+            "unavailable_reason": null
+          },
+          "prompt_reused_from_cold": false,
+          "request_wall_output_tokens_per_second": 3.5392173775208375,
+          "request_wall_rate_scope": "actual server usage / request wall; includes prefill, queueing, and non-decode time; not active-window throughput",
+          "round": 0,
+          "round_wall_seconds": 338.21,
+          "sample_policy": {
+            "cache_note": "same prompt and slot path are repeated for cached rounds; exact cached-token replay counters are not exposed and are not claimed",
+            "cache_reuse_counter": "unavailable",
+            "long_requests": 1,
+            "prompt_reused": false,
+            "round_kind": "cold",
+            "short_requests": 3
+          },
+          "setup_error": null,
+          "short_requests_started": 3,
+          "shorts": [
+            {
+              "arithmetic": "820+285",
+              "completed": true,
+              "ended_offset_seconds": 329.707,
+              "error": null,
+              "error_kind": null,
+              "finish_reason": "stop",
+              "first_semantic_offset_seconds": 1.969,
+              "first_text_offset_seconds": 1.969,
+              "index": 0,
+              "last_semantic_offset_seconds": 329.619,
+              "last_text_offset_seconds": 329.619,
+              "marker_sha256": "db2b4c7ab83475e9cc3da804719daec32c5c9ec4e4ec98dc3a213ec10c0becdd",
+              "max_tokens": 1024,
+              "not_truncated": true,
+              "passed": true,
+              "prompt_characters": 502,
+              "reasoning_present": false,
+              "requested_chat_template_kwargs": {
+                "reasoning_effort": "none"
+              },
+              "requested_reasoning_effort": "none",
+              "sse_event_count": 267,
+              "started_offset_seconds": 0.107,
+              "stop_reason": null,
+              "stream_bytes": 58250,
+              "text_characters": 1235,
+              "text_sha256": "3c678742c4e51dbe26f9d9d451f886c659a72a5f4d8bda89dabf30940272e605",
+              "usage": {
+                "input_tokens": 143,
+                "output_tokens": 266,
+                "source": "server_usage_only"
+              },
+              "validation": {
+                "answer_exact": true,
+                "explanation_words": 177,
+                "marker_exact": true,
+                "minimum_explanation_words": 80,
+                "passed": true,
+                "text_scope": "assistant_final_text_only",
+                "valid_json": true
+              },
+              "validation_text_scope": "assistant_final_text_only",
+              "within_short_context_including_output": true
+            },
+            {
+              "arithmetic": "584+476",
+              "completed": true,
+              "ended_offset_seconds": 330.969,
+              "error": null,
+              "error_kind": null,
+              "finish_reason": "stop",
+              "first_semantic_offset_seconds": 1.144,
+              "first_text_offset_seconds": 1.144,
+              "index": 1,
+              "last_semantic_offset_seconds": 330.887,
+              "last_text_offset_seconds": 330.887,
+              "marker_sha256": "53200412c0b1e5cf5d1f39fd7c46380a9e9c2b96f56ee13edcbeda6a41345b23",
+              "max_tokens": 1024,
+              "not_truncated": true,
+              "passed": true,
+              "prompt_characters": 502,
+              "reasoning_present": false,
+              "requested_chat_template_kwargs": {
+                "reasoning_effort": "none"
+              },
+              "requested_reasoning_effort": "none",
+              "sse_event_count": 300,
+              "started_offset_seconds": 0.107,
+              "stop_reason": null,
+              "stream_bytes": 65456,
+              "text_characters": 1445,
+              "text_sha256": "3cfdd0c6f07f1b030d089de30a55f6358c6716b2e3ee51fa02f4aebd5f9f0a8c",
+              "usage": {
+                "input_tokens": 142,
+                "output_tokens": 299,
+                "source": "server_usage_only"
+              },
+              "validation": {
+                "answer_exact": true,
+                "explanation_words": 204,
+                "marker_exact": true,
+                "minimum_explanation_words": 80,
+                "passed": true,
+                "text_scope": "assistant_final_text_only",
+                "valid_json": true
+              },
+              "validation_text_scope": "assistant_final_text_only",
+              "within_short_context_including_output": true
+            },
+            {
+              "arithmetic": "387+437",
+              "completed": true,
+              "ended_offset_seconds": 328.56,
+              "error": null,
+              "error_kind": null,
+              "finish_reason": "stop",
+              "first_semantic_offset_seconds": 1.54,
+              "first_text_offset_seconds": 1.54,
+              "index": 2,
+              "last_semantic_offset_seconds": 328.463,
+              "last_text_offset_seconds": 328.463,
+              "marker_sha256": "963cb93729e9a68f39f894e7b5eb8ffdb95a0566802593237002e9970d9603d4",
+              "max_tokens": 1024,
+              "not_truncated": true,
+              "passed": true,
+              "prompt_characters": 502,
+              "reasoning_present": false,
+              "requested_chat_template_kwargs": {
+                "reasoning_effort": "none"
+              },
+              "requested_reasoning_effort": "none",
+              "sse_event_count": 242,
+              "started_offset_seconds": 0.107,
+              "stop_reason": null,
+              "stream_bytes": 52822,
+              "text_characters": 1107,
+              "text_sha256": "714e9c223c59da64e3c9e4620a1c4bb3e15acaa13faf9945e019a9ac8fb1fe01",
+              "usage": {
+                "input_tokens": 143,
+                "output_tokens": 241,
+                "source": "server_usage_only"
+              },
+              "validation": {
+                "answer_exact": true,
+                "explanation_words": 157,
+                "marker_exact": true,
+                "minimum_explanation_words": 80,
+                "passed": true,
+                "text_scope": "assistant_final_text_only",
+                "valid_json": true
+              },
+              "validation_text_scope": "assistant_final_text_only",
+              "within_short_context_including_output": true
+            }
+          ],
+          "slots": {
+            "active_window_tokens_per_second": null,
+            "active_window_unavailable_reason": "no real per-token counters exposed by /slots",
+            "decoder_claim": "not proved: /slots exposes is_processing only, so this is request overlap evidence, not four concurrent decoders",
+            "extra_long_live_probe": {
+              "claim_supported": false,
+              "performed": false,
+              "reason": "/slots exposes is_processing only and a queued long request has no slot identity; its activity cannot be claimed from this endpoint"
+            },
+            "four_active_decoders_proved": false,
+            "long_slot0_processing_observed": true,
+            "max_processing_observed": 4,
+            "passed": true,
+            "polls": 1635,
+            "processing_slot_ids": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "short_slots_1_2_3_processing_observed": true,
+            "short_slots_processing_observed": [
+              1,
+              2,
+              3
+            ],
+            "simultaneous_four_processing_observed": true
+          },
+          "slots_note": "/slots.n_prompt_tokens is the full prompt size, not prefill progress; prefill/decode evidence uses /metrics prompt_read",
+          "status": "passed",
+          "token_accounting": "server usage only (Anthropic message_start/message_delta and OpenAI stream usage); SSE events and frames are never counted as tokens",
+          "total_server_output_tokens": 1197,
+          "warm_cached": false
+        },
+        {
+          "active_window_tokens_per_second": null,
+          "active_window_unavailable_reason": "no real per-token counters; SSE frames are not tokens",
+          "cold": false,
+          "cold_prefill_overlap_claimed_as_four_decoders": false,
+          "cold_prefill_overlap_proved": false,
+          "cpu_input_tokens": 63454,
+          "deadline_exceeded": false,
+          "elapsed_seconds": 18.545,
+          "error": null,
+          "four_active_decoders_proved": false,
+          "gates": {
+            "all_shorts_within_long_active_request": true,
+            "cold_short_semantic_during_long_prefill_or_unavailable": true,
+            "exactly_three_short_requests_started": true,
+            "four_request_intervals_intersect": true,
+            "long_answer_exact_and_explained": true,
+            "long_completed": true,
+            "long_not_truncated": true,
+            "long_server_input_matches_cpu_count": true,
+            "long_slot0_processing_observed": true,
+            "no_deadline": true,
+            "no_setup_error": true,
+            "short_answers_exact_and_explained": true,
+            "short_prompts_within_short_context": true,
+            "short_slots_1_2_3_processing_observed": true,
+            "shorts_not_truncated": true,
+            "three_short_completed": true
+          },
+          "long": {
+            "completed": true,
+            "cpu_input_tokens": 63454,
+            "ended_offset_seconds": 18.498,
+            "error": null,
+            "error_kind": null,
+            "finish_reason": null,
+            "first_semantic_offset_seconds": 0.071,
+            "first_text_offset_seconds": 0.071,
+            "last_semantic_offset_seconds": 18.43,
+            "last_text_offset_seconds": 18.43,
+            "max_tokens": 1024,
+            "not_truncated": true,
+            "passed": true,
+            "reasoning_present": false,
+            "server_input_matches_cpu_count": true,
+            "sse_event_count": 389,
+            "started_offset_seconds": 0.0,
+            "stop_reason": "end_turn",
+            "stream_bytes": 49556,
+            "text_characters": 1540,
+            "text_sha256": "701d258a66ce349baa9b99e6dbb910db6b8854d2dc89ae376d2a0b4455030e32",
+            "usage": {
+              "input_tokens": 63454,
+              "output_tokens": 386,
+              "source": "server_usage_only"
+            },
+            "validation": {
+              "answers_exact": true,
+              "explanation_words": 224,
+              "minimum_explanation_words": 80,
+              "passed": true,
+              "text_scope": "assistant_final_text_only",
+              "valid_json": true
+            },
+            "validation_text_scope": "assistant_final_text_only"
+          },
+          "long_slots_activation_observed": true,
+          "metrics_errors": [],
+          "monitor_errors": [],
+          "overlap": {
+            "active_window_tokens_per_second": null,
+            "active_window_unavailable_reason": "no real per-token counters between semantic events; SSE frames are not tokens",
+            "all_four_semantic_delta_intervals_overlap": true,
+            "all_shorts_within_long_request": true,
+            "decoder_evidence_scope": "request_active_and_semantic_delta_intervals_only",
+            "four_active_decoders_proved": false,
+            "overlap_definition": "max(0, min(last)-(max(first)) over actual request or semantic-delta intervals",
+            "request_intersection_seconds": 12.749127026181668,
+            "semantic_delta_intersection_seconds": 10.479789179749787,
+            "strict_four_request_overlap": true
+          },
+          "partial": false,
+          "passed": true,
+          "prefill_decode_evidence": {
+            "available": true,
+            "four_active_decoders_proved": false,
+            "long_prefill_states_accepted": [
+              "reading",
+              "prefill",
+              "prompt"
+            ],
+            "long_total_prompt_tokens": 63454,
+            "n_prompt_tokens_used_as_prefill_progress": false,
+            "observed": false,
+            "observed_snapshot_count": 0,
+            "observed_snapshots": [],
+            "observed_snapshots_truncated": false,
+            "scope": "long prefill versus short semantic generation; request overlap is reported separately and is not proof of four decoders",
+            "short_indices": [],
+            "short_semantic_generation_during_long_prefill": false,
+            "snapshot_count": 88,
+            "source": "official /metrics slots_view.state and slots_view.prompt_read",
+            "unavailable_reason": "slots_view was present but no long reading/prefill snapshot with prompt_read below the full prompt size overlapped a short semantic interval"
+          },
+          "prompt_reused_from_cold": true,
+          "request_wall_output_tokens_per_second": 60.54638989174064,
+          "request_wall_rate_scope": "actual server usage / request wall; includes prefill, queueing, and non-decode time; not active-window throughput",
+          "round": 1,
+          "round_wall_seconds": 18.498,
+          "sample_policy": {
+            "cache_note": "same prompt and slot path are repeated for cached rounds; exact cached-token replay counters are not exposed and are not claimed",
+            "cache_reuse_counter": "unavailable",
+            "long_requests": 1,
+            "prompt_reused": true,
+            "round_kind": "cached-repeat",
+            "short_requests": 3
+          },
+          "setup_error": null,
+          "short_requests_started": 3,
+          "shorts": [
+            {
+              "arithmetic": "862+325",
+              "completed": true,
+              "ended_offset_seconds": 14.492,
+              "error": null,
+              "error_kind": null,
+              "finish_reason": "stop",
+              "first_semantic_offset_seconds": 2.28,
+              "first_text_offset_seconds": 2.28,
+              "index": 0,
+              "last_semantic_offset_seconds": 14.41,
+              "last_text_offset_seconds": 14.41,
+              "marker_sha256": "fad10c42345aad8127ac4384e6853dae8c921193e29f7726915c89049ec7521e",
+              "max_tokens": 1024,
+              "not_truncated": true,
+              "passed": true,
+              "prompt_characters": 502,
+              "reasoning_present": false,
+              "requested_chat_template_kwargs": {
+                "reasoning_effort": "none"
+              },
+              "requested_reasoning_effort": "none",
+              "sse_event_count": 261,
+              "started_offset_seconds": 0.108,
+              "stop_reason": null,
+              "stream_bytes": 56972,
+              "text_characters": 1229,
+              "text_sha256": "04df91927fafbe7367bf3711aca643f3b69a739aaae1917d94286dd1a79914c5",
+              "usage": {
+                "input_tokens": 144,
+                "output_tokens": 260,
+                "source": "server_usage_only"
+              },
+              "validation": {
+                "answer_exact": true,
+                "explanation_words": 171,
+                "marker_exact": true,
+                "minimum_explanation_words": 80,
+                "passed": true,
+                "text_scope": "assistant_final_text_only",
+                "valid_json": true
+              },
+              "validation_text_scope": "assistant_final_text_only",
+              "within_short_context_including_output": true
+            },
+            {
+              "arithmetic": "926+400",
+              "completed": true,
+              "ended_offset_seconds": 12.857,
+              "error": null,
+              "error_kind": null,
+              "finish_reason": "stop",
+              "first_semantic_offset_seconds": 2.229,
+              "first_text_offset_seconds": 2.229,
+              "index": 1,
+              "last_semantic_offset_seconds": 12.76,
+              "last_text_offset_seconds": 12.76,
+              "marker_sha256": "5e2dc471df7c9ac61203b53d331a791c99f3903cafa97c2ef7ed0950114e087e",
+              "max_tokens": 1024,
+              "not_truncated": true,
+              "passed": true,
+              "prompt_characters": 502,
+              "reasoning_present": false,
+              "requested_chat_template_kwargs": {
+                "reasoning_effort": "none"
+              },
+              "requested_reasoning_effort": "none",
+              "sse_event_count": 224,
+              "started_offset_seconds": 0.108,
+              "stop_reason": null,
+              "stream_bytes": 48939,
+              "text_characters": 1040,
+              "text_sha256": "069bfdde4fd8ba5aa52f9c1ef47b6808ae4f35c943142c8192a6b7d84fb53b2c",
+              "usage": {
+                "input_tokens": 143,
+                "output_tokens": 223,
+                "source": "server_usage_only"
+              },
+              "validation": {
+                "answer_exact": true,
+                "explanation_words": 143,
+                "marker_exact": true,
+                "minimum_explanation_words": 80,
+                "passed": true,
+                "text_scope": "assistant_final_text_only",
+                "valid_json": true
+              },
+              "validation_text_scope": "assistant_final_text_only",
+              "within_short_context_including_output": true
+            },
+            {
+              "arithmetic": "801+252",
+              "completed": true,
+              "ended_offset_seconds": 14.043,
+              "error": null,
+              "error_kind": null,
+              "finish_reason": "stop",
+              "first_semantic_offset_seconds": 1.532,
+              "first_text_offset_seconds": 1.532,
+              "index": 2,
+              "last_semantic_offset_seconds": 13.955,
+              "last_text_offset_seconds": 13.955,
+              "marker_sha256": "b44d780fc3460b50d1482d7c4cad6eaf1f5f81bc1cfc13c182bbdbec42e2e006",
+              "max_tokens": 1024,
+              "not_truncated": true,
+              "passed": true,
+              "prompt_characters": 502,
+              "reasoning_present": false,
+              "requested_chat_template_kwargs": {
+                "reasoning_effort": "none"
+              },
+              "requested_reasoning_effort": "none",
+              "sse_event_count": 252,
+              "started_offset_seconds": 0.107,
+              "stop_reason": null,
+              "stream_bytes": 55048,
+              "text_characters": 1213,
+              "text_sha256": "46bcf8a43d947878feb6b370b501f829763dba46af446758c4484ad0b7c8e103",
+              "usage": {
+                "input_tokens": 140,
+                "output_tokens": 251,
+                "source": "server_usage_only"
+              },
+              "validation": {
+                "answer_exact": true,
+                "explanation_words": 164,
+                "marker_exact": true,
+                "minimum_explanation_words": 80,
+                "passed": true,
+                "text_scope": "assistant_final_text_only",
+                "valid_json": true
+              },
+              "validation_text_scope": "assistant_final_text_only",
+              "within_short_context_including_output": true
+            }
+          ],
+          "slots": {
+            "active_window_tokens_per_second": null,
+            "active_window_unavailable_reason": "no real per-token counters exposed by /slots",
+            "decoder_claim": "not proved: /slots exposes is_processing only, so this is request overlap evidence, not four concurrent decoders",
+            "extra_long_live_probe": {
+              "claim_supported": false,
+              "performed": false,
+              "reason": "/slots exposes is_processing only and a queued long request has no slot identity; its activity cannot be claimed from this endpoint"
+            },
+            "four_active_decoders_proved": false,
+            "long_slot0_processing_observed": true,
+            "max_processing_observed": 4,
+            "passed": true,
+            "polls": 90,
+            "processing_slot_ids": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "short_slots_1_2_3_processing_observed": true,
+            "short_slots_processing_observed": [
+              1,
+              2,
+              3
+            ],
+            "simultaneous_four_processing_observed": true
+          },
+          "slots_note": "/slots.n_prompt_tokens is the full prompt size, not prefill progress; prefill/decode evidence uses /metrics prompt_read",
+          "status": "passed",
+          "token_accounting": "server usage only (Anthropic message_start/message_delta and OpenAI stream usage); SSE events and frames are never counted as tokens",
+          "total_server_output_tokens": 1120,
+          "warm_cached": true
+        }
+      ],
+      "rounds_completed": 2,
+      "rounds_requested": 2,
+      "runtime": {
+        "context_mode": "shared-paged",
+        "engine": "strata-inkling",
+        "kv_token_budget": 360448,
+        "loaded": true,
+        "long_slot": 0,
+        "max_context": 262144,
+        "native_patch": "bounded-kv-v1",
+        "parallel": 4,
+        "preallocated": true,
+        "schema_version": 1,
+        "short_context": 32768,
+        "slot_limits": [
+          262144,
+          32768,
+          32768,
+          32768
+        ],
+        "strict_device": true
+      },
+      "runtime_check": {
+        "capacity_evidence": "none",
+        "declared_limits_only": true,
+        "errors": [],
+        "exact_contract_key_count": 13,
+        "passed": true
+      },
+      "short_request": {
+        "chat_template_kwargs": {
+          "reasoning_effort": "none"
+        },
+        "endpoint": "/v1/chat/completions",
+        "max_tokens": 1024,
+        "reasoning_effort": "none",
+        "stream": true,
+        "stream_options": {
+          "include_usage": true
+        },
+        "temperature": 0
+      },
+      "slots": [
+        {
+          "id": 0,
+          "is_processing": false,
+          "n_ctx": 262144,
+          "role": "long"
+        },
+        {
+          "id": 1,
+          "is_processing": false,
+          "n_ctx": 32768,
+          "role": "short"
+        },
+        {
+          "id": 2,
+          "is_processing": false,
+          "n_ctx": 32768,
+          "role": "short"
+        },
+        {
+          "id": 3,
+          "is_processing": false,
+          "n_ctx": 32768,
+          "role": "short"
+        }
+      ],
+      "status": "passed"
+    },
+    "mode": "mixed",
+    "model": "inkling-2-mini",
+    "partial": false,
+    "passed": true,
+    "props": {
+      "model_alias": "inkling-2-mini",
+      "n_ctx": 262144,
+      "total_slots": 4
+    },
+    "queue_policy_evidence": {
+      "covered_by_offline_tests": true,
+      "live_second_long_probe": false,
+      "reason": "no second 256K request or queue-blocking inference is sent; a queued long request has no slot identity, so /slots cannot prove it active",
+      "runtime_affinity_helper": "eligible_slots(required > short_context) == (0,)"
+    },
+    "runtime": {
+      "context_mode": "shared-paged",
+      "engine": "strata-inkling",
+      "kv_token_budget": 360448,
+      "loaded": true,
+      "long_slot": 0,
+      "max_context": 262144,
+      "native_patch": "bounded-kv-v1",
+      "parallel": 4,
+      "preallocated": true,
+      "schema_version": 1,
+      "short_context": 32768,
+      "slot_limits": [
+        262144,
+        32768,
+        32768,
+        32768
+      ],
+      "strict_device": true
+    },
+    "sample_policy": {
+      "cold_long_rounds": 1,
+      "counts_exclude_smoke_gates": true,
+      "extra_live_second_long_probe": false,
+      "note": "one cold plus the requested cached repeats; the second-long queue is covered by an offline policy/observation test, not another live 256K request",
+      "samples_are_explicit_not_aggregated_medians": true,
+      "short_requests_per_round": 3,
+      "total_long_requests": 2,
+      "total_short_requests": 6,
+      "warm_cached_long_rounds": 1
+    },
+    "schema_version": 1,
+    "scope": "one long 256K-class retrieval request plus three short structured-text requests, with actual request overlap; this is not a coding/SWE-parity or throughput qualification",
+    "semantics_scope": "retrieval plus basic structured text; not coding, SWE, or quality parity",
+    "settings": {
+      "base_url": "http://127.0.0.1:18080",
+      "deadline_seconds": 900.0,
+      "history_or_prompt_body_persisted": false,
+      "long_context": 65536,
+      "long_count_endpoint": "/v1/messages/count_tokens",
+      "long_generation_endpoint": "/v1/messages",
+      "mode": "mixed",
+      "model": "inkling-2-mini",
+      "reply_reserve_tokens": 1024,
+      "safety_reserve_tokens": 1024,
+      "server_lifecycle_actions": false,
+      "short_context": 32768,
+      "short_generation_endpoint": "/v1/chat/completions",
+      "short_output_tokens": 1024,
+      "stream": true,
+      "temperature": 0,
+      "thinking": {
+        "type": "disabled"
+      },
+      "timeout_seconds": 300.0,
+      "token_accounting": "server usage only (Anthropic message_start/message_delta and OpenAI stream usage); SSE events and frames are never counted as tokens",
+      "warm_rounds": 1
+    },
+    "slots": [
+      {
+        "id": 0,
+        "is_processing": false,
+        "n_ctx": 262144,
+        "role": "long"
+      },
+      {
+        "id": 1,
+        "is_processing": false,
+        "n_ctx": 32768,
+        "role": "short"
+      },
+      {
+        "id": 2,
+        "is_processing": false,
+        "n_ctx": 32768,
+        "role": "short"
+      },
+      {
+        "id": 3,
+        "is_processing": false,
+        "n_ctx": 32768,
+        "role": "short"
+      }
+    ],
+    "smoke": {
+      "auth_security": {
+        "proxies_disabled": true,
+        "redirects_followed": 0,
+        "unauthenticated_models_401": true,
+        "wrong_key_models_401": true
+      },
+      "errors": [],
+      "gates": {
+        "calculator_tool_roundtrip": true,
+        "models_authenticated": true,
+        "models_unauthenticated_401": true,
+        "models_wrong_key_401": true,
+        "overcontext_rejected_status_400": true,
+        "props_policy": true,
+        "q_smoke_passed": true,
+        "redirects_not_followed": true,
+        "runtime_policy": true,
+        "slots_policy": true,
+        "strict_json_chat": true
+      },
+      "models": {
+        "ids": [
+          "inkling-2-mini"
+        ]
+      },
+      "overcontext": {
+        "huge_max_tokens": 262145,
+        "request_count_safe": "stream headers only; no large prefill or generation consumed",
+        "status": 400,
+        "tiny_prompt": true
+      },
+      "passed": true,
+      "props": {
+        "model_alias": "inkling-2-mini",
+        "n_ctx": 262144,
+        "total_slots": 4
+      },
+      "props_check": {
+        "errors": [],
+        "model_alias": "inkling-2-mini",
+        "n_ctx": 262144,
+        "passed": true,
+        "total_slots": 4
+      },
+      "q_smoke": {
+        "calculator_call": true,
+        "chat_structured": true,
+        "passed": true,
+        "tool_result_roundtrip": true
+      },
+      "runtime": {
+        "context_mode": "shared-paged",
+        "engine": "strata-inkling",
+        "kv_token_budget": 360448,
+        "loaded": true,
+        "long_slot": 0,
+        "max_context": 262144,
+        "native_patch": "bounded-kv-v1",
+        "parallel": 4,
+        "preallocated": true,
+        "schema_version": 1,
+        "short_context": 32768,
+        "slot_limits": [
+          262144,
+          32768,
+          32768,
+          32768
+        ],
+        "strict_device": true
+      },
+      "runtime_check": {
+        "capacity_evidence": "none",
+        "declared_limits_only": true,
+        "errors": [],
+        "exact_contract_key_count": 13,
+        "passed": true
+      },
+      "scope": "declared limits, authentication, structured chat, calculator tool/result, and over-context rejection; not model/metadata capacity and not SWE parity",
+      "slots": [
+        {
+          "id": 0,
+          "is_processing": false,
+          "n_ctx": 262144,
+          "role": "long"
+        },
+        {
+          "id": 1,
+          "is_processing": false,
+          "n_ctx": 32768,
+          "role": "short"
+        },
+        {
+          "id": 2,
+          "is_processing": false,
+          "n_ctx": 32768,
+          "role": "short"
+        },
+        {
+          "id": 3,
+          "is_processing": false,
+          "n_ctx": 32768,
+          "role": "short"
+        }
+      ],
+      "slots_check": {
+        "errors": [],
+        "passed": true,
+        "slots": [
+          {
+            "id": 0,
+            "is_processing": false,
+            "n_ctx": 262144,
+            "role": "long"
+          },
+          {
+            "id": 1,
+            "is_processing": false,
+            "n_ctx": 32768,
+            "role": "short"
+          },
+          {
+            "id": 2,
+            "is_processing": false,
+            "n_ctx": 32768,
+            "role": "short"
+          },
+          {
+            "id": 3,
+            "is_processing": false,
+            "n_ctx": 32768,
+            "role": "short"
+          }
+        ]
+      },
+      "status": "passed"
+    },
+    "started_at": "2026-12-02T00:19:44.737552+00:00",
+    "status": "passed",
+    "throughput_claim": "none; active-window TPS is null without real per-token counters",
+    "tool": "qualify-inkling-mixed"
+  },
+  "raw_sha256": {
+    "summary.json": "e71bf1ed2709494839c4cf3a97bc8e6c500a23da85581b512ebaf092e91be7dd",
+    "smoke.json": "c0178d715a1cce54186f329ae26a542afaf58deb68ad0b4825105b63c6f2a3e3",
+    "benchmark.json": "5f75cc02b847b0e9a45b98310e04f0b40335b08f2ada49004918da71c1344dd9",
+    "mixed-64k.json": "bd7facbd648a5680eb5cee8b947caf7887a4d53ebc1be94050dddb479c4e995c",
+    "restore.log": "949ae76cc312685f219e611c0ee3cf3ada650d16a6354ea8f0c69ee70294b2c5"
+  },
+  "baseline_comparison": {
+    "source": "experiments/inkling/results/e14-performance-screen.json",
+    "approximate_single_decode_tps": 21.777,
+    "approximate_four_request_wall_tps": 5.117,
+    "note": "Same frozen English messages, 256 generated tokens; engine, quantization, placement and KV differ. Not a one-variable or quality-parity claim."
+  }
+}

@@ -1,0 +1,71 @@
+# Local capacity-preserving A/B Compose recipe for Inkling 2 Mini on machine
+# archlinux with UBATCH_SIZE 4. This is the canonical recipe's serving
+# configuration with only the microbatch changed from 1 to 4; it is an
+# experiment, not a newly qualified deployment. Build and run it from any
+# directory with:
+#   docker compose -f recipes/archlinux/inkling-ub4/compose.yaml up -d
+# The image is the locally built pinned tag; pull_policy never prevents a
+# registry pull. Diagnostics bind 127.0.0.1 only; no routing labels or networks.
+# Run it only while the canonical UBATCH 1 baseline is stopped: both recipes use
+# the same GPU, memory, model directory and loopback port.
+services:
+  inkling:
+    image: inkling-coolify:hip-e07
+    pull_policy: never
+    build:
+      context: ../../..
+      dockerfile: Dockerfile.inkling
+    command: ["-lv", "4"]
+    restart: unless-stopped
+    stop_grace_period: 5m
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    # Numeric host GIDs on archlinux: getent group video render -> 985, 989.
+    group_add:
+      - "985"
+      - "989"
+    shm_size: 1gb
+    # Keep a backstop below host capacity; other services share this machine.
+    mem_limit: 17g
+    memswap_limit: 17g
+    cpu_shares: 512
+    environment:
+      API_KEY: "${API_KEY:?set API_KEY}"
+      # Restrict ROCm to the discrete RX 7900 XT, not the integrated GPU.
+      ROCR_VISIBLE_DEVICES: "0"
+      MODEL_FILE: "Inkling-2-Mini-UD-Q3_K_XL.gguf"
+      # Keep CPU experts resident to avoid demand-faulting weights from the HDD.
+      LOAD_MODE: "none"
+      TOTAL_CONTEXT: "1048576"
+      PARALLEL: "4"
+      KV_K: "q4_0"
+      KV_V: "q4_0"
+      MOE_PLACEMENT: "cpu-experts"
+      MOE_CACHE_MIB: "6656"
+      LLAMA_ARG_MOE_CACHE_CPU_SHARE: "0"
+      # One bounded SWA/convolution snapshot per slot enables small-tail replay.
+      CTX_CHECKPOINTS: "1"
+      BATCH_SIZE: "128"
+      # The only serving value that differs from the canonical UBATCH 1 recipe.
+      UBATCH_SIZE: "4"
+      THREADS: "6"
+      THREADS_BATCH: "8"
+    volumes:
+      - type: bind
+        source: /mnt/hdd/models/inkling-2-mini
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /run:size=1m,mode=0700
+    ports:
+      - "127.0.0.1:18080:8080"
+    expose:
+      - "8080"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
