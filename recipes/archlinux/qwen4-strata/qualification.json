@@ -1,15 +1,15 @@
 {
-  "name": "qwen4-strata-0.1.74-iq4xs-4x131072",
-  "captured_at_utc": "2026-12-04T20:36:00Z",
+  "name": "qwen4-strata-0.1.74-loop-1x524288",
+  "captured_at_utc": "2026-12-05T12:57:05Z",
   "status": "deployed-and-live-qualified",
   "image": {
-    "tag": "qwen4-candidate:strata-0.1.74-q4-192k",
-    "id": "sha256:ba3c4793dd9f04cd984231e7336c0b9e64d8beefaf8907acd4a469d62a7cafcf",
+    "tag": "qwen4-candidate:strata-0.1.74-loop-524k",
+    "id": "sha256:e51e8652ffb513f58bb0a1bfa9e01c3be8661e60d1d36d4084913ecdcbf7762b",
     "base_image": "ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289",
     "dockerfile": "Dockerfile.qwen4-strata",
     "service": "inkling",
     "container": "inkling-7apmlm8onj5j6qzy9gfrnrwr",
-    "container_id_deployed": "765ac7918930c42fd71021109fae45de810ab0dad6d8260bc6e113a4297a83b0"
+    "container_id_deployed": "1d31dfa64900122c7e0f835d8e3c7cc395952b1a44ce3250c8dd097e5d77672b"
   },
   "engine": {
     "version": "0.1.74",
@@ -46,14 +46,12 @@
     }
   },
   "profile": {
-    "max_context_per_slot": 196608,
-    "batch_slots": 4,
-    "combined_client_context": 786432,
-    "allocated_contexts_including_admission": 5,
+    "max_context_per_slot": 524288,
+    "batch_slots": 1,
+    "combined_client_context": 524288,
     "kv": "q4_0",
     "kv_resident_cells": 20480,
     "expert_cache": "auto",
-    "expert_slots_at_start": 6753,
     "experts_total": 10240,
     "prefill_chunk": 4096,
     "vram_reserve_mib": 3072,
@@ -63,62 +61,61 @@
     "conversation_cache_mib": 0,
     "pool_workers": 5,
     "spec": 2,
-    "loop": "deferred; the 0.1.74 release cannot combine the Loop add-on with AMD four-slot batching, and the native Compact tier is below the Q3 allowance",
+    "batch_flag": "absent by design: the engine refuses every --batch beside a loop adapter, so the profile is one request at a time",
+    "loop": {
+      "adapter": "/models/loop/Qwen4-35B-A3B-Loop.safetensors",
+      "format": "strata_dual_coda_loop_v1",
+      "bytes": 147355424,
+      "sha256": "072faae7c344eaa807fa19c0e6c2a1d87bec7503452f5403be75d05e2210b7f2",
+      "passes": 2,
+      "coda": "universal",
+      "thinking_only": "non-thinking requests run stock single-pass (loop_direct_t1)",
+      "gate": "Control 0.1.74 marks GGUF-on-AMD Loop as 'coming'; the launcher flips that one table entry, in-process, and pins the adapter by size and digest"
+    },
     "mtp": "not loaded",
-    "strata_slot_ckpt_move": "0 (required: the gfx11 default loses the turn checkpoint at a solo/batch handoff)",
-    "allocated_context_cells": 983040,
     "fit_max_tokens": "true (an oversized max_tokens is shortened to the room left; prompts are never truncated)"
   },
   "environment": {
     "TOTAL_CONTEXT": "524288",
-    "PARALLEL": "4",
+    "PARALLEL": "1",
     "KV_UNIFIED": "0",
     "ROCR_VISIBLE_DEVICES": "0",
     "STRATA_SLOT_RAM_RESERVE_GIB": "3"
   },
   "measured": {
-    "cold_four_full_windows_s": 456.5,
-    "warm_four_window_wall_median_s": 7.5,
-    "warm_four_decoder_window_median_tps": 157.04,
-    "warm_request_wall_aggregate_median_tps": 103.95,
-    "short_c1_decode_median_tps": 86.33,
-    "short_c1_decode_control_medians_tps": [
-      41.95,
-      42.0
-    ],
-    "medium_cold_prefill_ttft_s": 3.79,
-    "medium_control_ttft_s": [
-      9.24,
-      9.27
-    ],
-    "four_request_wall_tps": 110.6,
-    "four_request_wall_control_tps": [
-      51.37,
-      48.58
-    ],
-    "peak_total_gpu_gib": 17.034,
-    "min_host_available_gib": 5.137,
-    "guard_breaches": 0,
-    "startup_seconds_uncontrolled_cache": 16.2,
-    "full_context_needle_prompt_tokens": 195196,
-    "full_context_ttft_s": 108.2
+    "looped_c1_decode_median_tps": 42.0,
+    "stock_single_slot_c1_decode_median_tps": 81.92,
+    "prefill_tok_s_at_337k": 1233,
+    "prefill_tok_s_at_29k": 1347,
+    "non_thinking_decode_at_337k_context_tps": 68.5,
+    "follow_up_reuse_cached_tokens": 337577,
+    "follow_up_wall_s": 0.4,
+    "large_prompt_tokens_exact": 337581,
+    "large_prompt_wall_s": 273.8,
+    "window_start_probe": {
+      "524288": "starts",
+      "786432": "starts",
+      "1048576": "starts"
+    },
+    "prompt_ceiling_probe": {
+      "225069": "exact, 1344 tok/s",
+      "337581": "exact (512K and 768K windows)",
+      "345000": "engine SIGKILLed at a 1M window"
+    }
   },
   "tested_scope": {
-    "smoke": "passed on the deployed build: chat 42, separated reasoning, calculator tool round-trip with exact tool code",
-    "half_context": "not rerun at 192K (user requested limited requalification); 64086-token evidence stands at 128K",
-    "full_context": "195196 measured input tokens, three needles exact",
-    "soak": "1 measured-cold + 6 reused warm rounds at 196608 per slot; 28/28 requests, 84/84 needles exact",
-    "warm_four_decoder_windows": "6/6 with per-slot progress",
-    "warm_prompt_reuse": "6/6 warm rounds with near-full reuse",
-    "runtime_gates": "engine 0.1.74, kv q4_0, 4 batch slots, 196608 context, 10240 experts",
-    "live_postcheck": "196608 context reported; 29673-token prompt with 102120 and 400000 max_tokens returned 200 with stop; a 300023-token prompt still returns 400 and is never truncated"
+    "smoke": "passed on the deployed build (chat, separated reasoning, tool round-trip)",
+    "large_context": "337581 measured tokens, needle exact, on the deployed profile",
+    "prefix_reuse": "the same 337581-token prefix reused 337577 tokens in 0.4 s on the next turn",
+    "concurrency": "one request at a time by design; two concurrent requests serialize (5.3 s then 10.0 s for 3.2 s of work)",
+    "soak": "not run: the four-decoder soak does not apply to a single-slot looped profile",
+    "runtime_gates": "engine 0.1.74, kv q4_0, 1 slot, 524288 context, Loop T=2 loaded"
   },
   "not_proved": [
-    "context above 196608 per slot or more than four concurrent windows",
-    "coding/SWE parity or a quality comparison against the previous Qwen4 deployment",
-    "Loop quality or performance on this hardware",
-    "MTP/batch speculation gains",
-    "lossless equivalence: q4_0 KV, gfx11 8-bit hyper-connections, compatibility BF16 conversions and native expert execution can change numerics"
+    "prompts above ~345k tokens (the 1M window died at 286k of a 429k prompt under host memory pressure)",
+    "sessions that grow past one cold prompt plus one warm turn",
+    "any quality claim for the Loop add-on: no coding/maths benchmark harness here",
+    "Stata 0.1.74.1 / Control 0.1.75.0 (built and smoke/full-tested, but the four-window soak could not run on this host)"
   ],
   "evidence": [
     "experiments/qwen4-strata/PLAN.md",

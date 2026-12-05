@@ -1,0 +1,47 @@
+{
+  "created_at_utc": "2026-12-05T11:00:40Z",
+  "error": "models endpoint returned no model",
+  "fixture_generator_version": 1,
+  "missing_qualification_gates": [
+    "all required phases on one pinned runtime"
+  ],
+  "passed": false,
+  "phase": "soak",
+  "qualification_claim": false,
+  "requested": {
+    "base_url": "http://127.0.0.1:18080/v1",
+    "context_per_slot": 196608,
+    "expected_batch_slots": 4,
+    "expected_context": 196608,
+    "expected_engine_version": "0.1.74.1",
+    "expected_experts": 10240,
+    "expected_kv": "q4_0",
+    "expected_quant": "UD-IQ4_XS",
+    "expected_weight_sha256": "2d1d1cd54a2020ada6740f8b629ab2a82348f710751d67750ba477958e6fe7f7",
+    "margin": 256,
+    "model": null,
+    "reply_tokens": 1024,
+    "run_label": "e26b",
+    "screen": false,
+    "thinking": "low"
+  },
+  "required_phases": [
+    "prepare",
+    "smoke",
+    "half",
+    "full",
+    "soak"
+  ],
+  "schema": "qwen4-strata-qualification/1",
+  "status": "fail",
+  "status_scope": "This file records one phase of a screen. A screen is not a model qualification; qualification requires prepare, smoke, half, full and soak to pass on the same pinned runtime, image, weights and server configuration.",
+  "target": {
+    "batch_slots": 4,
+    "combined_context": 786432,
+    "context_per_slot": 196608,
+    "engine": "Strata 0.1.74.1 main engine",
+    "loop": "explicitly deferred; no Loop flags are used",
+    "model": "Qwen4-35B-A3B",
+    "quant": "Q4 preferred; Q3 allowed"
+  }
+}

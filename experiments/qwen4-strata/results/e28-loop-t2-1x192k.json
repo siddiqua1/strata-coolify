@@ -1,0 +1,94 @@
+{
+  "base_url": "http://127.0.0.1:18081/v1",
+  "c1": {
+    "distinct_outputs": 6,
+    "median_decode_tok_s": 42.0,
+    "median_ttft_s": 0.0493,
+    "samples": [
+      {
+        "completion_tokens": 256,
+        "decode_s": 8.6338,
+        "decode_tok_s": 29.54,
+        "ttft_s": 0.0498
+      },
+      {
+        "completion_tokens": 256,
+        "decode_s": 4.3723,
+        "decode_tok_s": 58.32,
+        "ttft_s": 0.0528
+      },
+      {
+        "completion_tokens": 256,
+        "decode_s": 4.6084,
+        "decode_tok_s": 55.33,
+        "ttft_s": 0.0459
+      },
+      {
+        "completion_tokens": 256,
+        "decode_s": 6.4893,
+        "decode_tok_s": 39.3,
+        "ttft_s": 0.0462
+      },
+      {
+        "completion_tokens": 256,
+        "decode_s": 9.8985,
+        "decode_tok_s": 25.76,
+        "ttft_s": 0.0814
+      },
+      {
+        "completion_tokens": 256,
+        "decode_s": 5.7044,
+        "decode_tok_s": 44.7,
+        "ttft_s": 0.0487
+      }
+    ]
+  },
+  "created_at_utc": "2026-12-05T11:10:48Z",
+  "label": "e28-loop-t2-1x192k",
+  "model": "qwen4-35b-a3b",
+  "needle": {
+    "documents": 2,
+    "exact": true,
+    "found": 2,
+    "key": "orchid-7f3c91"
+  },
+  "prefill": [
+    {
+      "answer": "orchid-7f3c91",
+      "prefill_tok_s": 1178.3,
+      "prompt_tokens": 3707,
+      "target_tokens": 4096,
+      "ttft_s": 3.146
+    },
+    {
+      "answer": "orchid-7f3c91",
+      "prefill_tok_s": 1346.7,
+      "prompt_tokens": 29315,
+      "target_tokens": 32768,
+      "ttft_s": 21.768
+    }
+  ],
+  "reference_usage": {
+    "completion_tokens": 256,
+    "completion_tokens_details": {
+      "reasoning_tokens": 24
+    },
+    "prompt_tokens": 46,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 302
+  },
+  "reps": 6,
+  "usage_example": {
+    "completion_tokens": 256,
+    "completion_tokens_details": {
+      "reasoning_tokens": 24
+    },
+    "prompt_tokens": 46,
+    "prompt_tokens_details": {
+      "cached_tokens": 42
+    },
+    "total_tokens": 302
+  }
+}

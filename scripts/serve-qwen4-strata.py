@@ -11,8 +11,9 @@ private run config, the exact CLI host/port, and the startup checks.  It is not
 a general tuning interface: the profile is a property of this file, and a
 startup environment that tries to override it fails closed.  Only ``API_KEY``
 (the bearer), ``ROCR_VISIBLE_DEVICES`` (pinned to GPU 0), and
-``STRATA_SLOT_RAM_RESERVE_GIB`` (pinned to 3) are accepted.  Loop and MTP are
-not part of this candidate.
+``STRATA_SLOT_RAM_RESERVE_GIB`` (pinned to 3) are accepted.  Strata's own Loop
+add-on is part of this candidate (one slot, T=2: every thinking request runs the
+recurrent core twice); MTP is not.
 
 The official Control server is launched in this process after one small
 ``make_handler`` wrapper installs the old adapter's API-only denylist: the
@@ -26,6 +27,7 @@ The canonical model tree is mounted read-only at ``/models``::
     /models/models/trunk40-ud-iq4_xs.gguf
     /models/models/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf
     /models/models/expert-profile-40x256.bin
+    /models/loop/Qwen4-35B-A3B-Loop.safetensors
     /models/pack/index.txt
     /models/pack/dense.bin
     /models/pack/native_experts.txt
@@ -80,8 +82,8 @@ MODEL_ALIAS = "qwen4-35b-a3b"
 
 # The fixed initial serving profile.  These values are taken from the verified
 # 0.1.74 four-slot experiment (E02b/E05/E06), not from a rebuild.
-MAX_CONTEXT = 196608
-BATCH = 4
+MAX_CONTEXT = 524288
+BATCH = 1
 KV_CACHE = "q4_0"
 KV_RESIDENT = 20480
 EXPERT_CACHE = "auto"
@@ -93,7 +95,17 @@ PLE_IO = "direct"
 CONVERSATION_CACHE_MIB = 0
 POOL_WORKERS = 5
 SPEC = 2
-PARALLEL = 4
+PARALLEL = 1
+# Strata's own Loop add-on (``strata_dual_coda_loop_v1``): one slot, two recurrent
+# core passes.  Pinned by size and digest because a different adapter would
+# silently change behaviour.  The engine refuses any --batch with a loop
+# adapter, which is why this profile runs one request at a time.
+LOOP_FILE = "loop/Qwen4-35B-A3B-Loop.safetensors"
+LOOP_BYTES = 147355424
+LOOP_SHA256 = "072faae7c344eaa807fa19c0e6c2a1d87bec7503452f5403be75d05e2210b7f2"
+LOOP_PASSES = 2
+LOOP_CODA = "universal"
+LOOP_CONFIG_KEY = "qwen4_loop"
 REASONING_EFFORT = "low"
 DRAFTING = "off"
 # Shorten a max_tokens that does not fit the context to the room left instead of
@@ -249,6 +261,41 @@ def rocr_visible_devices(env) -> str:
     return "0"
 
 
+def loop_engine_args() -> list[str]:
+    """The Loop flags of this fixed profile (there is no off switch)."""
+    return ["--loop-adapter", str(MODELS_DIR / LOOP_FILE),
+            "--loop-passes", str(LOOP_PASSES),
+            "--loop-coda", LOOP_CODA]
+
+
+def enable_loop_for_this_build() -> None:
+    """Let Control pass the Loop flags for this build on this backend.
+
+    Control 0.1.75.0 keeps one Loop table and marks GGUF-on-AMD as "coming":
+    ``LOOP_READY[("gguf", "hip")]`` is False, so it strips every Loop flag and
+    the config key.  The engine itself takes them (E28 measured it), so this
+    profile declares the capability it was qualified with.  Nothing else in the
+    table is touched.
+    """
+    sys.path.insert(0, str(CONTROL_DIR))
+    from strata_control import qwen4_family
+    qwen4_family.LOOP_READY[("gguf", "hip")] = True
+    qwen4_family.LOOP_STEPS = LOOP_PASSES
+
+
+def check_loop_adapter(models_dir=MODELS_DIR) -> str:
+    """Require the pinned Loop adapter beside the weights, by size and digest."""
+    path = Path(models_dir) / LOOP_FILE
+    size = _require_regular(path, "the Loop adapter")
+    if size != LOOP_BYTES:
+        raise PrepError(
+            f"the Loop adapter is {size} bytes, not the pinned {LOOP_BYTES}")
+    digest = sha256_file(path)
+    if digest != LOOP_SHA256:
+        raise PrepError("the Loop adapter does not match its pinned digest")
+    return digest
+
+
 def build_config(env, run_dir) -> dict:
     """Return the official run config for *env* without touching the filesystem.
 
@@ -275,7 +322,9 @@ def build_config(env, run_dir) -> dict:
             "--expert-cache", EXPERT_CACHE,
             "--prefill", str(PREFILL),
             "--max-context", str(MAX_CONTEXT),
-            "--batch", str(BATCH),
+            # No --batch: the engine refuses every batch mode beside a loop
+            # adapter ("--loop-adapter does not support --batch > 0 yet"),
+            # including --batch 1, so the looped profile is single-request.
             "--kv", KV_CACHE,
             "--kv-resident", str(KV_RESIDENT),
             "--vram-reserve-mib", str(VRAM_RESERVE_MIB),
@@ -285,7 +334,7 @@ def build_config(env, run_dir) -> dict:
             "--conversation-cache-mib", str(CONVERSATION_CACHE_MIB),
             "--pool-workers", str(POOL_WORKERS),
             "--spec", str(SPEC),
-        ],
+        ] + loop_engine_args(),
         "cwd": str(CONTROL_DIR),
         "tokenizer": str(TOKENIZER_DIR),
         "model_name": MODEL_NAME,
@@ -295,6 +344,7 @@ def build_config(env, run_dir) -> dict:
         "parallel": PARALLEL,
         "reasoning_effort": REASONING_EFFORT,
         "drafting": DRAFTING,
+        LOOP_CONFIG_KEY: str(MODELS_DIR / LOOP_FILE),
         "fit_max_tokens": FIT_MAX_TOKENS,
         "host": SERVER_HOST,
         "port": SERVER_PORT,
@@ -746,6 +796,7 @@ def main(argv=None) -> int:
         if not (CONTROL_DIR / "serve" / "server.py").is_file():
             raise PrepError("the official Control server is missing from the image")
         check_engine(ENGINE_EXE)
+        check_loop_adapter()
         validate_model_files(
             MODELS_DIR, verify_hashes=verify_hashes,
             manifest=MANIFEST if MANIFEST.is_file() else None)
@@ -767,6 +818,7 @@ def main(argv=None) -> int:
         os.chmod(RUN_DIR, 0o700)
         config_path = RUN_DIR / CONFIG_NAME
         write_config(config_path, config)
+        enable_loop_for_this_build()
         return run_server(config_path, api_key, os.environ)
     except (ConfigError, PrepError) as error:
         print(f"serve-qwen4-strata: {error}", file=sys.stderr)

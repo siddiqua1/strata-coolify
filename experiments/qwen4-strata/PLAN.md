@@ -188,3 +188,175 @@ The live 400 (`prompt 202174 exceeds 196608`) asked whether the window could gro
 5. Half/full-context retrieval, concurrent full-window soak, chat/reasoning/tools/auth and clean-build parity before promotion. No best-config until qualified.
 
 Sources: https://github.com/Niko1221/Strata/releases/tag/v0.2.26 ; https://x.com/coldniko/status/2128881917902660037
+
+## E26 — Strata 0.2.28 (Control 0.1.75.0) and engine 0.1.74.1: not shipped
+
+Requested after v0.2.28 shipped. What the release actually contains, verified rather than read:
+
+- 0.2.28 ships **no AMD engine change**. The AMD engine is still 0.1.74.1 from v0.2.27,
+  whose only published AMD item is "fix the crash in long chats (#7884)".
+- Diffing every help/ERR/WARNING/INFO string of the rx7900 0.1.74 and 0.1.74.1 binaries
+  leaves **one differing line**: `engine=0.1.74` becomes `engine=0.1.74.1`. No new flags,
+  no new capability — including no change to Loop support.
+- Control 0.1.75.0 does move the Loop table (`LOOP_READY[("strata","hip")] = True`) and
+  keeps `LOOP_READY[("gguf","hip")] = False`, which is our build.
+
+Built `qwen4-candidate:strata-0.1.74.1-q4-192k` (engine `fe49f251…` from v0.2.27,
+Control `8be92728…` from v0.2.28), both checked against the published `SHA256SUMS`.
+
+| Phase | Result |
+|---|---|
+| smoke | **PASS** (`e26-smoke.json`) |
+| full | **PASS**: 195,196 measured tokens, exact token count, three needles exact (`e26-full.json`) |
+| soak | **FAIL in 4 attempts**, see below |
+
+Soak attempts at 4 × 196608 with a 195K prompt per slot:
+
+| Attempt | Warm four-decoder rounds | Failure |
+|---|---:|---|
+| unpinned, clean start | 5/6 | one warm round re-read `180224 reused + 14961 read` (12.5 s) |
+| `STRATA_SLOT_CKPT_MOVE=0` | — | cold round: 1 of 4 requests returned nothing |
+| unpinned, `docker run` | — | 3 of 4 requests empty; container `oom_kill 1` |
+| pinned, 27 GiB free at start | — | cold round failed; **MemAvailable fell to 1.59 GiB during the run** |
+| **control: 0.1.74, same profile** | — | **same failure, `oom_kill 1`** |
+
+The control arm is the finding: the *current* engine fails the same soak under today's host
+memory. `MemAvailable` swings 27 → 1.59 GiB inside one four-window run, `AnonPages` is
+27.5 GiB while all 32 containers together hold 4.0 GiB, swap is fully consumed (4/4 GiB) and
+`Committed_AS` is 98 GiB against a 27 GiB commit limit. Something outside Docker holds ~27 GiB.
+
+**Verdict: the 0.1.74.1 upgrade is unproven, not disproven.** Its four-window qualification
+cannot run while the host lacks the headroom, so the recipe was reverted to the shipped
+0.1.74 image. The `STRATA_SLOT_CKPT_MOVE=0` pin is a real fix for the one replay seen on
+0.1.74.1, but it cannot be validated without a clean soak and was therefore not shipped.
+
+**Retry after the competing workload finished (host free: 25 GiB, `AnonPages` 13.5 GiB).**
+Rebuilt the pinned image (`e5905472…`) from the re-applied recipe and reran all three phases:
+
+| Phase | Result |
+|---|---|
+| smoke | **PASS** |
+| full | **FAIL**: the engine died reading a 195,196-token prompt — stalled at 131,072 tokens after 246 s ("no step finished for 60 s, but the file tier is still being read") |
+| soak | **FAIL**: no model listed (the engine was already gone) |
+
+`MemAvailable` fell to **0.47 GiB** during the run, and with the model loaded the host reads
+`AnonPages` 35.0 GiB / `MemAvailable` 0.59 GiB. The model's own footprint is ~21 GiB, so the
+non-model baseline is ~14 GiB — higher than when the 192K profile was qualified (min host
+available 5.1 GiB). The engine's message shows the failure mode precisely: the mmap'd weight
+pages are evicted and re-read from NVMe, and the process does not survive the stall.
+
+Four 196608-token windows no longer fit this host as it stands. The levers, in order of
+cost to the user: free the ~14 GiB baseline, drop to three slots at 192K (672K combined,
+~1 GiB less peak), drop to four slots at 160K (655K combined, ~0.7-1 GiB less peak), or cap
+the host expert copy with `--resident-budget-gib` (frees ~8-12 GiB but streams experts from
+NVMe and costs decode speed).
+
+## E27 — Titus's looped-Qwen4 adapter on this engine: not loadable
+
+The adapter in the tweet is [sliderforthewin/Looped-Qwen4-35B-A3B](https://huggingface.co/sliderforthewin/Looped-Qwen4-35B-A3B)
+(MIT). The 22.8 MB figure is the `sushi`/MLX bundle; the artifact aimed at Strata is
+`ckpt_best_alesha_v3.safetensors` (104,617,112 B, metadata `format: alesha-v3`).
+
+Its tensor layout matches this engine's Loop loader name for name — `workspace_entry.{entry_a,
+entry_b,norm_a.weight,norm_s.weight,g_state_*,g_mix_*}`, `core_steps.N.mixer.*`,
+`coda.N.*.lora_a/lora_b` — and the sidecar is `version: 3`, `mode: gated_workspace`, which is
+the only mode the loader implements. Two hard blockers follow, both from the engine itself:
+
+1. `strata generate: --loop-adapter does not support --batch > 0 yet` — and this fires for
+   `--serve` too, with any `--batch`, including `--batch 1`. Loop runs the single-request path.
+2. With `--batch` removed: `strata generate: loop_adapter: missing tensor
+   'core_steps.0.mixer.delta_kappa'`. The checkpoint has mixers at core steps **3, 7, 11, 15
+   of 16** (the four QSA boundaries); the engine requires one **per core step**. Strata's own
+   `Qwen4-35B-A3B-Loop.safetensors` is the layout it wants (`strata_dual_coda_loop_v1`).
+
+Loadable only with a converter that synthesises 12 no-op mixers — unsupported work, and a
+no-op is not provably identity for `mix_a`/`mix_b`/`gamma`/`delta_kappa` without their math.
+
+Single-slot control measured for the record at 131072 (`e27-stock-128k.json`, 6 samples,
+reasoning on `low`): **91.95 tok/s** c1 decode, 1892 tok/s prefill at 3.7K, 1413 tok/s at 29.3K,
+needle exact 2/2. The engine's own Loop note predicts "about 40% fewer words per second while
+writing, prompt reading about half as fast", which matches the +80% layer work (T=3 over 16 of
+40 layers) and would put a looped single stream near 50 tok/s.
+
+Harness: `experiments/qwen4-strata/loop/run-loop-server.py` (starts the pinned image with the
+Loop table flipped, in-process only) and `loop/bench-loop.py`.
+
+## E28 — Strata's own Loop add-on, measured: it works, and it is not the tweet's adapter
+
+The only adapter this loader ingests is Strata's own
+`Qwen4-35B-A3B-Loop.safetensors` (`format: strata_dual_coda_loop_v1`, 289 tensors,
+`core_layers 12..27`, `coda_layers 28..39`, `r_lora 128`, `r_mix 56`), pinned from
+`strata-engine/Qwen4-35B-A3B-Strata` and verified: 147,355,424 B,
+sha256 `072faae7c344eaa807fa19c0e6c2a1d87bec7503452f5403be75d05e2210b7f2`.
+
+One slot at 196608, reasoning `low`, 6 samples, same fixed panel (`e28-*`):
+
+| | stock, 1 slot | Loop T=2, 1 slot | change |
+|---|---:|---:|---:|
+| c1 decode (median) | **81.92 tok/s** | **42.00 tok/s** | **−49%** |
+| prefill @3.7K | 1903 tok/s | 1178 tok/s | −38% |
+| prefill @29.3K | 2080 tok/s | 1347 tok/s | −35% |
+| needle 2 documents | 2/2 exact | 2/2 exact | — |
+| concurrent requests | queued in slots | **serialised** | — |
+
+Concurrency check: two simultaneous 200-token requests returned in 5.3 s and 10.0 s, against
+3.2 s for one alone — the second waited for the first. This matches the engine's own refusal
+(`--loop-adapter does not support --batch > 0 yet`, any `--batch` including 1), so Loop is
+**one request at a time**, not "fewer windows".
+
+Against the live four-slot profile (4 × ~82 tok/s, and 157 tok/s in a four-decoder window),
+Loop on this card is a **~8x loss of aggregate throughput** for one serialised stream.
+
+The quality side is the part that cannot be claimed from here. Strata's own description is
+"thinks each word twice: slower, a little closer to the original model" — a
+quantisation-loss mitigation. It is **not** Titus's `ckpt_best_alesha_v3` (+5.7 pp macro,
++18.3 pp LiveCodeBench v6), which this engine rejects on tensor layout
+(`missing tensor 'core_steps.0.mixer.delta_kappa'`: the checkpoint carries mixers at core
+steps 3, 7, 11, 15 of 16, the loader wants one per step). No local benchmark harness exists
+here for a coding/maths A/B, so any quality claim for Strata's Loop would be unverified.
+
+**Verdict: Loop is available and technically clean, but it buys an unmeasured, qualitatively
+smaller quality effect than the adapter that prompted this, at half the speed and one
+request at a time.** Not deployed.
+
+## E29 — Shipped: one slot, 524288 tokens, Strata's Loop (T=2)
+
+User's direction: one agent with a massive window is the right shape for reverse-engineering work,
+and loop quality is worth more than concurrency.
+
+Ceiling probes with the Loop loaded (engine starts, then a real prompt is read):
+
+| Window | 225k prompt | 337k prompt | 345k prompt |
+|---:|---|---|---|
+| 524288 | — | **exact, 274 s** | — |
+| 786432 | — | **exact, 283 s** | — |
+| 1048576 | exact, 1344 tok/s | — | **SIGKILL at 286k of 429k** |
+
+The window is allocated up front, so a smaller window leaves room to *read* a large prompt:
+1M starts but cannot be fed, 768K and 512K both read 337k. 512K was chosen for headroom on a host
+that has already OOM-killed this engine at four windows.
+
+Shipped profile (`qwen4-candidate:strata-0.1.74-loop-524k`, `sha256:e51e8652…`):
+
+- one slot, `--max-context 524288`, no `--batch` at all (the engine refuses every batch mode
+  beside a loop adapter);
+- `--loop-adapter /models/loop/Qwen4-35B-A3B-Loop.safetensors --loop-passes 2 --loop-coda universal`
+  (sha256 `072faae7…`, 147,355,424 B, verified at every start by size and digest);
+- Control 0.1.74's Loop table is flipped for `("gguf","hip")` in-process only, in the launcher,
+  because Control still calls that combination "coming" (the engine takes it: E28).
+
+Measured on the deployed build:
+
+| | |
+|---|---|
+| smoke (chat, reasoning, tools) | **PASS** (`e29-smoke.json`) |
+| cold 337,581-token prompt | exact needle, **273.8 s** (1233 tok/s prefill) |
+| next turn, same prefix | **337,577 tokens reused, 0.4 s** |
+| decode, thinking (looped) | 42.0 tok/s |
+| decode, non-thinking | 68.5 tok/s at 337k context (Loop bypassed by `loop_direct_t1`) |
+| concurrency | serialised by design |
+
+**Not proved:** prompts above ~345k, sessions longer than a cold prompt plus one warm turn,
+and any quality number for the Loop add-on — there is no coding/maths harness here. The engine
+upgrade to 0.1.74.1 stays parked; it was built and smoke/full-tested but its four-window soak
+never passed on this host (E26).

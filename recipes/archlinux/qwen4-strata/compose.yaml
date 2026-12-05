@@ -1,5 +1,6 @@
 # Pinned Compose recipe for Qwen4-35B-A3B on the Strata 0.1.74 main GGUF
-# engine (UD-IQ4_XS, q4_0 KV, 4 x 196608 context) on machine archlinux.
+# engine (UD-IQ4_XS, q4_0 KV, one 524288-token window) running Strata's own
+# Loop add-on (T=2) on machine archlinux.
 # The service key is `inkling` because it replaces that existing Coolify
 # resource in place; it keeps the same UUID, origin, alias, key and loopback
 # diagnostics port.  The image tag names the Qwen4 recipe.  No routing labels
@@ -13,7 +14,7 @@
 # literal read-only bind and is not created by Compose.
 services:
   inkling:
-    image: qwen4-candidate:strata-0.1.74-q4-192k
+    image: qwen4-candidate:strata-0.1.74-loop-524k
     pull_policy: never
     build:
       context: ../../..
@@ -56,10 +57,10 @@ services:
       # Restrict ROCm to the discrete RX 7900 XT, not the integrated GPU.
       ROCR_VISIBLE_DEVICES: "0"
       STRATA_SLOT_RAM_RESERVE_GIB: "3"
-      # Deployment-contract capacity fields: four 131072-token slots, not a
-      # unified pool.  The launcher refuses any other value.
-      TOTAL_CONTEXT: "786432"
-      PARALLEL: "4"
+      # Deployment-contract capacity fields: ONE 524288-token window, because a
+      # loop adapter forbids batching.  The launcher refuses any other value.
+      TOTAL_CONTEXT: "524288"
+      PARALLEL: "1"
       KV_UNIFIED: "0"
     volumes:
       - type: bind

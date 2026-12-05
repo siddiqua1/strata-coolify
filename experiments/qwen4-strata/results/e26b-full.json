@@ -1,0 +1,266 @@
+{
+  "created_at_utc": "2026-12-05T10:56:34Z",
+  "document": {
+    "fraction": 1.0,
+    "label": "FULL",
+    "margin": 256,
+    "needle_token_fractions": [
+      0.1,
+      0.4999,
+      0.8997
+    ],
+    "needles": [
+      "NEEDLE_A_6c69a70170350cb8046bbd7750bfd7f7",
+      "NEEDLE_B_e5294d49555743452b36cde72ff24bc0",
+      "NEEDLE_C_1579b3f3c107bcb6c4a6a53ed59bce86"
+    ],
+    "prompt_budget": 195328,
+    "prompt_plus_reply_plus_margin": 196476,
+    "prompt_sha256": "caec910ebfd32426fc53a08d7fc9b8b7886bfc2ceac6191998df9cfd0e58123a",
+    "prompt_tokens": 195196,
+    "reply_tokens": 1024,
+    "window_tokens": 196608
+  },
+  "exact_needles_match": false,
+  "failed_gates": [
+    "request_completed",
+    "server_context_at_least_131072",
+    "server_lists_model"
+  ],
+  "fixture": {
+    "path": ".generated/qwen4-strata-qualification/fixture-e18-192k.json",
+    "sha256": "0cfe37bb79faada3bc902aa86864f1da91ffe7092b13f90e098e0e77b2755356"
+  },
+  "fixture_generator_version": 1,
+  "gates": {
+    "budget_ok": true,
+    "engine_batch_slots_matches": true,
+    "engine_context_matches": true,
+    "engine_expert_slots_positive": true,
+    "engine_experts_matches": true,
+    "engine_info_reported": true,
+    "engine_kv_matches": true,
+    "engine_version_matches": true,
+    "request_completed": false,
+    "server_context_at_least_131072": false,
+    "server_lists_model": false
+  },
+  "missing_qualification_gates": [
+    "all required phases on one pinned runtime"
+  ],
+  "passed": false,
+  "phase": "full",
+  "prompt_matches_prepared": false,
+  "qualification_claim": false,
+  "requested": {
+    "base_url": "http://127.0.0.1:18080/v1",
+    "context_per_slot": 196608,
+    "expected_batch_slots": 4,
+    "expected_context": 196608,
+    "expected_engine_version": "0.1.74.1",
+    "expected_experts": 10240,
+    "expected_kv": "q4_0",
+    "expected_quant": "UD-IQ4_XS",
+    "expected_weight_sha256": "2d1d1cd54a2020ada6740f8b629ab2a82348f710751d67750ba477958e6fe7f7",
+    "margin": 256,
+    "model": null,
+    "reply_tokens": 1024,
+    "run_label": "e26b",
+    "screen": false,
+    "thinking": "low"
+  },
+  "required_phases": [
+    "prepare",
+    "smoke",
+    "half",
+    "full",
+    "soak"
+  ],
+  "schema": "qwen4-strata-qualification/1",
+  "server": {
+    "engine": {
+      "arena_mib": 16640,
+      "batch_groups": 1,
+      "batch_slots": 4,
+      "context": 196608,
+      "conversation_cache_mib": 0,
+      "conversation_cache_min_free_mib": 2560,
+      "conversation_cache_min_tokens": 0,
+      "conversation_cache_slots": 4,
+      "cvec": 0,
+      "drafting": "off",
+      "drafting_note": "",
+      "engine": "0.1.74.1",
+      "expert_cache_mib": 10973,
+      "expert_cache_primary_mib": 10973,
+      "expert_slots": 6753,
+      "expert_slots_primary": 6753,
+      "experts": 10240,
+      "gen": 1,
+      "images": false,
+      "kv": "q4_0",
+      "kv_resident": 20480,
+      "logit_bias": 1,
+      "lookup": 3,
+      "max_context": 196608,
+      "model": "qwen4-35b-a3b-ud-iq4_xs",
+      "mtp_max": 2,
+      "pcie_frac": "0.15",
+      "pool_workers": 5,
+      "prefill_cap": 4096,
+      "prefill_pipe": 0,
+      "prefill_stages": 1,
+      "slot_cache": 1,
+      "slot_read": 0,
+      "spec": 4,
+      "spec_min_p": "0.00",
+      "stream_all_min": 1024,
+      "tail_role_token": -1,
+      "version": "0.1.74.1",
+      "vram_elastic": 0,
+      "vram_free_mib": 3248
+    },
+    "errors": {
+      "models": "models endpoint returned no model"
+    },
+    "metrics": {
+      "parallel": 4,
+      "slots": [
+        {
+          "held_tokens": 0,
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "held_tokens": 0,
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "held_tokens": 0,
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "held_tokens": 0,
+          "slot": 3,
+          "state": "idle"
+        }
+      ]
+    },
+    "models": null,
+    "slots": [],
+    "status": {
+      "activity": {
+        "in_flight": 0,
+        "last_request_at": 1796468440,
+        "requests": 5
+      },
+      "auto_load": true,
+      "cache_max_tokens": 196608,
+      "concurrency": {
+        "requested": 4,
+        "serving": 4
+      },
+      "context": {
+        "max_positions": 196608,
+        "native": 196608
+      },
+      "dialects": [
+        "/v1/chat/completions",
+        "/v1/messages",
+        "/v1/responses"
+      ],
+      "engine": "0.1.74.1",
+      "image_generation": {
+        "enabled": false
+      },
+      "last_timings": {
+        "at": 1796468194,
+        "cache_n": 0,
+        "draft_n": 39,
+        "draft_n_accepted": 38,
+        "predicted_ms": 644.2,
+        "predicted_n": 73,
+        "predicted_per_second": 113.3,
+        "predicted_per_token_ms": 8.825,
+        "prompt_ms": 720.0,
+        "prompt_n": 156,
+        "prompt_per_second": 216.7,
+        "prompt_per_token_ms": 4.615
+      },
+      "loaded": false,
+      "machine": {
+        "at": 1796468440,
+        "gpu": {
+          "name": "AMD Radeon",
+          "power_w": 9.0,
+          "temp_c": 49.0,
+          "total_mib": 20464.0,
+          "used_mib": 17439.0,
+          "util_pct": 51
+        },
+        "ram": {
+          "total_gib": 46.2,
+          "used_gib": 42.7
+        }
+      },
+      "model": "qwen4-35b-a3b-ud-iq4_xs",
+      "service": "strata",
+      "started": 1796468180,
+      "structured_output": {
+        "constrained_decoding": false,
+        "formats": [
+          "json_object",
+          "json_schema"
+        ],
+        "method": "prompt_and_validate",
+        "stream_buffered": true
+      },
+      "uptime_s": 259,
+      "vision": {
+        "available": false,
+        "enabled": false,
+        "error": null
+      },
+      "vram": {
+        "elastic": false
+      }
+    }
+  },
+  "status": "fail",
+  "status_scope": "This file records one phase of a screen. A screen is not a model qualification; qualification requires prepare, smoke, half, full and soak to pass on the same pinned runtime, image, weights and server configuration.",
+  "target": {
+    "batch_slots": 4,
+    "combined_context": 786432,
+    "context_per_slot": 196608,
+    "engine": "Strata 0.1.74.1 main engine",
+    "loop": "explicitly deferred; no Loop flags are used",
+    "model": "Qwen4-35B-A3B",
+    "quant": "Q4 preferred; Q3 allowed"
+  },
+  "truncated": false,
+  "usage": {},
+  "validation": {
+    "content": "",
+    "content_sha256": null,
+    "error": "stream reported a server error",
+    "exact_needles_match": false,
+    "finish_reason": null,
+    "first_semantic_seconds": null,
+    "gates": {
+      "request_completed": false
+    },
+    "generation_sanity": {
+      "passed": false
+    },
+    "last_semantic_seconds": null,
+    "passed": false,
+    "prompt_token_count_matches": false,
+    "reasoning_chars": 0,
+    "reasoning_separated": false,
+    "request_wall_seconds": 245.86207724921405,
+    "truncated": false,
+    "usage": {}
+  }
+}

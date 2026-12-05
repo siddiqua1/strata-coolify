@@ -1,0 +1,22 @@
+{
+  "profile": "1 slot x 524288, Loop T=2",
+  "doc_target": 393216,
+  "results": {
+    "cold": {
+      "prompt_tokens": 337581,
+      "cached": 0,
+      "wall_s": 273.8,
+      "prefill_tok_s": 1233,
+      "needle": true,
+      "answer": "cobalt-2f81d4cobalt-2f81d4"
+    },
+    "follow_up": {
+      "prompt_tokens": 337581,
+      "cached": 337577,
+      "wall_s": 0.4,
+      "prefill_tok_s": 908340,
+      "needle": true,
+      "answer": "cobalt-2f81d4cobalt-2f81d4"
+    }
+  }
+}
