@@ -1,0 +1,91 @@
+{
+  "id": "e18-q4-192k",
+  "time": 1796433903.8629518,
+  "config": "configs/e18-q4-192k.json",
+  "qualification": false,
+  "passed": true,
+  "restored": true,
+  "errors": [],
+  "before": {
+    "time": 1796433903.8735137,
+    "vram_total_used_bytes": 18255532032,
+    "host_available_bytes": 9417687040,
+    "governor": "powersave"
+  },
+  "container_id": "5a3f285ca531db2fa87fdddd5902d460721eada715b4618ac69e5ff27ac462c3",
+  "startup_seconds_uncontrolled_cache": 14.177249951288104,
+  "slots": [
+    [
+      0,
+      196608
+    ],
+    [
+      1,
+      196608
+    ],
+    [
+      2,
+      196608
+    ],
+    [
+      3,
+      196608
+    ]
+  ],
+  "candidate_state": {
+    "Status": "exited",
+    "Running": false,
+    "Paused": false,
+    "Restarting": false,
+    "OOMKilled": false,
+    "Dead": false,
+    "Pid": 0,
+    "ExitCode": 0,
+    "Error": "",
+    "StartedAt": "2026-12-05T01:25:05.07962097Z",
+    "FinishedAt": "2026-12-05T01:35:36.688940967Z",
+    "Health": {
+      "Status": "unhealthy",
+      "FailingStreak": 0,
+      "Log": [
+        {
+          "Start": "2026-12-04T20:33:21.037021801-05:00",
+          "End": "2026-12-04T20:33:21.083959846-05:00",
+          "ExitCode": 0,
+          "Output": ""
+        },
+        {
+          "Start": "2026-12-04T20:33:51.084615272-05:00",
+          "End": "2026-12-04T20:33:51.128950781-05:00",
+          "ExitCode": 0,
+          "Output": ""
+        },
+        {
+          "Start": "2026-12-04T20:34:21.129965386-05:00",
+          "End": "2026-12-04T20:34:21.174681958-05:00",
+          "ExitCode": 0,
+          "Output": ""
+        },
+        {
+          "Start": "2026-12-04T20:34:51.175453038-05:00",
+          "End": "2026-12-04T20:34:51.227285222-05:00",
+          "ExitCode": 0,
+          "Output": ""
+        },
+        {
+          "Start": "2026-12-04T20:35:21.228350506-05:00",
+          "End": "2026-12-04T20:35:21.278996948-05:00",
+          "ExitCode": 0,
+          "Output": ""
+        }
+      ]
+    }
+  },
+  "after": {
+    "time": 1796434553.0418925,
+    "vram_total_used_bytes": 18250506240,
+    "host_available_bytes": 9543249920,
+    "governor": "powersave"
+  },
+  "resource_guard_breached": false
+}

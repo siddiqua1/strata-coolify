@@ -1,15 +1,15 @@
 {
   "name": "qwen4-strata-0.1.74-iq4xs-4x131072",
-  "captured_at_utc": "2026-12-04T20:25:00Z",
+  "captured_at_utc": "2026-12-04T20:36:00Z",
   "status": "deployed-and-live-qualified",
   "image": {
-    "tag": "qwen4-candidate:strata-0.1.74-q4-131k",
-    "id": "sha256:e8a60a17b7167416991b6c9033e36d6aa7631f098e54550ed78a6b8b0a19d38f",
+    "tag": "qwen4-candidate:strata-0.1.74-q4-192k",
+    "id": "sha256:ba3c4793dd9f04cd984231e7336c0b9e64d8beefaf8907acd4a469d62a7cafcf",
     "base_image": "ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289",
     "dockerfile": "Dockerfile.qwen4-strata",
     "service": "inkling",
     "container": "inkling-7apmlm8onj5j6qzy9gfrnrwr",
-    "container_id_deployed": "2c6aa5aba226b6dbd41e2c7311e8489c0874a80c9051a5d8936d874ba7d27d44"
+    "container_id_deployed": "765ac7918930c42fd71021109fae45de810ab0dad6d8260bc6e113a4297a83b0"
   },
   "engine": {
     "version": "0.1.74",
@@ -46,14 +46,14 @@
     }
   },
   "profile": {
-    "max_context_per_slot": 131072,
+    "max_context_per_slot": 196608,
     "batch_slots": 4,
-    "combined_client_context": 524288,
+    "combined_client_context": 786432,
     "allocated_contexts_including_admission": 5,
     "kv": "q4_0",
     "kv_resident_cells": 20480,
     "expert_cache": "auto",
-    "expert_slots_at_start": 7054,
+    "expert_slots_at_start": 6753,
     "experts_total": 10240,
     "prefill_chunk": 4096,
     "vram_reserve_mib": 3072,
@@ -65,7 +65,9 @@
     "spec": 2,
     "loop": "deferred; the 0.1.74 release cannot combine the Loop add-on with AMD four-slot batching, and the native Compact tier is below the Q3 allowance",
     "mtp": "not loaded",
-    "strata_slot_ckpt_move": "0 (required: the gfx11 default loses the turn checkpoint at a solo/batch handoff)"
+    "strata_slot_ckpt_move": "0 (required: the gfx11 default loses the turn checkpoint at a solo/batch handoff)",
+    "allocated_context_cells": 983040,
+    "fit_max_tokens": "true (an oversized max_tokens is shortened to the room left; prompts are never truncated)"
   },
   "environment": {
     "TOTAL_CONTEXT": "524288",
@@ -75,10 +77,10 @@
     "STRATA_SLOT_RAM_RESERVE_GIB": "3"
   },
   "measured": {
-    "cold_four_full_windows_s": 289.4,
-    "warm_four_window_wall_median_s": 6.49,
-    "warm_four_decoder_window_median_tps": 176.57,
-    "warm_request_wall_aggregate_median_tps": 129.46,
+    "cold_four_full_windows_s": 456.5,
+    "warm_four_window_wall_median_s": 7.5,
+    "warm_four_decoder_window_median_tps": 157.04,
+    "warm_request_wall_aggregate_median_tps": 103.95,
     "short_c1_decode_median_tps": 86.33,
     "short_c1_decode_control_medians_tps": [
       41.95,
@@ -94,22 +96,25 @@
       51.37,
       48.58
     ],
-    "peak_total_gpu_gib": 17.035,
-    "min_host_available_gib": 7.032,
+    "peak_total_gpu_gib": 17.034,
+    "min_host_available_gib": 5.137,
     "guard_breaches": 0,
-    "startup_seconds_uncontrolled_cache": 16.2
+    "startup_seconds_uncontrolled_cache": 16.2,
+    "full_context_needle_prompt_tokens": 195196,
+    "full_context_ttft_s": 108.2
   },
   "tested_scope": {
     "smoke": "passed on the deployed build: chat 42, separated reasoning, calculator tool round-trip with exact tool code",
-    "half_context": "64086 measured input tokens, three needles exact",
-    "full_context": "129616 measured input tokens, three needles exact",
-    "soak": "1 measured-cold + 6 reused warm rounds; 28/28 requests, 84/84 needles exact",
+    "half_context": "not rerun at 192K (user requested limited requalification); 64086-token evidence stands at 128K",
+    "full_context": "195196 measured input tokens, three needles exact",
+    "soak": "1 measured-cold + 6 reused warm rounds at 196608 per slot; 28/28 requests, 84/84 needles exact",
     "warm_four_decoder_windows": "6/6 with per-slot progress",
-    "warm_prompt_reuse": "6/6 near-full (129612/129615/129617/129612 reused + 4 read)",
-    "runtime_gates": "engine 0.1.74, kv q4_0, 4 batch slots, 131072 context, 10240 experts"
+    "warm_prompt_reuse": "6/6 warm rounds with near-full reuse",
+    "runtime_gates": "engine 0.1.74, kv q4_0, 4 batch slots, 196608 context, 10240 experts",
+    "live_postcheck": "196608 context reported; 29673-token prompt with 102120 and 400000 max_tokens returned 200 with stop; a 300023-token prompt still returns 400 and is never truncated"
   },
   "not_proved": [
-    "context above 131072 per slot or more than four concurrent windows",
+    "context above 196608 per slot or more than four concurrent windows",
     "coding/SWE parity or a quality comparison against the previous Qwen4 deployment",
     "Loop quality or performance on this hardware",
     "MTP/batch speculation gains",
@@ -117,12 +122,12 @@
   ],
   "evidence": [
     "experiments/qwen4-strata/PLAN.md",
-    "experiments/qwen4-strata/results/e14-live-smoke.json",
-    "experiments/qwen4-strata/results/e14-live-half.json",
-    "experiments/qwen4-strata/results/e14-live-full.json",
-    "experiments/qwen4-strata/results/e14-live-soak.json",
-    "experiments/qwen4-strata/results/e15-live-speed.json",
-    "experiments/qwen4-strata/results/e13-live-postcheck.json"
+    "experiments/qwen4-strata/results/e18-smoke.json",
+    "experiments/qwen4-strata/results/e18-full.json",
+    "experiments/qwen4-strata/results/e18-soak.json",
+    "experiments/qwen4-strata/results/e18-memory.jsonl",
+    "experiments/qwen4-strata/results/e18-maintenance.json",
+    "experiments/qwen4-strata/results/e19-192k-live.json"
   ],
-  "environment_note": "Coolify stores only API_KEY plus the five declared profile keys; the previous llama.cpp keys were pruned with deploy-coolify.py --sync-envs. Coolify injections (COOLIFY_*, SERVICE_NAME_INKLING) remain and are expected."
+  "environment_note": "Coolify stores only API_KEY plus the five declared profile keys (TOTAL_CONTEXT=786432, PARALLEL=4, KV_UNIFIED=0, ROCR_VISIBLE_DEVICES=0, STRATA_SLOT_RAM_RESERVE_GIB=3), reconciled with deploy-coolify.py --sync-envs."
 }

@@ -1,0 +1,95 @@
+{
+  "chat_42_usage": {
+    "cached_tokens": 0,
+    "completion_tokens": 27,
+    "prompt_tokens": 38,
+    "reasoning_tokens": 16,
+    "total_tokens": 65
+  },
+  "context": 196608,
+  "created_at_utc": "2026-12-05T01:25:19Z",
+  "fixture_generator_version": 1,
+  "gates": {
+    "calculator_tool_roundtrip": true,
+    "chat_42": true,
+    "chat_finished": true,
+    "models_and_auth": true,
+    "reasoning_finished": true,
+    "reasoning_present_when_thinking_low": true,
+    "reasoning_separated": true,
+    "tool_call_finished": true,
+    "tool_result_finished": true
+  },
+  "missing_qualification_gates": [
+    "all required phases on one pinned runtime"
+  ],
+  "model": "qwen4-35b-a3b",
+  "passed": true,
+  "phase": "smoke",
+  "qualification_claim": false,
+  "reasoning_gate": {
+    "applied": true,
+    "content_ok": true,
+    "passed": true,
+    "reasoning_present": true,
+    "separated": true
+  },
+  "reasoning_observed": true,
+  "reasoning_usage": {
+    "cached_tokens": 0,
+    "completion_tokens": 29,
+    "prompt_tokens": 46,
+    "reasoning_tokens": 22,
+    "total_tokens": 75
+  },
+  "requested": {
+    "base_url": "http://127.0.0.1:18081/v1",
+    "context_per_slot": 196608,
+    "expected_batch_slots": 4,
+    "expected_context": 196608,
+    "expected_engine_version": "0.1.74",
+    "expected_experts": 10240,
+    "expected_kv": "q4_0",
+    "expected_quant": "UD-IQ4_XS",
+    "expected_weight_sha256": "2d1d1cd54a2020ada6740f8b629ab2a82348f710751d67750ba477958e6fe7f7",
+    "margin": 256,
+    "model": "qwen4-35b-a3b",
+    "reply_tokens": 1024,
+    "run_label": "e18",
+    "screen": false,
+    "thinking": "low"
+  },
+  "requests": 4,
+  "required_phases": [
+    "prepare",
+    "smoke",
+    "half",
+    "full",
+    "soak"
+  ],
+  "schema": "qwen4-strata-qualification/1",
+  "status": "screen-pass",
+  "status_scope": "This file records one phase of a screen. A screen is not a model qualification; qualification requires prepare, smoke, half, full and soak to pass on the same pinned runtime, image, weights and server configuration.",
+  "target": {
+    "batch_slots": 4,
+    "combined_context": 786432,
+    "context_per_slot": 196608,
+    "engine": "Strata 0.1.74 main engine",
+    "loop": "explicitly deferred; no Loop flags are used",
+    "model": "Qwen4-35B-A3B",
+    "quant": "Q4 preferred; Q3 allowed"
+  },
+  "tool_call_arguments": {
+    "a": 19,
+    "b": 23
+  },
+  "tool_protocol": "OpenAI tools rendered by the Qwen chat template; server parses Qwen3-coder XML",
+  "tool_result": {
+    "code": "c80c2845e24f126a1d7f01822e54ca5f",
+    "result": 42
+  },
+  "tool_roundtrip": {
+    "code_matches": true,
+    "result": 42
+  }
+}

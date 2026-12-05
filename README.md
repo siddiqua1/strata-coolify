@@ -3,10 +3,12 @@
 > **Current deployment:** Qwen4-35B-A3B on Strata 0.1.74 (Unsloth UD-IQ4_XS,
 > `q4_0` KV) is live on the generic OpenAI-compatible origin
 > <https://llm.ash-siddiqui.com/v1>, serving the alias `qwen4-35b-a3b` (API key
-> required) with four 131072-token slots, 524288 combined. It passed smoke,
-> 64K/129.6K needle retrieval and a one-cold/six-warm four-window soak; the
+> required) with four 196608-token slots, 786432 combined. It passed smoke,
+> 192K needle retrieval and a one-cold/six-warm four-window soak; the
 > Loop add-on is deliberately deferred because 0.1.74 cannot combine it with
-> AMD four-slot batching. The origin is model-agnostic: a deployment may change
+> AMD four-slot batching. An oversized `max_tokens` is shortened to the room
+> left (`fit_max_tokens`); a prompt that alone exceeds the window is still a
+> 400 and is never truncated. The origin is model-agnostic: a deployment may change
 > the served model without changing the client URL, and DSH follows the
 > endpoint's `/v1/models` listing instead of pinning an alias. The recipe is
 > [recipes/archlinux/qwen4-strata](<recipes/archlinux/qwen4-strata/compose.yaml>);

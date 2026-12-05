@@ -1,5 +1,5 @@
 # Pinned Compose recipe for Qwen4-35B-A3B on the Strata 0.1.74 main GGUF
-# engine (UD-IQ4_XS, q4_0 KV, 4 x 131072 context) on machine archlinux.
+# engine (UD-IQ4_XS, q4_0 KV, 4 x 196608 context) on machine archlinux.
 # The service key is `inkling` because it replaces that existing Coolify
 # resource in place; it keeps the same UUID, origin, alias, key and loopback
 # diagnostics port.  The image tag names the Qwen4 recipe.  No routing labels
@@ -13,7 +13,7 @@
 # literal read-only bind and is not created by Compose.
 services:
   inkling:
-    image: qwen4-candidate:strata-0.1.74-q4-131k
+    image: qwen4-candidate:strata-0.1.74-q4-192k
     pull_policy: never
     build:
       context: ../../..
@@ -58,7 +58,7 @@ services:
       STRATA_SLOT_RAM_RESERVE_GIB: "3"
       # Deployment-contract capacity fields: four 131072-token slots, not a
       # unified pool.  The launcher refuses any other value.
-      TOTAL_CONTEXT: "524288"
+      TOTAL_CONTEXT: "786432"
       PARALLEL: "4"
       KV_UNIFIED: "0"
     volumes:

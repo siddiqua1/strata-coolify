@@ -55,7 +55,7 @@ EXPECTED_ARGS = [
     "--expert-profile", "/models/models/expert-profile-40x256.bin",
     "--expert-cache", "auto",
     "--prefill", "4096",
-    "--max-context", "131072",
+    "--max-context", "196608",
     "--batch", "4",
     "--kv", "q4_0",
     "--kv-resident", "20480",
@@ -80,7 +80,7 @@ EXPECTED_CONFIG = {
     "parallel": 4,
     "reasoning_effort": "low",
     "drafting": "off",
-    "fit_max_tokens": False,
+    "fit_max_tokens": True,
     "host": "0.0.0.0",
     "port": 8080,
     "open_browser": False,
@@ -114,8 +114,8 @@ class LauncherConfigTests(unittest.TestCase):
     def test_default_config_is_the_fixed_e06_profile(self):
         config = self.launcher.build_config({}, Path("/run/strata"))
         self.assertEqual(config, EXPECTED_CONFIG)
-        self.assertEqual(config["args"][15], "131072")
-        self.assertIs(config["fit_max_tokens"], False)
+        self.assertEqual(config["args"][15], "196608")
+        self.assertIs(config["fit_max_tokens"], True)
         self.assertIs(config["strict_model"], True)
         self.assertEqual(config["aliases"], ["qwen4-35b-a3b"])
         self.assertNotIn("api_key", config)
@@ -124,7 +124,7 @@ class LauncherConfigTests(unittest.TestCase):
     def test_every_fixed_policy_value_is_pinned(self):
         args = dict(zip(EXPECTED_ARGS[::2], EXPECTED_ARGS[1::2]))
         expected = {
-            "--max-context": "131072",
+            "--max-context": "196608",
             "--batch": "4",
             "--kv": "q4_0",
             "--kv-resident": "20480",
@@ -198,7 +198,7 @@ class LauncherConfigTests(unittest.TestCase):
         self.assertEqual(self.launcher.retired_env({}), [])
 
     def test_capacity_contract_keys_are_silent_metadata(self):
-        for key, value in (("TOTAL_CONTEXT", "524288"), ("PARALLEL", "4"),
+        for key, value in (("TOTAL_CONTEXT", "786432"), ("PARALLEL", "4"),
                            ("KV_UNIFIED", "0")):
             with self.subTest(key=key):
                 config = self.launcher.build_config({key: value}, Path("/run/strata"))
@@ -808,14 +808,14 @@ class HealthcheckTests(unittest.TestCase):
                 "object": "list",
                 "data": [
                     {"id": self.launcher.MODEL_NAME, "status": {"value": "loaded"},
-                     "max_model_len": 131072},
+                     "max_model_len": 196608},
                     {"id": "qwen4-35b-a3b", "status": {"value": "loaded"},
-                     "max_model_len": 131072},
+                     "max_model_len": 196608},
                 ],
             },
             "/health": health if health is not None else {
                 "status": "ok", "service": "strata", "loaded": True,
-                "max_context": 131072, "model": self.launcher.MODEL_NAME,
+                "max_context": 196608, "model": self.launcher.MODEL_NAME,
                 "api_key": True,
             },
         }
@@ -844,7 +844,7 @@ class HealthcheckTests(unittest.TestCase):
             "empty list": {"object": "list", "data": []},
             "unloaded": {"object": "list", "data": [{
                 "id": "qwen4-35b-a3b", "status": {"value": "unloaded"},
-                "max_model_len": 131072}]},
+                "max_model_len": 196608}]},
             "wrong context": {"object": "list", "data": [{
                 "id": "qwen4-35b-a3b", "status": {"value": "loaded"},
                 "max_model_len": 32768}]},
@@ -852,7 +852,7 @@ class HealthcheckTests(unittest.TestCase):
                 "id": "qwen4-35b-a3b", "status": {"value": "loaded"}}]},
             "wrong alias": {"object": "list", "data": [{
                 "id": "other-model", "status": {"value": "loaded"},
-                "max_model_len": 131072}]},
+                "max_model_len": 196608}]},
         }
         for name, payload in cases.items():
             with self.subTest(case=name):
@@ -864,7 +864,7 @@ class HealthcheckTests(unittest.TestCase):
     def test_official_health_must_report_loaded_at_the_pinned_context(self):
         cases = {
             "loading": {"status": "ok", "service": "strata", "loaded": False,
-                        "max_context": 131072, "model": "qwen4-35b-a3b-ud-iq4_xs"},
+                        "max_context": 196608, "model": "qwen4-35b-a3b-ud-iq4_xs"},
             "zero context": {"status": "ok", "service": "strata", "loaded": True,
                              "max_context": 0, "model": "qwen4-35b-a3b-ud-iq4_xs"},
             "wrong context": {"status": "ok", "service": "strata", "loaded": True,
@@ -872,11 +872,11 @@ class HealthcheckTests(unittest.TestCase):
             "missing context": {"status": "ok", "service": "strata", "loaded": True,
                                 "model": "qwen4-35b-a3b-ud-iq4_xs"},
             "wrong model": {"status": "ok", "service": "strata", "loaded": True,
-                            "max_context": 131072, "model": "other-model"},
+                            "max_context": 196608, "model": "other-model"},
             "wrong service": {"status": "ok", "service": "other", "loaded": True,
-                              "max_context": 131072, "model": "qwen4-35b-a3b-ud-iq4_xs"},
+                              "max_context": 196608, "model": "qwen4-35b-a3b-ud-iq4_xs"},
             "bad status": {"status": "loading", "service": "strata", "loaded": True,
-                           "max_context": 131072, "model": "qwen4-35b-a3b-ud-iq4_xs"},
+                           "max_context": 196608, "model": "qwen4-35b-a3b-ud-iq4_xs"},
         }
         for name, health in cases.items():
             with self.subTest(case=name):
@@ -1029,7 +1029,7 @@ class ComposeTests(unittest.TestCase):
 
     def test_image_build_and_launch_are_pinned(self):
         self.assertEqual(self.service["image"],
-                         "qwen4-candidate:strata-0.1.74-q4-131k")
+                         "qwen4-candidate:strata-0.1.74-q4-192k")
         self.assertEqual(self.service["pull_policy"], "never")
         self.assertEqual(self.service["build"]["context"], "../../..")
         self.assertEqual(self.service["build"]["dockerfile"],
@@ -1071,7 +1071,7 @@ class ComposeTests(unittest.TestCase):
         self.assertEqual(environment["API_KEY"], "${API_KEY:?set API_KEY}")
         self.assertEqual(environment["ROCR_VISIBLE_DEVICES"], "0")
         self.assertEqual(environment["STRATA_SLOT_RAM_RESERVE_GIB"], "3")
-        self.assertEqual(environment["TOTAL_CONTEXT"], "524288")
+        self.assertEqual(environment["TOTAL_CONTEXT"], "786432")
         self.assertEqual(environment["PARALLEL"], "4")
         self.assertEqual(environment["KV_UNIFIED"], "0")
         self.assertFalse(any("POLICY" in key or "MAX_CONTEXT" in key

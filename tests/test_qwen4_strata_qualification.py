@@ -305,19 +305,19 @@ class DecoderEvidenceTests(unittest.TestCase):
 class EngineGateTests(unittest.TestCase):
     def snapshot(self):
         return {
-            "models": {"id": "qwen4", "context": 131072},
+            "models": {"id": "qwen4", "context": 196608},
             "status": {"concurrency": {"serving": 4}},
-            "slots": [{"id": slot, "n_ctx": 131072} for slot in range(4)],
+            "slots": [{"id": slot, "n_ctx": 196608} for slot in range(4)],
             "metrics": {"parallel": 4},
             "engine": {"engine": "0.1.74", "version": "0.1.74", "kv": "q4_0",
-                       "batch_slots": 4, "context": 131072, "experts": 10240,
+                       "batch_slots": 4, "context": 196608, "experts": 10240,
                        "expert_slots": 7054, "arena_mib": 100,
                        "vram_free_mib": 200},
         }
 
     def expected(self):
         return {"engine_version": "0.1.74", "kv": "q4_0", "batch_slots": 4,
-                "context": 131072, "experts": 10240}
+                "context": 196608, "experts": 10240}
 
     def test_expected_runtime_engine_facts_all_gate(self):
         gates = q._server_gates(self.snapshot(), require_four=True,
@@ -406,12 +406,12 @@ class SoakGateTests(unittest.TestCase):
     @staticmethod
     def snapshot():
         return {
-            "models": {"id": "qwen4", "context": 131072},
+            "models": {"id": "qwen4", "context": 196608},
             "status": {"concurrency": {"serving": 4}},
-            "slots": [{"id": slot, "n_ctx": 131072} for slot in range(4)],
+            "slots": [{"id": slot, "n_ctx": 196608} for slot in range(4)],
             "metrics": {"parallel": 4},
             "engine": {"version": "0.1.74", "kv": "q4_0", "batch_slots": 4,
-                       "context": 131072, "experts": 10240, "expert_slots": 7054},
+                       "context": 196608, "experts": 10240, "expert_slots": 7054},
         }
 
     @staticmethod

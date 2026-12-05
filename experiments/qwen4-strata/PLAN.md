@@ -138,6 +138,17 @@ Same inference configuration as E06 with **one** change: `STRATA_SLOT_CKPT_MOVE=
 
 **Accepted configuration:** UD-IQ4_XS, q4_0 KV, `--kv-resident 20480`, `--expert-cache auto` (7,054 of 10,240 experts resident), `--max-context 131072 --batch 4`, `STRATA_SLOT_CKPT_MOVE=0`. Loop deferred by the user; MTP not loaded. Evidence: `recipes/archlinux/qwen4-strata/qualification.json`.
 
+## E18–E19 — 192K per slot and the oversized-budget error (complete)
+
+**Trigger:** live 400s of the form `prompt (29646 tokens) + max tokens (102120) exceeds the context (131072)`. That is a context-budget refusal, not VRAM pressure; the old config had `fit_max_tokens=false` and a 131072 window.
+
+- **E18a (128K, fit_max_tokens on)**: enabled `fit_max_tokens` so an oversized reply budget is shortened to the room left while prompts stay untruncated. Deployed as image `a6ade149`; a queued idle-window deploy avoided interrupting an active request.
+- **E18 (192K)**: raised the fixed profile to `--max-context 196608`, contract `TOTAL_CONTEXT=786432`. Native allocation at 192K: pinned K/V **1.05 GiB per context** (~5.25 GiB for admission + four slots), slot sessions 0.46 GiB each, expert cache shrinks 7054 → **6753 slots / 10.72 GiB**, still 3248 MiB VRAM free after load.
+- **Reduced requalification on the canonical image** (user requested minimal): smoke, full-context retrieval and the four-window soak; the 64K half phase was not rerun at 192K and that is recorded.
+- Results: full prompt **195196 tokens**, all three needles exact, TTFT **108.2 s**; soak **7/7 rounds**, 28/28 requests, 84/84 needles, 6/6 warm rounds with near-full reuse and four decoders. Cold four-window wall **456.5 s**; warm wall median **7.5 s**; four-decoder window median **157.04 tok/s**; request-wall **103.95 tok/s**.
+- Memory: peak total GPU **17.034 GiB** (unchanged from 128K, cap 18.5), minimum host available **5.137 GiB** (floor 3.0), 0 breaches. Original service restored after the host qualification.
+- **E19 live**: deployed `sha256:ba3c4793`, `4 × n_ctx=196608`. Reproducing the reported shape (29,673-token prompt, `max_tokens=102120`) returns **200 with stop**, as does `max_tokens=400000`; a 300,023-token prompt still returns **400** and is never truncated.
+
 ## Planned experiment order
 
 1. Verify exact loop artifact/config, weight compatibility, KV/state sizing and parallel serving support. Existing ggml-org GGUF must not be assumed compatible with the new Unsloth-only engine.

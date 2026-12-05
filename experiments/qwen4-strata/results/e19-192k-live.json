@@ -1,0 +1,51 @@
+{
+  "container": "765ac7918930c42fd71021109fae45de810ab0dad6d8260bc6e113a4297a83b0",
+  "image": "sha256:ba3c4793dd9f04cd984231e7336c0b9e64d8beefaf8907acd4a469d62a7cafcf",
+  "health": "healthy",
+  "slots": [
+    [
+      0,
+      196608
+    ],
+    [
+      1,
+      196608
+    ],
+    [
+      2,
+      196608
+    ],
+    [
+      3,
+      196608
+    ]
+  ],
+  "context_reported": 196608,
+  "fit_max_tokens": true,
+  "reproduced": {
+    "prompt_tokens": 29673,
+    "max_tokens": 102120,
+    "status": 200,
+    "completion_tokens": 10,
+    "finish": "stop"
+  },
+  "also_accepted": {
+    "prompt_tokens": 29673,
+    "max_tokens": 400000,
+    "status": 200,
+    "finish": "stop"
+  },
+  "oversize_prompt": {
+    "tokens": 300023,
+    "status": 400,
+    "truncated": false
+  },
+  "memory": {
+    "peak_total_gpu_gib": 17.034,
+    "min_host_available_gib": 5.137,
+    "guard_breaches": 0
+  },
+  "pinned_host_kv_per_context_gib": 1.05,
+  "expert_slots": 6753,
+  "experts": 10240
+}

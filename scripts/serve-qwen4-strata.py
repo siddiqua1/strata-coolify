@@ -80,7 +80,7 @@ MODEL_ALIAS = "qwen4-35b-a3b"
 
 # The fixed initial serving profile.  These values are taken from the verified
 # 0.1.74 four-slot experiment (E02b/E05/E06), not from a rebuild.
-MAX_CONTEXT = 131072
+MAX_CONTEXT = 196608
 BATCH = 4
 KV_CACHE = "q4_0"
 KV_RESIDENT = 20480
@@ -96,7 +96,10 @@ SPEC = 2
 PARALLEL = 4
 REASONING_EFFORT = "low"
 DRAFTING = "off"
-FIT_MAX_TOKENS = False
+# Shorten a max_tokens that does not fit the context to the room left instead of
+# rejecting the request.  Prompts are still never truncated: a prompt that alone
+# exceeds the window is a 400.
+FIT_MAX_TOKENS = True
 ENGINE_READY_S = 900
 ENGINE_LOG = "/var/log/strata-native.log"
 
