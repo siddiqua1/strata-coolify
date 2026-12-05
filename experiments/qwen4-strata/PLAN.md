@@ -149,6 +149,19 @@ Same inference configuration as E06 with **one** change: `STRATA_SLOT_CKPT_MOVE=
 - Memory: peak total GPU **17.034 GiB** (unchanged from 128K, cap 18.5), minimum host available **5.137 GiB** (floor 3.0), 0 breaches. Original service restored after the host qualification.
 - **E19 live**: deployed `sha256:ba3c4793`, `4 × n_ctx=196608`. Reproducing the reported shape (29,673-token prompt, `max_tokens=102120`) returns **200 with stop**, as does `max_tokens=400000`; a 300,023-token prompt still returns **400** and is never truncated.
 
+## E20 — can spare VRAM hold more experts? (answered: not worth it)
+
+The 192K profile leaves **3248 MiB free** at load and peaks at **17.02 GiB** against the 18.5 GiB guard, so ~1.5 GiB could be handed to the expert cache. The measured routing says it would buy essentially nothing:
+
+- Decode hit rate at 6753 slots: **98.4–100%** (315–320 of 320 lookups per request).
+- Batch windows: **99.6%** of routed entries in VRAM, **0.4%** on CPU, at **0.26 ms** of CPU expert time in a ~24 ms window.
+- Ceiling if *every* remaining miss vanished: **~1.1% faster** batch decode — inside the ±5–10% noise floor.
+- Reserves: 3072 MiB → 6753 slots / 3.2 GiB free; 2048 → ~7355 slots (+602) / 2.2 GiB free; 1536 → ~7656 (+903) / 1.7 GiB free, at 18.5 GiB total (no margin).
+
+The first arm of an A/B confirmed the baseline (87.31 tok/s c1, 90.14 medium, 110.12 four-request wall, 17.02 GiB peak). The second arm failed to launch because the stopped trial container kept its name; the controller still restored the live service (`restored: true`, errors none). That failure is recorded rather than papered over, and the conclusion rests on the routing counters, not the missing arm.
+
+**Decision: keep the 3072 MiB reserve.** The remaining experts are rare by construction, the CPU path is ~1% of the window, and the spare VRAM is better kept for Jellyfin/VAAPI than exchanged for sub-noise decode. A real use of that headroom is MTP/batch drafting, which needs its own parity work and is not enabled here.
+
 ## Planned experiment order
 
 1. Verify exact loop artifact/config, weight compatibility, KV/state sizing and parallel serving support. Existing ggml-org GGUF must not be assumed compatible with the new Unsloth-only engine.

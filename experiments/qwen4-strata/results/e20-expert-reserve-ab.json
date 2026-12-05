@@ -1,0 +1,25 @@
+{
+  "id": "e20-expert-reserve-ab",
+  "arms": [
+    {
+      "reserve_mib": 3072,
+      "expert_slots": 6753,
+      "expert_cache_mib": 10973,
+      "vram_free_mib": 3248,
+      "c1_decode_median": 87.31295598218838,
+      "c1_ttft_median": 0.034532886696979403,
+      "medium_decode": 90.14084507042253,
+      "c4_request_wall": 110.12277270506156,
+      "peak_gpu_gib": 17.022815704345703,
+      "min_host_gib": 6.607219696044922,
+      "hit_rate_lines": [
+        "strata serve: decode expert cache hit rate: 98.4% (315 hits / 320 lookups)",
+        "strata serve: decode expert cache hit rate: 96.2% (308 hits / 320 lookups)",
+        "strata serve: decode expert cache hit rate: 99.1% (317 hits / 320 lookups)",
+        "strata serve: decode expert cache hit rate: 98.8% (316 hits / 320 lookups)"
+      ]
+    }
+  ],
+  "errors": [],
+  "restored": true
+}
