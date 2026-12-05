@@ -1,0 +1,22 @@
+{
+  "probes": [
+    {
+      "context": 229376,
+      "ready": true,
+      "slot_line": "strata generate: --batch: 3 slot sessions on CUDA0 (0.51 GiB each); 15.03 GiB free",
+      "warning": "strata generate: WARNING: --batch 4: a slot's K/V takes 1.23 GiB of pinned RAM, 23.6 GiB are available and the engine still loads 16.2 GiB (the experts' arena, the conversation cache's --conversation-cache-mib): 3 slots keep 3 GiB free (a smaller --max-context makes a slot smaller; STRATA_SLOT_RAM_RESERVE_GIB sets what stays free)"
+    },
+    {
+      "context": 212992,
+      "ready": true,
+      "slot_line": "strata generate: --batch: 3 slot sessions on CUDA0 (0.49 GiB each); 15.13 GiB free",
+      "warning": "strata generate: WARNING: --batch 4: a slot's K/V takes 1.14 GiB of pinned RAM, 23.6 GiB are available and the engine still loads 16.2 GiB (the experts' arena, the conversation cache's --conversation-cache-mib): 3 slots keep 3 GiB free (a smaller --max-context makes a slot smaller; STRATA_SLOT_RAM_RESERVE_GIB sets what stays free)"
+    },
+    {
+      "context": 196608,
+      "ready": true,
+      "slot_line": "strata generate: --batch: 4 slot sessions on CUDA0 (0.46 GiB each); 14.76 GiB free",
+      "warning": null
+    }
+  ]
+}

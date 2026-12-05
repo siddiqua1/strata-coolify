@@ -162,6 +162,23 @@ The first arm of an A/B confirmed the baseline (87.31 tok/s c1, 90.14 medium, 11
 
 **Decision: keep the 3072 MiB reserve.** The remaining experts are rare by construction, the CPU path is ~1% of the window, and the spare VRAM is better kept for Jellyfin/VAAPI than exchanged for sub-noise decode. A real use of that headroom is MTP/batch drafting, which needs its own parity work and is not enabled here.
 
+## E21–E25 — the per-slot ceiling with four slots (192K, measured)
+
+The live 400 (`prompt 202174 exceeds 196608`) asked whether the window could grow. Probes on the real engine, each read from the engine's own slot decision:
+
+| Per-slot context | Batch slots the engine runs | Why |
+|---:|---:|---|
+| 262144 | **2** | 1.41 GiB pinned K/V per context + 16.2 GiB arena + 3 GiB floor |
+| 229376 | **3** | 1.23 GiB per context |
+| 212992 | **3** | 1.14 GiB per context |
+| **196608** | **4** | 1.05 GiB per context |
+
+- A 256K A/B (arena vs `--mmap-experts`) was confounded: **both arms ran 2 slots**, so its throughput numbers describe a 2-slot machine, not 4.
+- `--resident-budget-gib 4` did cap the host copy (`FileExpertSource: resident 4.00 GiB`), and `--resident-budget-gib 0` (SSD tier) removed it, but the slot-fit guard still charged **16.2 GiB** and still chose 2 slots. The engine does not let a smaller expert footprint buy a bigger window here.
+- The 4 GiB budget also warned that **100% of lendable slots would read experts during a long prompt** (measured 18% uncovered cost 26%), which would hurt the 260K prefill. Rejected.
+
+**Conclusion: on this 46 GiB host, four slots cap at 192K per slot (786432 combined).** Bigger windows need fewer slots: 224K at 3 slots (672000) or 256K at 2 slots (524288). The limit is host RAM — 16.2 GiB arena plus pinned K/V — not GPU VRAM, which peaks at 17.0 GiB against an 18.5 GiB guard.
+
 ## Planned experiment order
 
 1. Verify exact loop artifact/config, weight compatibility, KV/state sizing and parallel serving support. Existing ggml-org GGUF must not be assumed compatible with the new Unsloth-only engine.

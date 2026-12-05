@@ -1,0 +1,59 @@
+{
+  "id": "e21-expert-reserve-ab",
+  "arms": [
+    {
+      "variant": "e21a",
+      "expert_slots": 7161,
+      "expert_cache_mib": 11636,
+      "vram_free_mib": 3248,
+      "c1_decode_median": 87.83324449524048,
+      "c1_ttft_median": 0.03563225152902305,
+      "medium_decode": 89.75842361768521,
+      "c4_request_wall": 87.60229036988828,
+      "peak_gpu_gib": 17.018970489501953,
+      "min_host_gib": 7.823265075683594,
+      "hit_rate_lines": [
+        "strata serve: decode expert cache hit rate: 98.4% (315 hits / 320 lookups)",
+        "strata serve: decode expert cache hit rate: 97.8% (313 hits / 320 lookups)",
+        "strata serve: decode expert cache hit rate: 98.1% (314 hits / 320 lookups)",
+        "strata serve: decode expert cache hit rate: 98.1% (314 hits / 320 lookups)"
+      ],
+      "loaded_lines": [
+        "strata generate: 132 MiB of weights loaded from /home/ash/projects/strata-coolify/.generated/qwen4-strata-0.1.74/staged/pack in 0.0 s (412 canonical tensors skipped: served natively)",
+        "strata generate: --ram-keep-gib 3.00: the expert arena is used only if 3.00 GiB of RAM stay available after it; otherwise the RAM copy of the hottest experts leaves 4.00 GiB free (the larger of that and the 4 GiB safety headroom, STRATA_RESIDENT_HEADROOM_GIB decides when set)",
+        "strata generate: expert arena read through the file cache (buffered (not Windows))"
+      ],
+      "kv_lines": [
+        "strata serve: KV streaming: 75.00% of 7760 block reads hit VRAM, 7.8 MiB read from RAM",
+        "strata serve: KV streaming: 75.00% of 7560 block reads hit VRAM, 7.6 MiB read from RAM"
+      ]
+    },
+    {
+      "variant": "e21b",
+      "expert_slots": 7161,
+      "expert_cache_mib": 11636,
+      "vram_free_mib": 3248,
+      "c1_decode_median": 87.19142063057788,
+      "c1_ttft_median": 0.03512736945413053,
+      "medium_decode": 87.78547424730814,
+      "c4_request_wall": 83.42192359179161,
+      "peak_gpu_gib": 16.99319839477539,
+      "min_host_gib": 23.164669036865234,
+      "hit_rate_lines": [
+        "strata serve: decode expert cache hit rate: 99.4% (318 hits / 320 lookups)",
+        "strata serve: decode expert cache hit rate: 98.4% (315 hits / 320 lookups)",
+        "strata serve: decode expert cache hit rate: 99.4% (318 hits / 320 lookups)",
+        "strata serve: decode expert cache hit rate: 99.1% (317 hits / 320 lookups)"
+      ],
+      "loaded_lines": [
+        "strata generate: 132 MiB of weights loaded from /home/ash/projects/strata-coolify/.generated/qwen4-strata-0.1.74/staged/pack in 0.0 s (412 canonical tensors skipped: served natively)"
+      ],
+      "kv_lines": [
+        "strata serve: KV streaming: 75.00% of 7760 block reads hit VRAM, 7.8 MiB read from RAM",
+        "strata serve: KV streaming: 74.94% of 7860 block reads hit VRAM, 7.9 MiB read from RAM"
+      ]
+    }
+  ],
+  "errors": [],
+  "restored": true
+}

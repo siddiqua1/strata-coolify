@@ -1,0 +1,10 @@
+{
+  "probes": [
+    {
+      "context": 262144,
+      "ready": true,
+      "slot_line": "strata generate: --batch: 2 slot sessions on CUDA0 (0.56 GiB each); 15.40 GiB free",
+      "warning": "strata generate: WARNING: --batch 4: a slot's K/V takes 1.41 GiB of pinned RAM, 23.4 GiB are available and the engine still loads 16.2 GiB (the experts' arena, the conversation cache's --conversation-cache-mib): 2 slots keep 3 GiB free (a smaller --max-context makes a slot smaller; STRATA_SLOT_RAM_RESERVE_GIB sets what stays free)"
+    }
+  ]
+}
