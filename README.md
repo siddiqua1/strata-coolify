@@ -3,10 +3,12 @@
 > **Current deployment:** Qwen4-35B-A3B on Strata 0.1.74 (Unsloth UD-IQ4_XS,
 > `q4_0` KV) is live on the generic OpenAI-compatible origin
 > <https://llm.ash-siddiqui.com/v1>, serving the alias `qwen4-35b-a3b` (API key
-> required) with four 196608-token slots, 786432 combined. It passed smoke,
-> 192K needle retrieval and a one-cold/six-warm four-window soak; the
-> Loop add-on is deliberately deferred because 0.1.74 cannot combine it with
-> AMD four-slot batching. An oversized `max_tokens` is shortened to the room
+> required) as **one 524288-token window** running Strata's own Loop add-on
+> (T=2), so it serves one request at a time: the engine refuses every batch
+> mode beside a loop adapter. It passed smoke, a 337581-token needle retrieval
+> (273.8 s cold, then 337577 tokens reused in 0.4 s on the next turn) and
+> decodes at 42.0 tok/s while thinking and 68.5 tok/s when not. An oversized
+> `max_tokens` is shortened to the room
 > left (`fit_max_tokens`); a prompt that alone exceeds the window is still a
 > 400 and is never truncated. The origin is model-agnostic: a deployment may change
 > the served model without changing the client URL, and DSH follows the
