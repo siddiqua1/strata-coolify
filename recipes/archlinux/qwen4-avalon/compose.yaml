@@ -1,0 +1,92 @@
+# Pinned Compose recipe for Qwen4-35B-A3B on the Avalon engine (RX 7900 XT).
+# Single-slot llama.cpp fork (Avalon) with 262144-token context, 32k batches,
+# q8_0/q4_0 KV, the Q8_0 MTP head (two draft tokens) and Avalon's expert cache
+# in the spare VRAM while the routed experts stay in host RAM.
+#
+# The service key is `inkling` because it replaces that existing Coolify
+# resource in place; it keeps the same UUID, origin, alias, key and loopback
+# diagnostics port.  The image tag names the Avalon recipe.  No routing labels
+# or custom networks.
+#
+# From the repository root:
+#   API_KEY=... docker compose -f recipes/archlinux/qwen4-avalon/compose.yaml up -d
+#
+# Never start this beside any other inference: it shares the GPU and the host's
+# memory budget.  The model tree at /home/ash/models/qwen4-avalon is a literal
+# read-only bind and is not created by Compose.
+services:
+  inkling:
+    image: qwen4-candidate:avalon-9c7ae98-gfx1100
+    pull_policy: never
+    build:
+      context: ../../..
+      dockerfile: Dockerfile.qwen4-avalon
+    # Explicit entrypoint list so a generic local runner verifies the real
+    # launcher rather than only the image's default.
+    entrypoint:
+      - /usr/local/bin/serve-qwen4-avalon
+    command: ["--serve"]
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -fsS
+        - http://127.0.0.1:8080/health
+      interval: 30s
+      timeout: 10s
+      start_period: 30m
+      retries: 3
+    restart: unless-stopped
+    stop_grace_period: 5m
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    # Numeric host GIDs on archlinux: getent group video render -> 985, 989.
+    group_add:
+      - "985"
+      - "989"
+    # ROCr registers the host-resident experts with the driver; an unlimited
+    # memlock keeps that registration from being capped by the default limit.
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    shm_size: 1gb
+    # Backstop below host capacity (46 GiB total): experts and the PLE table
+    # are ~36 GiB resident; memory+swap is the same 40 GiB so the container
+    # cannot page its experts out and stall the GPU.
+    mem_limit: 40g
+    memswap_limit: 40g
+    cpu_shares: 512
+    environment:
+      # The bearer is the only secret and is passed as API_KEY; the launcher
+      # writes it to a mode-0600 file for --api-key-file.
+      API_KEY: "${API_KEY:?set API_KEY}"
+      # Restrict ROCm to the discrete RX 7900 XT, not the integrated GPU.
+      ROCR_VISIBLE_DEVICES: "0"
+      # Measured Qwen4 setting: cache experts of 256 KiB and more.
+      GGML_CUDA_MOE_CACHE_MIN_EXPERT_KB: "256"
+      # Deployment-contract metadata read by the Coolify helpers, not by the
+      # launcher: Avalon is one 262144-token slot.  The launcher keeps the
+      # budget fixed in its own flags.
+      TOTAL_CONTEXT: "262144"
+      PARALLEL: "1"
+      KV_UNIFIED: "0"
+    volumes:
+      - type: bind
+        source: /home/ash/models/qwen4-avalon
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    tmpfs:
+      - /run:size=1m,mode=0700
+    ports:
+      - "127.0.0.1:18080:8080"
+    expose:
+      - "8080"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

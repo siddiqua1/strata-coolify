@@ -1,8 +1,20 @@
 # Deployment workflow
 
-Canonical inputs are machine recipes under `recipes/<machine>/<recipe>/`: `compose.yaml` for local runs, plus `coolify.json` only where a Coolify target exists. `scripts/project-coolify.py` projects them into a deterministic, offline JSON bundle; `scripts/deploy-coolify.py` applies that bundle. Both `archlinux/inkling-strata-fast` (normal) and the frozen `archlinux/inkling` (rollback) have Coolify targets on the same service.
+Canonical inputs are machine recipes under `recipes/<machine>/<recipe>/`: `compose.yaml` for local runs, plus `coolify.json` only where a Coolify target exists. `scripts/project-coolify.py` projects them into a deterministic, offline JSON bundle; `scripts/deploy-coolify.py` applies that bundle. `archlinux/qwen4-avalon` (normal), `archlinux/qwen4-strata` (fallback), and the older Inkling recipes have Coolify targets on the same service.
 
-> **Status (confirmed):** `archlinux/qwen4-strata` is live on the generic origin `https://llm.ash-siddiqui.com/v1` as alias `qwen4-35b-a3b`: Strata 0.1.74 main GGUF engine, Unsloth UD-IQ4_XS, `q4_0` KV, one 524288-token window running Strata's own Loop add-on (T=2, one request at a time). The live deployment passed smoke, a 337581-token full-context retrieval and a warm turn that reused 337577 tokens in 0.4 s; see [`qualification.json`](<../recipes/archlinux/qwen4-strata/qualification.json>). The previous `archlinux/qwen4-35b-a3b` llama.cpp recipe is superseded but remains a projectable fallback. The Inkling recipes remain the frozen rollback: `inkling-strata-fast` passed the initial-64K mixed gate, and `archlinux/inkling` is the older rollback. Full 256K-per-slot capacity remains unproved.
+> **Status (confirmed, 2026-12-09):** `archlinux/qwen4-avalon` is the deployed
+> recipe on the generic origin `https://llm.ash-siddiqui.com/v1` as alias
+> `qwen4-35b-a3b`: Avalon `9c7ae98` built against ROCm 10.2 for `gfx1100`,
+> Avalon-packed `IQ4K` GGUF plus the Q8_0 MTP head, **one `262144`-token slot**.
+> It passed smoke, a 3/3-needle retrieval at `234,451` prompt tokens
+> (`5,654 tok/s` prefill, `119.2 tok/s` decode), `121.6 tok/s` short decode, and
+> an immediate follow-up after the near-full window with zero restarts; see
+> [`qualification.json`](<../recipes/archlinux/qwen4-avalon/qualification.json>)
+> and the [Avalon note](qwen4-avalon.md). DSH's route declares
+> `contextWindow: 262144` / `maxTokens: 32768`, so preset compaction fires at
+> `163,840` tokens.
+>
+> **Previous (superseded):** `archlinux/qwen4-strata` targets the generic origin `https://llm.ash-siddiqui.com/v1` as alias `qwen4-35b-a3b`: Strata v0.2.28 (`strata-q4-lite` `0.1.75.1` + Control `0.1.75.2`), `Qwen4-35B-A3B-Balanced.strata` + `MTP.strata` (`spec=2`) + `PLE-Q4.gguf` (`q4_0` elastic KV, Loop OFF), **four `262144`-token windows** (`1048576` combined slots). It passed smoke, DSH compaction/token-budget gates (`fit_max_tokens`, `fit_floor(262144)=1024` returning `400` near-full or on `>262K` prompts), full `260,700`-token retrieval (`61.2 tok/s` decode, `300.6 tok/s` prefill), and a 4-agent multi-turn soak (`97.9 tok/s` median 4-decoder window); see [`qualification.json`](<../recipes/archlinux/qwen4-strata/qualification.json>). The previous `archlinux/qwen4-35b-a3b` llama.cpp recipe is superseded but remains a projectable fallback. The Inkling recipes remain the frozen rollback: `inkling-strata-fast` passed the initial-64K mixed gate, and `archlinux/inkling` is the older rollback.
 
 Run the steps in order. Each step ends in a check; if a check fails, stop there.
 
@@ -68,9 +80,9 @@ The generic **origin** is the long-lived contract: `https://llm.ash-siddiqui.com
 
 A normal image, engine, or profile upgrade updates the existing resource: same Coolify UUID (`7apmlm8onj5j6qzy9gfrnrwr`), service, hostname, model alias, and key. It is not a new resource, hostname, alias, or generated key.
 
-**Coolify keeps a service's environment across a recipe change.** It retained the old llama.cpp keys (`BATCH_SIZE`, `KV_K`, `THREADS`, `TOTAL_CONTEXT=262144`, …) when `qwen4-strata` replaced them. Deploy with `--sync-envs` once to reconcile them: the helper overwrites the bundle's declared keys with their projected values and deletes stored keys the bundle no longer declares, always keeping `API_KEY` and Coolify's own `COOLIFY_*`/`SERVICE_NAME_*` injections. That is how the Qwen4 service ended with only `API_KEY` plus its five declared keys; the helper printed the removed names. Without the flag, a leftover key is harmless but noisy: the Qwen4 launcher accepts retired llama.cpp names without applying them and warns once.
+**Coolify keeps a service's environment across a recipe change.** It retained the old llama.cpp keys (`BATCH_SIZE`, `KV_K`, `THREADS`, `TOTAL_CONTEXT=262144`, …) and retired `STRATA_SLOT_RAM_RESERVE_GIB` across `qwen4-strata` recipe changes. Deploy with `--sync-envs` once to reconcile them: the helper overwrites the bundle's declared keys with their projected values and deletes stored keys the bundle no longer declares (such as `STRATA_SLOT_RAM_RESERVE_GIB`), always keeping `API_KEY` and Coolify's own `COOLIFY_*`/`SERVICE_NAME_*` injections. That leaves the Qwen4 service with only `API_KEY` plus its four declared keys (`TOTAL_CONTEXT`, `PARALLEL`, `KV_UNIFIED`, `ROCR_VISIBLE_DEVICES`); the helper prints the removed names. Without the flag, a leftover key is harmless but noisy: the Qwen4 launcher accepts retired names without applying them and warns once.
 
-The projected Compose declares the deployment contract (`TOTAL_CONTEXT=524288`, `PARALLEL=1`, `KV_UNIFIED=0`), which is what the helper uses to verify `1 × n_ctx=524288`. The launcher accepts those three as capacity metadata and never applies them; do not copy them into the runtime as tuning values.
+The projected Compose declares the deployment contract (`TOTAL_CONTEXT=1048576`, `PARALLEL=4`, `KV_UNIFIED=0`), which is what the helper uses to verify `4 × n_ctx=262144`. The launcher accepts those three as capacity metadata and never applies them; do not copy them into the runtime as tuning values.
 
 Both recipes target that one service: `archlinux/inkling-strata-fast` is the normal recipe, and `archlinux/inkling` is frozen as the rollback recipe. They are exclusive alternatives for the same UUID, service, hostname, alias, and key, not two resources; deploy one at a time and never create a second Coolify resource.
 

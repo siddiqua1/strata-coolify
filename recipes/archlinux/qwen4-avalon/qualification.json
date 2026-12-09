@@ -1,0 +1,130 @@
+{
+  "name": "qwen4-avalon-9c7ae98-gfx1100",
+  "captured_at_utc": "2026-12-09T20:38:00Z",
+  "status": "deployed-and-live-qualified",
+  "image": {
+    "tag": "qwen4-candidate:avalon-9c7ae98-gfx1100",
+    "id": "sha256:208c521c853de4068404c85f73617f2daeed61c379164bb4c45ac18049b21355",
+    "size_bytes": 2949574100,
+    "base_image": "ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289",
+    "dockerfile": "Dockerfile.qwen4-avalon",
+    "service": "inkling",
+    "container": "inkling-7apmlm8onj5j6qzy9gfrnrwr",
+    "container_id_deployed": "5de311a683192830fe1bd58838d8203cb4305a48e245c44d46b0855c77bfd00f"
+  },
+  "engine": {
+    "repo": "freriadoc/Avalon",
+    "commit": "9c7ae989ac20569224b4a7e0b8a3800b6c177de2",
+    "commit_date": "2026-12-09T20:29:34+01:00",
+    "release_tag": "qwen4-fixes-2026-12-05 (ebeae3fd)",
+    "binary": "/opt/avalon/llama-server",
+    "build": "cmake -DGGML_HIP=ON -DAMDGPU_TARGETS=gfx1100 -DCMAKE_BUILD_TYPE=Release -DLLAMA_BUILD_SERVER=ON -j6",
+    "rocm": {
+      "asset": "therock-dist-linux-gfx110X-all-10.2.0.tar.gz",
+      "bytes": 2845535074,
+      "sha256": "b44d68543cd33d4fa85ecbb386c1ef56177508f7fb3e9feb63857db37e4f4fca"
+    }
+  },
+  "weights": {
+    "repo": "freriadoc/Qwen4-35B-A3B-Avalon-GGUF",
+    "local_dir": "/home/ash/models/qwen4-avalon",
+    "quant": "routed experts IQ4_K/IQ5_K/IQ6_K (5.09 bpw), attention/SSM/shared Q8_0, PLE Q5_1, MTP Q8_0",
+    "files": [
+      {
+        "file": "Qwen4-35B-A3B-Avalon-IQ4K-00001-of-00003.gguf",
+        "bytes": 12340568928
+      },
+      {
+        "file": "Qwen4-35B-A3B-Avalon-IQ4K-00002-of-00003.gguf",
+        "bytes": 11427773088
+      },
+      {
+        "file": "Qwen4-35B-A3B-Avalon-IQ4K-00003-of-00003.gguf",
+        "bytes": 15360344256
+      },
+      {
+        "file": "MTP/mtp-Qwen4-35B-A3B-shared-Q8_0.gguf",
+        "bytes": 926117632
+      }
+    ]
+  },
+  "profile": {
+    "alias": "qwen4-35b-a3b",
+    "max_context": 262144,
+    "parallel": 1,
+    "batch": 32768,
+    "ubatch": 32768,
+    "flash_attn": "on",
+    "kv": "q8_0 / q4_0",
+    "prompt_cache": "disabled (--cache-ram 0)",
+    "mtp": "draft-mtp, spec-draft-n-max=2, ubd=1024, draft KV q8_0/q8_0",
+    "draft_vocab": "en-fr",
+    "expert_cache_min_kb": 256,
+    "vision": "off",
+    "language_fix_lora": "off"
+  },
+  "dsh_compaction": {
+    "route": "local/qwen4-35b-a3b",
+    "contextWindow": 262144,
+    "maxTokens": 32768,
+    "formula": "trigger = min(W * 0.8, W - O - 65536)",
+    "trigger_tokens": 163840,
+    "override_note": "a profile-level `- id: compaction-basic` patches the disabled host row and never reaches a preset session; the route's W/O are the supported lever",
+    "verified": "the running server discloses meta.n_ctx=262144; the rendered web profile carries contextWindow/maxTokens"
+  },
+  "evidence": {
+    "smoke": {
+      "models_alias": "qwen4-35b-a3b",
+      "unauthorized_models_status": 401,
+      "chat_status": 200,
+      "content": "OK",
+      "elapsed_s": 0.46
+    },
+    "stability": {
+      "rounds": [
+        {
+          "predicted_n": 512,
+          "decode_tok_s": 121.61
+        },
+        {
+          "predicted_n": 512,
+          "decode_tok_s": 121.7
+        }
+      ]
+    },
+    "long_context": {
+      "requested_prompt_tokens": 234451,
+      "prompt_n": 234498,
+      "prefill_tok_s": 5653.83,
+      "predicted_n": 37,
+      "decode_tok_s": 119.22,
+      "needles": [
+        "NEEDLE-ALPHA-7731",
+        "NEEDLE-BRAVO-4419",
+        "NEEDLE-CHARLIE-9052"
+      ],
+      "needles_found": 3,
+      "elapsed_s": 41.83
+    },
+    "post_long_followup": {
+      "status": 200,
+      "content": "STILL-HERE",
+      "elapsed_s": 0.23,
+      "container_restarts": 0
+    },
+    "deployment": {
+      "helpers": "project-coolify.py + deploy-coolify.py",
+      "result": "OK",
+      "route": "application inkling fqdn matches target.domain",
+      "slots": "1 x n_ctx=262144",
+      "container_id": "5de311a683192830fe1bd58838d8203cb4305a48e245c44d46b0855c77bfd00f",
+      "public_route": "https://llm.ash-siddiqui.com/v1/models -> 401 without a key"
+    }
+  },
+  "limitations": [
+    "Not a multi-hour unattended dsh web soak: the compaction trigger is established by the route's declared capacities and the compaction-basic formula, plus a nearly-full request and an immediate follow-up on the deployed service, not by a completed long-horizon session.",
+    "Single slot by design; concurrent sessions queue and are not measured here.",
+    "Host RAM is the tight resource: 46 GiB total leaves ~3 GiB available at idle after load (the upstream installer warns below 56 GiB).",
+    "Vision and the optional language-fix LoRA are not loaded."
+  ]
+}

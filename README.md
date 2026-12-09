@@ -1,21 +1,23 @@
 # Strata on Coolify
 
-> **Current deployment:** Qwen4-35B-A3B on Strata 0.1.74 (Unsloth UD-IQ4_XS,
-> `q4_0` KV) is live on the generic OpenAI-compatible origin
-> <https://llm.ash-siddiqui.com/v1>, serving the alias `qwen4-35b-a3b` (API key
-> required) as **one 524288-token window** running Strata's own Loop add-on
-> (T=2), so it serves one request at a time: the engine refuses every batch
-> mode beside a loop adapter. It passed smoke, a 337581-token needle retrieval
-> (273.8 s cold, then 337577 tokens reused in 0.4 s on the next turn) and
-> decodes at 42.0 tok/s while thinking and 68.5 tok/s when not. An oversized
-> `max_tokens` is shortened to the room
-> left (`fit_max_tokens`); a prompt that alone exceeds the window is still a
-> 400 and is never truncated. The origin is model-agnostic: a deployment may change
-> the served model without changing the client URL, and DSH follows the
-> endpoint's `/v1/models` listing instead of pinning an alias. The recipe is
-> [recipes/archlinux/qwen4-strata](<recipes/archlinux/qwen4-strata/compose.yaml>);
-> see its [qualification record](<recipes/archlinux/qwen4-strata/qualification.json>)
-> and the [optimisation log](<experiments/qwen4-strata/PLAN.md>).
+> **Current deployment:** Qwen4-35B-A3B on **Avalon** ([`freriadoc/Avalon`](https://github.com/freriadoc/Avalon)
+> at `9c7ae98`, ROCm 10.2, `gfx1100`) serves on the generic OpenAI-compatible
+> origin <https://llm.ash-siddiqui.com/v1> under the alias `qwen4-35b-a3b`
+> (API key required) as **one `262144`-token slot**. The Avalon-packed GGUF
+> (`IQ4K`, 5.09 bpw) keeps the dense weights and KV cache in VRAM and the routed
+> experts in host RAM, with the Q8_0 MTP head at two draft tokens, so there is
+> no elastic-KV step that can take chunks from the expert arena. Deployed
+> evidence: 3/3 needles at `234,451` prompt tokens (`5,654 tok/s` prefill,
+> `119.2 tok/s` decode), `121.6 tok/s` short decode, and an immediate follow-up
+> after the near-full window with zero restarts. DSH declares
+> `contextWindow: 262144` / `maxTokens: 32768`, so the preset
+> `compaction-basic` instance pre-compacts at
+> `min(0.8W, W - O - 65536) = 163,840` tokens. The recipe is
+> [recipes/archlinux/qwen4-avalon](<recipes/archlinux/qwen4-avalon/compose.yaml>);
+> see its [qualification record](<recipes/archlinux/qwen4-avalon/qualification.json>)
+> and the [Avalon note](<docs/qwen4-avalon.md>). The Strata recipe is superseded
+> but remains projectable as the fallback; it reproduces the `KvElastic`
+> `SIGABRT` under long DSH load (issues #1/#2).
 >
 > **Inkling 2 Mini (rollback baseline):** OpenAI-compatible API at
 > <https://inkling.ash-siddiqui.com/v1>, model `inkling-2-mini` (API key required).
@@ -43,7 +45,7 @@ Local testing and Coolify deployment now run from machine recipes, not root comp
 4. **Deploy:** export both `COOLIFY_TOKEN` and `API_KEY` securely, then run `python3 scripts/deploy-coolify.py .generated/inkling.json --timeout 900`.
 5. **Verify** the actual image, literal environment and slots, then the client route `https://inkling.ash-siddiqui.com/v1`; Coolify's route origin is the exact `http://inkling.ash-siddiqui.com`.
 
-`archlinux/qwen4-strata`, the superseded `archlinux/qwen4-35b-a3b`, and the Inkling recipes all project to the same Coolify service; deploy one at a time. The original Strata deployment below is an existing legacy resource, left untouched; its local recipe (`recipes/archlinux/strata/compose.yaml`, port `18081`) has no Coolify target yet. Full steps, resource warnings and recovery: [deployment workflow](<docs/deployment-workflow.md>).
+`archlinux/qwen4-avalon`, `archlinux/qwen4-strata`, the superseded `archlinux/qwen4-35b-a3b`, and the Inkling recipes all project to the same Coolify service; deploy one at a time. The original Strata deployment below is an existing legacy resource, left untouched; its local recipe (`recipes/archlinux/strata/compose.yaml`, port `18081`) has no Coolify target yet. The Avalon migration (engine build, serving profile, DSH compaction math and rollback) is in [the Avalon note](<docs/qwen4-avalon.md>). Full steps, resource warnings and recovery: [deployment workflow](<docs/deployment-workflow.md>).
 
 ## Original Strata deployment (legacy, untouched)
 

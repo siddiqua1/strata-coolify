@@ -1,0 +1,130 @@
+# Pinned, unqualified Qwen4-35B-A3B serving candidate on the Avalon engine.
+#
+# Avalon is a llama.cpp fork tuned for MoE models on one consumer GPU: the
+# dense weights and the KV cache stay in VRAM, the routed experts stay in host
+# RAM, and the card's spare VRAM caches the hottest experts.  This image builds
+# ``llama-server`` from the pinned Avalon commit against AMD's ROCm 10.2
+# gfx110X distribution and serves the Avalon-packed Qwen4 GGUF.
+#
+# It is not a qualification: no quality, capacity, or promotion claim is made
+# here.  Both the ROCm archive and the Avalon source commit are verified at
+# build time, and the model tree is mounted read-only at run time; no model,
+# generated tree, or credential is ever copied into the image.
+#
+# Build from the repository root:
+#   docker build -f Dockerfile.qwen4-avalon \
+#     -t qwen4-candidate:avalon-9c7ae98-gfx1100 .
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS engine
+
+ARG AVALON_COMMIT=9c7ae989ac20569224b4a7e0b8a3800b6c177de2
+
+# AMD's rootless ROCm 10.2.0 archive for RDNA3 (gfx110X).  Avalon recommends
+# 10.2.0 for the RX 7900 XT: it is the version its author measured 256k
+# prefill on, and it needs no system-wide ROCm install.
+ARG ROCM_ASSET=therock-dist-linux-gfx110X-all-10.2.0.tar.gz
+ARG ROCM_URL=https://stable.repo.amd.com/rocm/core/tarball/therock-dist-linux-gfx110X-all-10.2.0.tar.gz
+ARG ROCM_BYTES=2845535074
+ARG ROCM_SHA256=b44d68543cd33d4fa85ecbb386c1ef56177508f7fb3e9feb63857db37e4f4fca
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential ca-certificates cmake curl git libcurl4-openssl-dev \
+      libssl-dev pkg-config python3 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Fetch, size-check, hash-check, and unpack the pinned ROCm distribution.
+RUN set -eu; \
+    mkdir -p /opt/rocm; \
+    curl -fL --retry 5 --retry-delay 2 --connect-timeout 20 \
+      -o /tmp/rocm.tar.gz "${ROCM_URL}"; \
+    test "$(stat -c%s /tmp/rocm.tar.gz)" = "${ROCM_BYTES}"; \
+    printf '%s  %s\n' "${ROCM_SHA256}" /tmp/rocm.tar.gz | sha256sum -c -; \
+    tar -xzf /tmp/rocm.tar.gz -C /opt/rocm; \
+    rm -f /tmp/rocm.tar.gz; \
+    test -x /opt/rocm/bin/amdclang; \
+    test -x /opt/rocm/bin/amdclang++; \
+    test -x /opt/rocm/lib/llvm/bin/clang++; \
+    cat /opt/rocm/.info/version
+
+RUN git clone https://github.com/freriadoc/Avalon /src \
+ && cd /src \
+ && git checkout "${AVALON_COMMIT}" \
+ && test "$(git rev-parse HEAD)" = "${AVALON_COMMIT}"
+
+ENV ROCM_PATH=/opt/rocm
+
+# The flags are Avalon's documented hand build.  ``-isystem`` puts this ROCm's
+# HIP headers first so a distribution HIP under /usr/include/hip cannot win.
+# Only llama-server and its dependencies are built; tests are off.
+RUN cmake -S /src -B /src/build \
+      -DGGML_HIP=ON \
+      -DAMDGPU_TARGETS=gfx1100 \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_PREFIX_PATH=/opt/rocm \
+      -DCMAKE_C_COMPILER=/opt/rocm/bin/amdclang \
+      -DCMAKE_CXX_COMPILER=/opt/rocm/bin/amdclang++ \
+      -DCMAKE_HIP_COMPILER=/opt/rocm/lib/llvm/bin/clang++ \
+      -DCMAKE_HIP_FLAGS="-isystem /opt/rocm/include" \
+      -DLLAMA_BUILD_SERVER=ON \
+      -DLLAMA_BUILD_TESTS=OFF \
+ && cmake --build /src/build -j6 --target llama-server \
+ && test -x /src/build/bin/llama-server
+
+# Stage the runtime ROCm subset once, so the final image never carries the
+# compiler, the static device archives, or MIOpen's 1.6 GiB of conv kernels.
+# rocBLAS / hipBLASLt keep their ``library`` headers and the original relative
+# layout: both locate their per-arch kernels from their own directory.
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS rocm-runtime
+COPY --from=engine /opt/rocm /opt/rocm
+RUN set -eu; \
+    mkdir -p /opt/rocm/lib/omp; \
+    cp -a /opt/rocm/lib/llvm/lib/x86_64-unknown-linux-gnu/libomp.so /opt/rocm/lib/omp/; \
+    rm -rf /opt/rocm/llvm /opt/rocm/include /opt/rocm/bin /opt/rocm/libexec \
+           /opt/rocm/share/rocm /opt/rocm/lib/llvm \
+           /opt/rocm/lib/*.a /opt/rocm/lib/cmake /opt/rocm/lib/pkgconfig \
+           /opt/rocm/lib/MIOpen* /opt/rocm/lib/libMIOpen* \
+           /opt/rocm/lib/rdc /opt/rocm/lib/librocprof-sys* \
+           /opt/rocm/lib/rocprofiler-systems /opt/rocm/lib/librocjitsu* \
+           /opt/rocm/lib/libhiptensor* /opt/rocm/lib/hipdnn_plugins \
+           /opt/rocm/lib/libhipdnn* /opt/rocm/lib/librocfft* \
+           /opt/rocm/lib/libhipfft* /opt/rocm/lib/librocrand* \
+           /opt/rocm/lib/libhiprand* /opt/rocm/lib/librocsparse*; \
+    test -f /opt/rocm/lib/libamdhip64.so.7; \
+    test -f /opt/rocm/lib/libamd_comgr.so.3; \
+    test -f /opt/rocm/lib/libhsa-runtime64.so.1; \
+    test -f /opt/rocm/lib/librocblas.so.5; \
+    test -f /opt/rocm/lib/libhipblaslt.so.1; \
+    test -d /opt/rocm/lib/rocblas/library; \
+    test -f /opt/rocm/lib/omp/libomp.so
+
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS runtime
+
+# Runtime OS libraries the ROCm user space leaves to the distribution.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl libatomic1 libdrm2 libdrm-amdgpu1 libelf1t64 \
+      libgomp1 libnuma1 libstdc++6 zlib1g \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=rocm-runtime /opt/rocm /opt/rocm
+# llama-server links its server implementation as a shared library, so the
+# whole bin directory (binary plus any libllama*/libggml* .so) is copied.
+COPY --from=engine /src/build/bin/ /opt/avalon/
+COPY --from=engine /src/data/draft-vocab/en-fr.bin /opt/avalon/draft-vocab/en-fr.bin
+COPY scripts/serve-qwen4-avalon.sh /usr/local/bin/serve-qwen4-avalon
+RUN chmod 0755 /usr/local/bin/serve-qwen4-avalon /opt/avalon/llama-server \
+ && test -x /opt/avalon/llama-server
+
+ENV LD_LIBRARY_PATH=/opt/rocm/lib:/opt/rocm/lib/omp:/opt/avalon \
+    PYTHONUNBUFFERED=1
+WORKDIR /opt/avalon
+
+# CPU-only smoke check: the binary loads its ROCm user space and reports the
+# Avalon build before any GPU is opened.  The model and bearer are runtime
+# inputs and are never touched at build time.
+RUN /opt/avalon/llama-server --version 2>&1 | tee /tmp/version.txt \
+ && grep -q '^version: ' /tmp/version.txt
+
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30m --retries=3 \
+    CMD curl -fsS http://127.0.0.1:8080/health || exit 1
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["/usr/local/bin/serve-qwen4-avalon"]
