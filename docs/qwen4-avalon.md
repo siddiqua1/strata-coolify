@@ -157,9 +157,16 @@ python3 scripts/deploy-coolify.py .generated/qwen4-avalon.json --timeout 900
 Rollback is the Strata recipe on the same UUID:
 
 ```sh
+# Restore the archived weights first: the Strata launcher refuses rotational storage.
+rsync -a /mnt/hdd/models/qwen4-strata-native/ /home/ash/models/qwen4-strata-native/
 python3 scripts/project-coolify.py --machine archlinux --recipe qwen4-strata --output .generated/qwen4-strata.json
 python3 scripts/deploy-coolify.py .generated/qwen4-strata.json --timeout 900
 ```
+
+The Strata tree was moved off the NVMe on 2026-12-09 to
+`/mnt/hdd/models/qwen4-strata-native`; its three pinned weights still match
+their recorded SHA-256 values. The recipe keeps the NVMe bind path because the
+launcher rejects a rotational backing device.
 
 A local run uses the same recipe and requires the GPU to be free first:
 

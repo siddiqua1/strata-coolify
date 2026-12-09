@@ -158,5 +158,11 @@
   ],
   "environment_note": "Coolify stores only API_KEY plus the four declared profile keys (TOTAL_CONTEXT=1048576, PARALLEL=4, KV_UNIFIED=0, ROCR_VISIBLE_DEVICES=0), with retired STRATA_SLOT_RAM_RESERVE_GIB pruned by deploy-coolify.py --sync-envs.",
   "superseded_at_utc": "2026-12-09T20:38:00Z",
-  "superseded_note": "Kept projectable as the fallback, but it reproduces the KvElastic expert-stealing SIGABRT under long DSH load (issues #1/#2); qwen4-avalon is the deployed recipe."
+  "superseded_note": "Kept projectable as the fallback, but it reproduces the KvElastic expert-stealing SIGABRT under long DSH load (issues #1/#2); qwen4-avalon is the deployed recipe.",
+  "weights_archive": {
+    "path": "/mnt/hdd/models/qwen4-strata-native",
+    "moved_at_utc": "2026-12-09T21:36:00Z",
+    "verification": "Balanced.strata, MTP.strata and PLE-Q4.gguf SHA-256 match the pinned values above",
+    "rollback_note": "copy back to /home/ash/models/qwen4-strata-native; the Strata launcher refuses rotational storage"
+  }
 }

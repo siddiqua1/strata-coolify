@@ -14,6 +14,11 @@
 # Never start this beside any other inference: it shares the GPU and the host's
 # 26 GiB memory budget.  The model tree at /home/ash/models/qwen4-strata-native
 # is a literal read-only bind and is not created by Compose.
+#
+# The weights were archived on the HDD on 2026-12-09 and now live at
+# /mnt/hdd/models/qwen4-strata-native (SHA-256 verified against the pinned
+# hashes).  The Strata launcher refuses a rotational backing device, so restore
+# them to the NVMe path above before deploying this fallback.
 services:
   inkling:
     image: qwen4-candidate:strata-0.1.75.1-balanced-262k
