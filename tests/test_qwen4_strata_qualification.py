@@ -305,28 +305,46 @@ class DecoderEvidenceTests(unittest.TestCase):
 class EngineGateTests(unittest.TestCase):
     def snapshot(self):
         return {
-            "models": {"id": "qwen4", "context": 196608},
+            "models": {"id": "qwen4-35b-a3b-balanced", "context": 262144},
             "status": {"concurrency": {"serving": 4}},
-            "slots": [{"id": slot, "n_ctx": 196608} for slot in range(4)],
+            "slots": [{"id": slot, "n_ctx": 262144} for slot in range(4)],
             "metrics": {"parallel": 4},
-            "engine": {"engine": "0.1.74", "version": "0.1.74", "kv": "q4_0",
-                       "batch_slots": 4, "context": 196608, "experts": 10240,
-                       "expert_slots": 7054, "arena_mib": 100,
-                       "vram_free_mib": 200},
+            "engine": {"engine": "strata-q4-lite-serve-0",
+                       "version": "strata-q4-lite-serve-0",
+                       "batch_slots": 4, "max_context": 262144,
+                       "vram_experts": 5961, "host_experts": 4279},
         }
 
     def expected(self):
-        return {"engine_version": "0.1.74", "kv": "q4_0", "batch_slots": 4,
-                "context": 196608, "experts": 10240}
+        return {"engine_version": "strata-q4-lite-serve-0", "kv": None, "batch_slots": 4,
+                "context": 262144, "experts": 10240}
 
     def test_expected_runtime_engine_facts_all_gate(self):
         gates = q._server_gates(self.snapshot(), require_four=True,
                                 expected=self.expected())
+        self.assertTrue(gates["server_context_at_least_target"])
+        self.assertTrue(gates["slots_advertise_at_least_target"])
+        self.assertNotIn("engine_kv_matches", gates)
         self.assertTrue(all(gates.values()), gates)
 
-    def test_wrong_engine_version_kv_experts_or_batch_fails(self):
-        for key, value in (("version", "0.1.73"), ("kv", "fp16"),
-                           ("batch_slots", 2), ("experts", 5120)):
+    def test_explicit_kv_and_legacy_experts_gate_when_configured(self):
+        snapshot = self.snapshot()
+        snapshot["engine"] = {"engine": "0.1.74", "version": "0.1.74", "kv": "q4_0",
+                              "batch_slots": 4, "context": 262144, "experts": 10240,
+                              "expert_slots": 7054}
+        expected = {"engine_version": "0.1.74", "kv": "q4_0", "batch_slots": 4,
+                    "context": 262144, "experts": 10240}
+        gates = q._server_gates(snapshot, require_four=True, expected=expected)
+        self.assertTrue(gates["engine_kv_matches"])
+        self.assertTrue(all(gates.values()), gates)
+        snapshot["engine"]["kv"] = "fp16"
+        failed = q._server_gates(snapshot, require_four=True, expected=expected)
+        self.assertFalse(failed["engine_kv_matches"])
+        self.assertFalse(all(failed.values()), failed)
+
+    def test_wrong_engine_version_experts_context_or_batch_fails(self):
+        for key, value in (("version", "0.1.74"), ("max_context", 131072),
+                           ("batch_slots", 2), ("vram_experts", 0)):
             with self.subTest(key=key):
                 snapshot = self.snapshot()
                 snapshot["engine"][key] = value
@@ -406,12 +424,13 @@ class SoakGateTests(unittest.TestCase):
     @staticmethod
     def snapshot():
         return {
-            "models": {"id": "qwen4", "context": 196608},
+            "models": {"id": "qwen4-35b-a3b-balanced", "context": 262144},
             "status": {"concurrency": {"serving": 4}},
-            "slots": [{"id": slot, "n_ctx": 196608} for slot in range(4)],
+            "slots": [{"id": slot, "n_ctx": 262144} for slot in range(4)],
             "metrics": {"parallel": 4},
-            "engine": {"version": "0.1.74", "kv": "q4_0", "batch_slots": 4,
-                       "context": 196608, "experts": 10240, "expert_slots": 7054},
+            "engine": {"version": "strata-q4-lite-serve-0", "batch_slots": 4,
+                       "max_context": 262144, "vram_experts": 5961,
+                       "host_experts": 4279},
         }
 
     @staticmethod
@@ -742,6 +761,233 @@ class EvidenceTests(unittest.TestCase):
     def test_run_label_rejects_unsafe_characters(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             q.arguments(["half", "--run-label", "bad label"])
+
+
+class TokenizerAndFractionTests(unittest.TestCase):
+    def test_load_pack_tokenizer_accepts_qwen4_and_qwen35(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            tok_dir = root / "tokenizer"
+            tools_dir = root / "tools"
+            tok_dir.mkdir()
+            tools_dir.mkdir()
+            (tools_dir / "strata_tokenizer.py").write_text(
+                "class Tokenizer:\n"
+                "    def __init__(self, tokens, merges, token_types, pre, special_ids, normalizer=None):\n"
+                "        self.pre = pre\n"
+                "        self.tokens = tokens\n",
+                encoding="utf-8",
+            )
+            (tok_dir / "vocab.json").write_text('{"a": 0, "b": 1}', encoding="utf-8")
+            (tok_dir / "merges.txt").write_text("#version: 0.2\n", encoding="utf-8")
+            (tok_dir / "token_type.json").write_text("[1, 1]", encoding="utf-8")
+            (tok_dir / "chat_template.jinja").write_text("Reasoning effort is set to off.\n", encoding="utf-8")
+
+            for pre in ("qwen4", "qwen35"):
+                with self.subTest(pre=pre):
+                    (tok_dir / "tokenizer.json").write_text(
+                        json.dumps({"pre": pre, "vocab_size": 2}), encoding="utf-8")
+                    tok, info = q.load_pack_tokenizer(tok_dir, tools_dir)
+                    self.assertEqual(tok.pre, pre)
+                    self.assertEqual(info["pre"], pre)
+
+            (tok_dir / "tokenizer.json").write_text(
+                json.dumps({"pre": "llama", "vocab_size": 2}), encoding="utf-8")
+            with self.assertRaises(q.QualificationError):
+                q.load_pack_tokenizer(tok_dir, tools_dir)
+
+    def test_soak_fraction_argument_validation_and_prepare_fixture(self):
+        self.assertEqual(q.arguments(["prepare"]).soak_fraction, 1.0)
+        self.assertEqual(q.arguments(["prepare", "--soak-fraction", "0.25"]).soak_fraction, 0.25)
+        for bad in ("0", "-0.1", "1.1", "nan", "inf"):
+            with self.subTest(bad=bad), contextlib.redirect_stderr(io.StringIO()), \
+                    self.assertRaises(SystemExit):
+                q.arguments(["prepare", "--soak-fraction", bad])
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture_path = root / "fixture.json"
+            output_path = root / "prepare.json"
+            args = q.arguments([
+                "prepare",
+                "--context-per-slot", "16384",
+                "--soak-fraction", "0.25",
+                "--reply-tokens", "128",
+                "--margin", "64",
+                "--fixture", str(fixture_path),
+                "--output", str(output_path),
+            ])
+            fake_tok = FakeTokenizer()
+            fake_tok_info = {
+                "directory": str(root),
+                "pre": "qwen35",
+                "vocab_size": 2,
+                "ignore_merges": False,
+                "files_sha256": {},
+            }
+            fake_tpl = mock.Mock()
+            fake_tpl.render.side_effect = lambda messages, options: render(messages, options)
+            with mock.patch.object(q, "load_pack_tokenizer", return_value=(fake_tok, fake_tok_info)), \
+                    mock.patch.object(q, "load_chat_template", return_value=(fake_tpl, "tpl")):
+                report = q.prepare_fixture(args)
+            self.assertTrue(report["passed"])
+            written = q.read_fixture(fixture_path)
+            self.assertEqual(written["soak_fraction"], 0.25)
+            for doc in written["documents"]["soak"]:
+                self.assertEqual(doc["fraction"], 0.25)
+                self.assertEqual(doc["window_tokens"], 4096)
+
+
+class _FakeHTTPResponse:
+    def __init__(self, status, payload):
+        self.status = status
+        self._raw = json.dumps(payload).encode("utf-8")
+
+    def read(self, limit=-1):
+        return self._raw[:limit] if limit >= 0 else self._raw
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        return False
+
+
+class _FakeDSHClient:
+    def __init__(self, context=262144, model_card_override=None,
+                 near_full_status=400, oversized_status=200,
+                 over_window_status=400, messages_status=200):
+        self.context = context
+        self.model_card_override = model_card_override or {}
+        self.near_full_status = near_full_status
+        self.oversized_status = oversized_status
+        self.over_window_status = over_window_status
+        self.messages_status = messages_status
+        self.chat_url = "http://127.0.0.1:18081/v1/chat/completions"
+        self.messages_url = "http://127.0.0.1:18081/v1/messages"
+        self.count_tokens_url = "http://127.0.0.1:18081/v1/messages/count_tokens"
+
+    @staticmethod
+    def _count(content):
+        return max(1, len(content) // 4 + 8)
+
+    def model_info(self, requested=None):
+        info = {
+            "id": "qwen4-35b-a3b-balanced",
+            "max_model_len": self.context,
+            "context_length": self.context,
+            "limit": {"context": self.context, "output": self.context - 8},
+        }
+        info.update(self.model_card_override)
+        return info
+
+    def post_status(self, url, payload, timeout=None):
+        if url == self.count_tokens_url:
+            content = payload["messages"][0]["content"]
+            return 200, {"input_tokens": self._count(content)}
+        if url == self.chat_url:
+            content = payload["messages"][0]["content"]
+            tokens = self._count(content)
+            max_tokens = payload["max_tokens"]
+            if max_tokens == 300000:
+                if self.oversized_status != 200:
+                    return self.oversized_status, {"error": {"message": "bad max_tokens"}}
+                return 200, {"choices": [{"finish_reason": "stop",
+                                          "message": {"content": "OK"}}]}
+            if self.context - 400 <= tokens <= self.context - 150:
+                if self.near_full_status == 400:
+                    return 400, {"error": {"message": "prompt exceeds fit_floor"}}
+                return 200, {"choices": [{"finish_reason": "stop",
+                                          "message": {"content": "truncated"}}]}
+            if tokens > self.context:
+                if self.over_window_status == 400:
+                    return 400, {"error": {"message": "prompt exceeds context"}}
+                return 200, {"choices": [{"finish_reason": "stop",
+                                          "message": {"content": "unexpected"}}]}
+            return 500, {"error": {"message": "unexpected prompt size"}}
+        if url == self.messages_url:
+            if self.messages_status != 200:
+                return self.messages_status, {"error": {"message": "messages failed"}}
+            return 200, {"id": "msg_1", "type": "message",
+                         "content": [{"type": "text", "text": "OK"}]}
+        raise AssertionError("unexpected url: " + url)
+
+
+class DshBudgetTests(unittest.TestCase):
+    def test_post_status_returns_200_and_400_without_leaking_secrets(self):
+        client = q.Client("http://127.0.0.1:18080/v1", "SECRET", 1)
+        opener_ok = mock.Mock()
+        opener_ok.open.return_value = _FakeHTTPResponse(200, {"ok": True})
+        with mock.patch.object(q.request, "build_opener", return_value=opener_ok):
+            status, body = client.post_status(client.chat_url, {"x": 1})
+        self.assertEqual(status, 200)
+        self.assertEqual(body, {"ok": True})
+
+        failure = error.HTTPError(
+            "http://127.0.0.1:18080/v1/chat/completions", 400,
+            "Bad Request", {}, io.BytesIO(b'{"error":{"message":"too long"}}'))
+        opener_err = mock.Mock()
+        opener_err.open.side_effect = failure
+        with mock.patch.object(q.request, "build_opener", return_value=opener_err):
+            status, body = client.post_status(client.chat_url, {"x": 1})
+        self.assertEqual(status, 400)
+        self.assertEqual(body, {"error": {"message": "too long"}})
+
+        opener_net = mock.Mock()
+        opener_net.open.side_effect = error.URLError("SECRET")
+        with mock.patch.object(q.request, "build_opener", return_value=opener_net):
+            with self.assertRaises(q.QualificationError) as caught:
+                client.post_status(client.chat_url, {"x": 1})
+        self.assertNotIn("SECRET", str(caught.exception))
+
+    def test_run_dsh_budget_passes_when_contract_holds(self):
+        args = q.arguments(["dsh", "--base-url", "http://127.0.0.1:18081/v1"])
+        client = _FakeDSHClient()
+        result = q.run_dsh_budget(client, args, "qwen4-35b-a3b-balanced")
+        self.assertTrue(all(result["gates"].values()), result["gates"])
+        self.assertEqual(set(result["gates"]), {
+            "model_card_advertises_target_context",
+            "oversized_max_tokens_shortened",
+            "near_full_prompt_rejected_400",
+            "over_window_prompt_rejected_400",
+            "anthropic_count_and_messages_ok",
+        })
+
+    def test_run_dsh_budget_fails_cleanly_on_contract_violations(self):
+        args = q.arguments(["dsh", "--base-url", "http://127.0.0.1:18081/v1"])
+
+        near_full_200 = q.run_dsh_budget(
+            _FakeDSHClient(near_full_status=200), args, "qwen4-35b-a3b-balanced")
+        self.assertFalse(near_full_200["gates"]["near_full_prompt_rejected_400"])
+        self.assertTrue(near_full_200["gates"]["oversized_max_tokens_shortened"])
+
+        oversized_400 = q.run_dsh_budget(
+            _FakeDSHClient(oversized_status=400), args, "qwen4-35b-a3b-balanced")
+        self.assertFalse(oversized_400["gates"]["oversized_max_tokens_shortened"])
+        self.assertTrue(oversized_400["gates"]["near_full_prompt_rejected_400"])
+
+        bad_card = q.run_dsh_budget(
+            _FakeDSHClient(model_card_override={"max_model_len": 131072}),
+            args, "qwen4-35b-a3b-balanced")
+        self.assertFalse(bad_card["gates"]["model_card_advertises_target_context"])
+
+        over_200 = q.run_dsh_budget(
+            _FakeDSHClient(over_window_status=200), args, "qwen4-35b-a3b-balanced")
+        self.assertFalse(over_200["gates"]["over_window_prompt_rejected_400"])
+
+        msg_500 = q.run_dsh_budget(
+            _FakeDSHClient(messages_status=500), args, "qwen4-35b-a3b-balanced")
+        self.assertFalse(msg_500["gates"]["anthropic_count_and_messages_ok"])
+
+    def test_dsh_phase_does_not_require_fixture_in_run(self):
+        args = q.arguments(["dsh", "--base-url", "http://127.0.0.1:18081/v1"])
+        fake_client = _FakeDSHClient()
+        fake_client.model_id = lambda requested=None: "qwen4-35b-a3b-balanced"
+        with mock.patch.dict(q.os.environ, {"API_KEY": "test-key"}, clear=False), \
+                mock.patch.object(q, "Client", return_value=fake_client):
+            report = q.run(args)
+        self.assertTrue(report["passed"], report)
+        self.assertEqual(report["phase"], "dsh")
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,8 @@
-# Pinned Compose recipe for Qwen4-35B-A3B on the Strata 0.1.74 main GGUF
-# engine (UD-IQ4_XS, q4_0 KV, one 524288-token window) running Strata's own
-# Loop add-on (T=2) on machine archlinux.
+# Pinned Compose recipe for Qwen4-35B-A3B on Strata v0.2.28
+# (strata-q4-lite 0.1.75.1 + Control 0.1.75.2): native
+# Qwen4-35B-A3B-Balanced.strata + Qwen4-35B-A3B-MTP.strata (spec=2, Loop OFF) +
+# Qwen4-35B-A3B-PLE-Q4.gguf, q4_0 elastic KV, 4 x 262144 multi-agent capacity
+# on machine archlinux.
 # The service key is `inkling` because it replaces that existing Coolify
 # resource in place; it keeps the same UUID, origin, alias, key and loopback
 # diagnostics port.  The image tag names the Qwen4 recipe.  No routing labels
@@ -10,11 +12,11 @@
 #   API_KEY=... docker compose -f recipes/archlinux/qwen4-strata/compose.yaml up -d
 #
 # Never start this beside any other inference: it shares the GPU and the host's
-# 26 GiB memory budget.  The model tree at /home/ash/models/qwen4-strata is a
-# literal read-only bind and is not created by Compose.
+# 26 GiB memory budget.  The model tree at /home/ash/models/qwen4-strata-native
+# is a literal read-only bind and is not created by Compose.
 services:
   inkling:
-    image: qwen4-candidate:strata-0.1.74-loop-524k
+    image: qwen4-candidate:strata-0.1.75.1-balanced-262k
     pull_policy: never
     build:
       context: ../../..
@@ -56,15 +58,14 @@ services:
       API_KEY: "${API_KEY:?set API_KEY}"
       # Restrict ROCm to the discrete RX 7900 XT, not the integrated GPU.
       ROCR_VISIBLE_DEVICES: "0"
-      STRATA_SLOT_RAM_RESERVE_GIB: "3"
-      # Deployment-contract capacity fields: ONE 524288-token window, because a
-      # loop adapter forbids batching.  The launcher refuses any other value.
-      TOTAL_CONTEXT: "524288"
-      PARALLEL: "1"
+      # Deployment-contract capacity fields: 4 x 262144 multi-agent slots
+      # (1048576 total tokens, KV not unified).  The launcher refuses overrides.
+      TOTAL_CONTEXT: "1048576"
+      PARALLEL: "4"
       KV_UNIFIED: "0"
     volumes:
       - type: bind
-        source: /home/ash/models/qwen4-strata
+        source: /home/ash/models/qwen4-strata-native
         target: /models
         read_only: true
         bind:

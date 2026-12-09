@@ -1,0 +1,70 @@
+{
+  "healthcheck_exit_0": true,
+  "missing_key_401": true,
+  "wrong_key_401": true,
+  "admin_get_config_403": true,
+  "admin_post_unload_403": true,
+  "slots_4x262144": true,
+  "statuses": {
+    "missing_key": 401,
+    "wrong_key": 401,
+    "config": 403,
+    "unload": 403,
+    "slots": 200,
+    "props": 200,
+    "models": 200,
+    "metrics": 200
+  },
+  "slots": [
+    {
+      "id": 0,
+      "n_ctx": 262144,
+      "is_processing": false,
+      "n_prompt_tokens": 0
+    },
+    {
+      "id": 1,
+      "n_ctx": 262144,
+      "is_processing": false,
+      "n_prompt_tokens": 0
+    },
+    {
+      "id": 2,
+      "n_ctx": 262144,
+      "is_processing": false,
+      "n_prompt_tokens": 0
+    },
+    {
+      "id": 3,
+      "n_ctx": 262144,
+      "is_processing": false,
+      "n_prompt_tokens": 0
+    }
+  ],
+  "metrics_engine_initial": {
+    "model": "Qwen4-35B-A3B-Balanced.strata",
+    "max_context": 262144,
+    "images": 0,
+    "gen": 1,
+    "version": "strata-q4-lite-serve-0",
+    "engine": "strata-q4-lite-serve-0",
+    "arch": "qwen4exp_q4_lite",
+    "backend": "cuda",
+    "layers": 40,
+    "vocab": 248320,
+    "chunk": 512,
+    "session_reuse": 1,
+    "tier": "B",
+    "vram_ranks": 149,
+    "host_ranks": 106,
+    "spec": "mtp",
+    "image_solo": 1,
+    "loop": 0,
+    "batch_slots": 4,
+    "vram_experts": 5961,
+    "host_experts": 4279,
+    "embed_host": 1,
+    "drafting": "mtp",
+    "drafting_note": ""
+  }
+}

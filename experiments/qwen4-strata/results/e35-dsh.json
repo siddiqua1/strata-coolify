@@ -1,0 +1,93 @@
+{
+  "anthropic_check": {
+    "count_tokens_status": 200,
+    "has_text_block": true,
+    "input_tokens": 26,
+    "messages_status": 200
+  },
+  "calibration": {
+    "base_tokens": 28,
+    "count_tokens_calls": 4,
+    "moderate_lines": 100,
+    "moderate_tokens": 1128,
+    "near_full_lines": 23804,
+    "near_full_tokens": 261872,
+    "over_window_lines": 24038,
+    "over_window_tokens": 264446
+  },
+  "context": 262144,
+  "created_at_utc": "2026-12-07T08:47:29Z",
+  "fixture_generator_version": 1,
+  "gates": {
+    "anthropic_count_and_messages_ok": true,
+    "model_card_advertises_target_context": true,
+    "near_full_prompt_rejected_400": true,
+    "over_window_prompt_rejected_400": true,
+    "oversized_max_tokens_shortened": true
+  },
+  "missing_qualification_gates": [
+    "all required phases on one pinned runtime"
+  ],
+  "model": "qwen4-35b-a3b",
+  "model_card": {
+    "context_length": 262144,
+    "limit_context": 262144,
+    "max_model_len": 262144
+  },
+  "near_full_prompt_check": {
+    "has_error_dict": true,
+    "prompt_tokens": 261872,
+    "status": 400
+  },
+  "over_window_prompt_check": {
+    "has_error_dict": true,
+    "prompt_tokens": 264446,
+    "status": 400
+  },
+  "oversized_max_tokens_check": {
+    "finish_reason": "stop",
+    "non_empty_content": true,
+    "status": 200
+  },
+  "passed": true,
+  "phase": "dsh",
+  "qualification_claim": false,
+  "requested": {
+    "base_url": "http://127.0.0.1:18081/v1",
+    "context_per_slot": 262144,
+    "expected_batch_slots": 4,
+    "expected_context": 262144,
+    "expected_engine_version": "strata-q4-lite-serve-0",
+    "expected_experts": 10240,
+    "expected_kv": null,
+    "expected_quant": null,
+    "expected_weight_sha256": null,
+    "margin": 256,
+    "model": "qwen4-35b-a3b",
+    "reply_tokens": 256,
+    "run_label": null,
+    "screen": false,
+    "soak_fraction": 1.0,
+    "thinking": "low"
+  },
+  "required_phases": [
+    "prepare",
+    "smoke",
+    "dsh",
+    "half",
+    "full",
+    "soak"
+  ],
+  "schema": "qwen4-strata-qualification/1",
+  "status": "screen-pass",
+  "status_scope": "This file records one phase of a screen. A screen is not a model qualification; qualification requires prepare, smoke, dsh, half, full and soak to pass on the same pinned runtime, image, weights and server configuration.",
+  "target": {
+    "batch_slots": 4,
+    "combined_context": 1048576,
+    "context_per_slot": 262144,
+    "engine": "Strata strata-q4-lite (0.1.75.1)",
+    "loop": "OFF",
+    "model": "Qwen4-35B-A3B",
+    "quant": "Balanced.strata + MTP spec=2"
+  }
+}

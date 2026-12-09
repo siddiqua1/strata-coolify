@@ -17,6 +17,7 @@ import os
 from pathlib import Path
 import re
 import stat
+import sys
 import tempfile
 import threading
 import unittest
@@ -35,54 +36,46 @@ TEST_FILE = Path(__file__).resolve()
 
 BASE_DIGEST = "sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289"
 ENGINE_URL = (
-    "https://github.com/Niko1221/Strata/releases/download/v0.2.26/"
-    "strata-q4-lite-0.1.74-linux-x86_64-hip-rx7900.tar.gz"
+    "https://github.com/Niko1221/Strata/releases/download/v0.2.28/"
+    "strata-q4-lite-0.1.75.1-linux-x86_64-hip-rx7900.tar.gz"
 )
 CONTROL_URL = (
-    "https://github.com/Niko1221/Strata/releases/download/v0.2.26/"
-    "strata-control-0.1.74-linux-x86_64.tar.gz"
+    "https://github.com/Niko1221/Strata/releases/download/v0.2.28/"
+    "strata-control-0.1.75.2-linux-x86_64.tar.gz"
 )
-ENGINE_SHA256 = "c2c94f08d033a960e76128aeb5575f3c378be6a3a005fff4dd09c72709135470"
-CONTROL_SHA256 = "4ccab654f1fb1bd43389e299fe2b0073db3e14f3be20aa2b6d12da3d39d9c752"
-ENGINE_BYTES = "209104331"
-CONTROL_BYTES = "96457654"
+ENGINE_SHA256 = "2e592fd534ccb19210fc41e7b5be964de907ceef26fad7308448347947edb807"
+CONTROL_SHA256 = "f642c09664d6fc4fb8cfea597d933537c5cfc0626ac410881b36f1399ae4998b"
+ENGINE_BYTES = "214382454"
+CONTROL_BYTES = "96533474"
 
 EXPECTED_ARGS = [
-    "--pack", "/models/pack",
-    "--native", "/models/models/trunk40-ud-iq4_xs.gguf",
-    "--native-dense-gguf", "/models/models/trunk40-ud-iq4_xs.gguf",
-    "--ple-gguf", "/models/models/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
-    "--expert-profile", "/models/models/expert-profile-40x256.bin",
-    "--expert-cache", "auto",
-    "--prefill", "4096",
-    "--max-context", "524288",
-    "--kv", "q4_0",
-    "--kv-resident", "20480",
-    "--vram-reserve-mib", "3072",
-    "--memory-limit-mib", "26624",
-    "--ram-keep-gib", "3",
+    "--model", "/models/Qwen4-35B-A3B-Balanced.strata",
+    "--ple-gguf", "/models/Qwen4-35B-A3B-PLE-Q4.gguf",
     "--ple-io", "direct",
-    "--conversation-cache-mib", "0",
-    "--pool-workers", "5",
+    "--max-ctx", "262144",
+    "--parallel", "4",
+    "--kv", "q4_0",
+    "--elastic", "on",
+    "--kv-init-cells", "8192",
+    "--vram-reserve", "3200",
+    "--ram-reserve-mib", "22528",
+    "--mtp", "/models/Qwen4-35B-A3B-MTP.strata",
     "--spec", "2",
-    "--loop-adapter", "/models/loop/Qwen4-35B-A3B-Loop.safetensors",
-    "--loop-passes", "2",
-    "--loop-coda", "universal",
+    "--chunk", "512",
 ]
 
 EXPECTED_CONFIG = {
-    "exe": "/opt/strata-engine/strata",
+    "exe": "/opt/strata-engine/strata-q4-lite",
     "args": EXPECTED_ARGS,
     "cwd": "/opt/strata-control",
     "tokenizer": "/models/pack/tokenizer",
-    "model_name": "qwen4-35b-a3b-ud-iq4_xs",
+    "model_name": "qwen4-35b-a3b-balanced",
     "aliases": ["qwen4-35b-a3b"],
     "arch": "qwen4exp_q4_lite",
     "backend": "hip",
-    "parallel": 1,
+    "parallel": 4,
     "reasoning_effort": "low",
     "drafting": "off",
-    "qwen4_loop": "/models/loop/Qwen4-35B-A3B-Loop.safetensors",
     "fit_max_tokens": True,
     "host": "0.0.0.0",
     "port": 8080,
@@ -91,7 +84,6 @@ EXPECTED_CONFIG = {
     "engine_ready_s": 900,
     "log": "/var/log/strata-native.log",
     "env": {
-        "STRATA_SLOT_RAM_RESERVE_GIB": "3",
         "ROCR_VISIBLE_DEVICES": "0",
     },
     "lib_dirs": ["/opt/strata-engine"],
@@ -114,36 +106,39 @@ class LauncherConfigTests(unittest.TestCase):
     def setUpClass(cls):
         cls.launcher = load_launcher("serve_qwen4_strata_config")
 
-    def test_default_config_is_the_fixed_e06_profile(self):
+    def test_default_config_is_the_fixed_e33b_profile(self):
         config = self.launcher.build_config({}, Path("/run/strata"))
         self.assertEqual(config, EXPECTED_CONFIG)
-        self.assertEqual(config["args"][15], "524288")
+        self.assertEqual(config["args"][7], "262144")
         self.assertIs(config["fit_max_tokens"], True)
         self.assertIs(config["strict_model"], True)
         self.assertEqual(config["aliases"], ["qwen4-35b-a3b"])
+        self.assertNotIn("qwen4_loop", config)
+        self.assertNotIn("qwen4_mtp", config)
         self.assertNotIn("api_key", config)
         self.assertNotIn("api-key", json.dumps(config))
 
     def test_every_fixed_policy_value_is_pinned(self):
         args = dict(zip(EXPECTED_ARGS[::2], EXPECTED_ARGS[1::2]))
         expected = {
-            "--max-context": "524288",
-            "--kv": "q4_0",
-            "--kv-resident": "20480",
-            "--expert-cache": "auto",
-            "--prefill": "4096",
-            "--vram-reserve-mib": "3072",
-            "--memory-limit-mib": "26624",
-            "--ram-keep-gib": "3",
+            "--model": "/models/Qwen4-35B-A3B-Balanced.strata",
+            "--ple-gguf": "/models/Qwen4-35B-A3B-PLE-Q4.gguf",
             "--ple-io": "direct",
-            "--conversation-cache-mib": "0",
-            "--pool-workers": "5",
+            "--max-ctx": "262144",
+            "--parallel": "4",
+            "--kv": "q4_0",
+            "--elastic": "on",
+            "--kv-init-cells": "8192",
+            "--vram-reserve": "3200",
+            "--ram-reserve-mib": "22528",
+            "--mtp": "/models/Qwen4-35B-A3B-MTP.strata",
             "--spec": "2",
+            "--chunk": "512",
         }
         for flag, value in expected.items():
             with self.subTest(flag=flag):
                 self.assertEqual(args[flag], value)
-        self.assertEqual(self.launcher.PARALLEL, 1)
+        self.assertEqual(self.launcher.PARALLEL, 4)
         self.assertEqual(self.launcher.REASONING_EFFORT, "low")
         self.assertEqual(self.launcher.DRAFTING, "off")
 
@@ -175,32 +170,30 @@ class LauncherConfigTests(unittest.TestCase):
 
     def test_fixed_launch_environment_values_accept_only_the_pins(self):
         config = self.launcher.build_config(
-            {"ROCR_VISIBLE_DEVICES": "0", "STRATA_SLOT_RAM_RESERVE_GIB": "3",
-             "TOTAL_CONTEXT": "524288", "PARALLEL": "1", "KV_UNIFIED": "0"},
+            {"ROCR_VISIBLE_DEVICES": "0",
+             "TOTAL_CONTEXT": "1048576", "PARALLEL": "4", "KV_UNIFIED": "0"},
             Path("/run/strata"))
-        self.assertEqual(config["env"], {
-            "STRATA_SLOT_RAM_RESERVE_GIB": "3", "ROCR_VISIBLE_DEVICES": "0"})
-        for name, value in (("ROCR_VISIBLE_DEVICES", "1"),
-                            ("STRATA_SLOT_RAM_RESERVE_GIB", "8")):
-            with self.subTest(variable=name):
-                with self.assertRaises(self.launcher.ConfigError):
-                    self.launcher.build_config({name: value}, Path("/run/strata"))
+        self.assertEqual(config["env"], {"ROCR_VISIBLE_DEVICES": "0"})
+        with self.assertRaises(self.launcher.ConfigError):
+            self.launcher.build_config(
+                {"ROCR_VISIBLE_DEVICES": "1"}, Path("/run/strata"))
 
     def test_inherited_legacy_variables_are_reported_never_applied(self):
         inherited = {"BATCH_SIZE": "512", "UBATCH_SIZE": "256", "KV_K": "q4_0",
                      "KV_V": "q4_0", "THREADS": "6", "TOTAL_CONTEXT": "262144",
                      "PARALLEL": "8", "KV_UNIFIED": "1",
-                     "MODEL_FILE": "legacy.gguf"}
+                     "MODEL_FILE": "legacy.gguf",
+                     "STRATA_SLOT_RAM_RESERVE_GIB": "3"}
         config = self.launcher.build_config(inherited, Path("/run/strata"))
         self.assertEqual(config, self.launcher.build_config({}, Path("/run/strata")))
         self.assertEqual(
             self.launcher.retired_env(inherited),
             sorted({"BATCH_SIZE", "UBATCH_SIZE", "KV_K", "KV_V", "THREADS",
-                    "MODEL_FILE"}))
+                    "MODEL_FILE", "STRATA_SLOT_RAM_RESERVE_GIB"}))
         self.assertEqual(self.launcher.retired_env({}), [])
 
     def test_capacity_contract_keys_are_silent_metadata(self):
-        for key, value in (("TOTAL_CONTEXT", "524288"), ("PARALLEL", "1"),
+        for key, value in (("TOTAL_CONTEXT", "1048576"), ("PARALLEL", "4"),
                            ("KV_UNIFIED", "0")):
             with self.subTest(key=key):
                 config = self.launcher.build_config({key: value}, Path("/run/strata"))
@@ -251,7 +244,7 @@ class LauncherConfigTests(unittest.TestCase):
         self.assertEqual(child["STRATA_API_KEY"], secret)
         self.assertNotIn("API_KEY", child)
         self.assertEqual(child["ROCR_VISIBLE_DEVICES"], "0")
-        self.assertEqual(child["STRATA_SLOT_RAM_RESERVE_GIB"], "3")
+        self.assertNotIn("STRATA_SLOT_RAM_RESERVE_GIB", child)
         self.assertEqual(child["PATH"], "/usr/bin")
 
     def test_server_args_use_the_official_control_and_explicit_port(self):
@@ -290,14 +283,13 @@ class LauncherMainTests(unittest.TestCase):
         self.python = self.control / "python" / "bin" / "python3"
         self.python.parent.mkdir(parents=True)
         self.python.write_text("#!/bin/sh\n")
-        self.engine = self.root / "strata"
+        self.engine = self.root / "strata-q4-lite"
         self.engine.write_text("#!/bin/sh\n")
         self.manifest = self.root / "no-manifest"
 
         self.validate = mock.Mock()
-        self.check_engine = mock.Mock(return_value="strata 0.1.74")
-        self.check_loop = mock.Mock(return_value="0" * 64)
-        self.enable_loop = mock.Mock()
+        self.check_engine = mock.Mock(return_value="strata-q4-lite 0.1.75.1")
+        self.enable_q4lite_flags = mock.Mock()
         self.run_calls = []
 
         def fake_run_server(config_path, key, env):
@@ -313,8 +305,8 @@ class LauncherMainTests(unittest.TestCase):
             mock.patch.object(self.launcher, "MANIFEST", self.manifest),
             mock.patch.object(self.launcher, "validate_model_files", self.validate),
             mock.patch.object(self.launcher, "check_engine", self.check_engine),
-            mock.patch.object(self.launcher, "check_loop_adapter", self.check_loop),
-            mock.patch.object(self.launcher, "enable_loop_for_this_build", self.enable_loop),
+            mock.patch.object(self.launcher, "enable_q4lite_flags_for_this_build",
+                              self.enable_q4lite_flags),
             mock.patch.object(self.launcher, "run_server", self.run_server),
         ]
         for patch in self.patches:
@@ -350,6 +342,7 @@ class LauncherMainTests(unittest.TestCase):
         self.assertIs(kwargs["verify_hashes"], False)
         self.assertIsNone(kwargs["manifest"])
         self.check_engine.assert_called_once_with(self.engine)
+        self.enable_q4lite_flags.assert_called_once_with()
         self.run_server.assert_called_once()
         config_path, run_key, run_env = self.run_calls[0]
         self.assertEqual(config_path, self.run_dir / "run.json")
@@ -551,9 +544,61 @@ class RunServerTests(unittest.TestCase):
                 self.assertEqual(os.environ["STRATA_API_KEY"], "fixture-bearer")
                 self.assertNotIn("API_KEY", os.environ)
                 self.assertEqual(os.environ["ROCR_VISIBLE_DEVICES"], "0")
-                self.assertEqual(
-                    os.environ["STRATA_SLOT_RAM_RESERVE_GIB"], "3")
+                self.assertNotIn("STRATA_SLOT_RAM_RESERVE_GIB", os.environ)
                 chdir.assert_called_once_with(str(control))
+
+
+class Q4LiteFlagPatchTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.launcher = load_launcher("serve_qwen4_strata_flags")
+
+    def test_enable_q4lite_flags_patches_stub_qwen4_family(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            control = Path(temporary)
+            pkg = control / "strata_control"
+            pkg.mkdir()
+            (pkg / "__init__.py").write_text("")
+            (pkg / "qwen4_family.py").write_text(
+                "STRATA_BUILD_FLAG_READY = {'parallel': False, 'ram_reserve': False, 'other': True}\n"
+                "STRATA_SERVE_FLAGS = {'--existing': 1}\n"
+                "STRATA_SERVE_IGNORED = frozenset({'--ple-io', '--other-ignored'})\n"
+            )
+            saved_modules = {
+                name: sys.modules.get(name)
+                for name in ("strata_control", "strata_control.qwen4_family")
+            }
+            for name in list(saved_modules):
+                sys.modules.pop(name, None)
+            try:
+                with mock.patch.object(self.launcher, "CONTROL_DIR", control), \
+                        mock.patch.object(sys, "path", list(sys.path)):
+                    self.launcher.enable_q4lite_flags_for_this_build()
+                    import strata_control.qwen4_family as patched
+                    self.assertEqual(
+                        patched.STRATA_BUILD_FLAG_READY,
+                        {"parallel": True, "ram_reserve": True, "other": True},
+                    )
+                    self.assertEqual(
+                        patched.STRATA_SERVE_FLAGS,
+                        {
+                            "--existing": 1,
+                            "--ple-io": 1,
+                            "--ram-budget-mib": 1,
+                            "--elastic": 1,
+                            "--kv-init-cells": 1,
+                        },
+                    )
+                    self.assertEqual(
+                        patched.STRATA_SERVE_IGNORED,
+                        frozenset({"--other-ignored"}),
+                    )
+            finally:
+                for name, mod in saved_modules.items():
+                    if mod is None:
+                        sys.modules.pop(name, None)
+                    else:
+                        sys.modules[name] = mod
 
 
 class ModelValidationTests(unittest.TestCase):
@@ -565,67 +610,52 @@ class ModelValidationTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self.model_dir = self.root / "models"
-        self.pack_dir = self.root / "pack"
-        (self.pack_dir / "tokenizer").mkdir(parents=True)
-        self.model_dir.mkdir()
-        self.trunk = b"trunk-fixture-bytes"
+        self.tokenizer_dir = self.root / "pack" / "tokenizer"
+        self.tokenizer_dir.mkdir(parents=True)
+        self.model = b"balanced-fixture-bytes"
+        self.mtp = b"mtp-fixture-bytes"
         self.ple = b"ple-fixture-bytes"
-        self.profile = b"profile-fixture-bytes"
         self.files = (
-            (self.launcher.TRUNK_FILE, len(self.trunk), digest(self.trunk)),
+            (self.launcher.MODEL_FILE, len(self.model), digest(self.model)),
+            (self.launcher.MTP_FILE, len(self.mtp), digest(self.mtp)),
             (self.launcher.PLE_FILE, len(self.ple), digest(self.ple)),
-            (self.launcher.PROFILE_FILE, len(self.profile), digest(self.profile)),
         )
         self.write_all()
         self.patches = [
             mock.patch.object(self.launcher, "MODEL_FILES", self.files),
-            mock.patch.object(self.launcher, "PROFILE_SHA256", digest(self.profile)),
         ]
         for patch in self.patches:
             patch.start()
             self.addCleanup(patch.stop)
 
     def write_all(self):
-        for name, data in ((self.launcher.TRUNK_FILE, self.trunk),
-                           (self.launcher.PLE_FILE, self.ple),
-                           (self.launcher.PROFILE_FILE, self.profile)):
-            (self.model_dir / name).write_bytes(data)
-        for name in self.launcher.PACK_FILES:
-            (self.pack_dir / name).write_bytes(b"pack-fixture")
+        for name, data in ((self.launcher.MODEL_FILE, self.model),
+                           (self.launcher.MTP_FILE, self.mtp),
+                           (self.launcher.PLE_FILE, self.ple)):
+            (self.root / name).write_bytes(data)
         for name in self.launcher.TOKENIZER_FILES:
-            (self.pack_dir / "tokenizer" / name).write_bytes(b"tokenizer-fixture")
+            (self.tokenizer_dir / name).write_bytes(b"tokenizer-fixture")
 
     def test_complete_tree_passes_with_and_without_full_hashes(self):
         self.launcher.validate_model_files(self.root)
         self.launcher.validate_model_files(self.root, verify_hashes=True)
 
     def test_missing_model_file_fails_closed(self):
-        (self.model_dir / self.launcher.TRUNK_FILE).unlink()
+        (self.root / self.launcher.MODEL_FILE).unlink()
         with self.assertRaises(self.launcher.PrepError):
             self.launcher.validate_model_files(self.root)
 
-    def test_missing_pack_or_tokenizer_file_fails_closed(self):
-        (self.pack_dir / "dense.bin").unlink()
-        with self.assertRaises(self.launcher.PrepError):
-            self.launcher.validate_model_files(self.root)
-        (self.pack_dir / "dense.bin").write_bytes(b"pack-fixture")
-        (self.pack_dir / "tokenizer" / "chat_template.jinja").unlink()
+    def test_missing_tokenizer_file_fails_closed(self):
+        (self.tokenizer_dir / "chat_template.jinja").unlink()
         with self.assertRaises(self.launcher.PrepError):
             self.launcher.validate_model_files(self.root)
 
     def test_wrong_size_fails_closed(self):
-        (self.model_dir / self.launcher.TRUNK_FILE).write_bytes(self.trunk + b"x")
+        (self.root / self.launcher.MODEL_FILE).write_bytes(self.model + b"x")
         with self.assertRaises(self.launcher.PrepError):
             self.launcher.validate_model_files(self.root)
 
-    def test_wrong_profile_hash_fails_even_without_full_hashes(self):
-        (self.model_dir / self.launcher.PROFILE_FILE).write_bytes(
-            b"x" * len(self.profile))
-        with self.assertRaises(self.launcher.PrepError):
-            self.launcher.validate_model_files(self.root)
-
-    def test_trunk_is_not_fully_hashed_unless_opted_in(self):
+    def test_files_are_not_fully_hashed_unless_opted_in(self):
         wrong = ("0" * 64,)
         files = (self.files[0][:2] + wrong, self.files[1], self.files[2])
         with mock.patch.object(self.launcher, "MODEL_FILES", files):
@@ -634,24 +664,24 @@ class ModelValidationTests(unittest.TestCase):
                 self.launcher.validate_model_files(self.root, verify_hashes=True)
 
     def test_manifest_is_checked_when_present(self):
-        manifest = self.pack_dir / "SHA256SUMS"
+        manifest = self.root / "SHA256SUMS"
         manifest.write_text(
-            f"{self.files[0][2]}  {self.launcher.TRUNK_FILE}\n"
-            f"{self.files[2][2]}  {self.launcher.PROFILE_FILE}\n")
+            f"{self.files[0][2]}  {self.launcher.MODEL_FILE}\n"
+            f"{self.files[1][2]}  {self.launcher.MTP_FILE}\n")
         self.launcher.validate_model_files(self.root, manifest=manifest)
-        manifest.write_text(f"{'0' * 64}  {self.launcher.TRUNK_FILE}\n")
+        manifest.write_text(f"{'0' * 64}  {self.launcher.MODEL_FILE}\n")
         with self.assertRaises(self.launcher.PrepError):
             self.launcher.validate_model_files(self.root, manifest=manifest)
 
     def test_malformed_manifest_fails_closed(self):
-        manifest = self.pack_dir / "SHA256SUMS"
+        manifest = self.root / "SHA256SUMS"
         manifest.write_text("not-a-checksum\n")
         with self.assertRaises(self.launcher.PrepError):
             self.launcher.validate_model_files(self.root, manifest=manifest)
 
     def test_absent_manifest_is_not_an_error(self):
         self.launcher.validate_model_files(
-            self.root, manifest=self.pack_dir / "missing-SHA256SUMS")
+            self.root, manifest=self.root / "missing-SHA256SUMS")
 
 
 class EngineCheckTests(unittest.TestCase):
@@ -662,22 +692,22 @@ class EngineCheckTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.engine = Path(self.tmp.name) / "strata"
+        self.engine = Path(self.tmp.name) / "strata-q4-lite"
         self.engine.write_text("#!/bin/sh\n")
 
-    def result(self, stdout="strata 0.1.74\n", returncode=0):
+    def result(self, stdout="strata-q4-lite 0.1.75.1\n", returncode=0):
         return mock.Mock(returncode=returncode, stdout=stdout, stderr="")
 
-    def test_accepts_the_pinned_multi_slot_engine(self):
+    def test_accepts_the_pinned_q4_lite_engine(self):
         with mock.patch.object(self.launcher.subprocess, "run",
                                return_value=self.result()) as run:
             self.assertEqual(self.launcher.check_engine(self.engine),
-                             "strata 0.1.74")
+                             "strata-q4-lite 0.1.75.1")
         self.assertEqual(run.call_args.args[0][0], str(self.engine))
         self.assertIn("--version", run.call_args.args[0])
 
-    def test_rejects_the_single_sequence_helper_or_a_wrong_version(self):
-        for output in ("strata-q4-lite 0.1.74\n", "strata 0.1.73\n", ""):
+    def test_rejects_wrong_binary_or_wrong_version(self):
+        for output in ("strata 0.1.74\n", "strata-q4-lite 0.1.74\n", ""):
             with self.subTest(output=output):
                 with mock.patch.object(self.launcher.subprocess, "run",
                                        return_value=self.result(stdout=output)):
@@ -814,14 +844,14 @@ class HealthcheckTests(unittest.TestCase):
                 "object": "list",
                 "data": [
                     {"id": self.launcher.MODEL_NAME, "status": {"value": "loaded"},
-                     "max_model_len": 524288},
+                     "max_model_len": 262144},
                     {"id": "qwen4-35b-a3b", "status": {"value": "loaded"},
-                     "max_model_len": 524288},
+                     "max_model_len": 262144},
                 ],
             },
             "/health": health if health is not None else {
                 "status": "ok", "service": "strata", "loaded": True,
-                "max_context": 524288, "model": self.launcher.MODEL_NAME,
+                "max_context": 262144, "model": self.launcher.MODEL_NAME,
                 "api_key": True,
             },
         }
@@ -850,7 +880,7 @@ class HealthcheckTests(unittest.TestCase):
             "empty list": {"object": "list", "data": []},
             "unloaded": {"object": "list", "data": [{
                 "id": "qwen4-35b-a3b", "status": {"value": "unloaded"},
-                "max_model_len": 524288}]},
+                "max_model_len": 262144}]},
             "wrong context": {"object": "list", "data": [{
                 "id": "qwen4-35b-a3b", "status": {"value": "loaded"},
                 "max_model_len": 32768}]},
@@ -858,7 +888,7 @@ class HealthcheckTests(unittest.TestCase):
                 "id": "qwen4-35b-a3b", "status": {"value": "loaded"}}]},
             "wrong alias": {"object": "list", "data": [{
                 "id": "other-model", "status": {"value": "loaded"},
-                "max_model_len": 524288}]},
+                "max_model_len": 262144}]},
         }
         for name, payload in cases.items():
             with self.subTest(case=name):
@@ -870,19 +900,19 @@ class HealthcheckTests(unittest.TestCase):
     def test_official_health_must_report_loaded_at_the_pinned_context(self):
         cases = {
             "loading": {"status": "ok", "service": "strata", "loaded": False,
-                        "max_context": 524288, "model": "qwen4-35b-a3b-ud-iq4_xs"},
+                        "max_context": 262144, "model": "qwen4-35b-a3b-balanced"},
             "zero context": {"status": "ok", "service": "strata", "loaded": True,
-                             "max_context": 0, "model": "qwen4-35b-a3b-ud-iq4_xs"},
+                             "max_context": 0, "model": "qwen4-35b-a3b-balanced"},
             "wrong context": {"status": "ok", "service": "strata", "loaded": True,
-                              "max_context": 32768, "model": "qwen4-35b-a3b-ud-iq4_xs"},
+                              "max_context": 32768, "model": "qwen4-35b-a3b-balanced"},
             "missing context": {"status": "ok", "service": "strata", "loaded": True,
-                                "model": "qwen4-35b-a3b-ud-iq4_xs"},
+                                "model": "qwen4-35b-a3b-balanced"},
             "wrong model": {"status": "ok", "service": "strata", "loaded": True,
-                            "max_context": 524288, "model": "other-model"},
+                            "max_context": 262144, "model": "other-model"},
             "wrong service": {"status": "ok", "service": "other", "loaded": True,
-                              "max_context": 524288, "model": "qwen4-35b-a3b-ud-iq4_xs"},
+                              "max_context": 262144, "model": "qwen4-35b-a3b-balanced"},
             "bad status": {"status": "loading", "service": "strata", "loaded": True,
-                           "max_context": 524288, "model": "qwen4-35b-a3b-ud-iq4_xs"},
+                           "max_context": 262144, "model": "qwen4-35b-a3b-balanced"},
         }
         for name, health in cases.items():
             with self.subTest(case=name):
@@ -960,12 +990,12 @@ class DockerfileTests(unittest.TestCase):
             self.expand_arg_template(engine_template, args), ENGINE_URL)
         self.assertEqual(
             self.expand_arg_template(control_template, args), CONTROL_URL)
-        self.assertEqual(args["STRATA_RELEASE"], "v0.2.26")
+        self.assertEqual(args["STRATA_RELEASE"], "v0.2.28")
         self.assertEqual(
             args["ENGINE_ASSET"],
-            "strata-q4-lite-0.1.74-linux-x86_64-hip-rx7900.tar.gz")
+            "strata-q4-lite-0.1.75.1-linux-x86_64-hip-rx7900.tar.gz")
         self.assertEqual(
-            args["CONTROL_ASSET"], "strata-control-0.1.74-linux-x86_64.tar.gz")
+            args["CONTROL_ASSET"], "strata-control-0.1.75.2-linux-x86_64.tar.gz")
         self.assertEqual(args["ENGINE_SHA256"], ENGINE_SHA256)
         self.assertEqual(args["CONTROL_SHA256"], CONTROL_SHA256)
         self.assertEqual(args["ENGINE_BYTES"], ENGINE_BYTES)
@@ -982,10 +1012,10 @@ class DockerfileTests(unittest.TestCase):
         self.assertNotIn("COPY strata-", self.text)
         self.assertNotIn("COPY *.tar.gz", self.text)
 
-    def test_main_multislot_engine_is_the_runtime_binary(self):
-        self.assertIn("test -x /opt/strata-engine/strata", self.text)
-        self.assertIn("/opt/strata-engine/strata --version", self.text)
-        self.assertIn("grep -qx 'strata 0.1.74'", self.text)
+    def test_q4_lite_engine_is_the_runtime_binary(self):
+        self.assertIn("test -x /opt/strata-engine/strata-q4-lite", self.text)
+        self.assertIn("/opt/strata-engine/strata-q4-lite --version", self.text)
+        self.assertIn("grep -qx 'strata-q4-lite 0.1.75.1'", self.text)
         entrypoint = re.search(r'^ENTRYPOINT.*$', self.text, re.MULTILINE)
         self.assertIsNotNone(entrypoint)
         self.assertIn("/usr/local/lib/serve-qwen4-strata.py",
@@ -1035,7 +1065,7 @@ class ComposeTests(unittest.TestCase):
 
     def test_image_build_and_launch_are_pinned(self):
         self.assertEqual(self.service["image"],
-                         "qwen4-candidate:strata-0.1.74-loop-524k")
+                         "qwen4-candidate:strata-0.1.75.1-balanced-262k")
         self.assertEqual(self.service["pull_policy"], "never")
         self.assertEqual(self.service["build"]["context"], "../../..")
         self.assertEqual(self.service["build"]["dockerfile"],
@@ -1072,13 +1102,12 @@ class ComposeTests(unittest.TestCase):
     def test_only_the_bearer_and_the_fixed_pins_are_environment(self):
         environment = self.service["environment"]
         self.assertEqual(set(environment), {
-            "API_KEY", "ROCR_VISIBLE_DEVICES", "STRATA_SLOT_RAM_RESERVE_GIB",
+            "API_KEY", "ROCR_VISIBLE_DEVICES",
             "TOTAL_CONTEXT", "PARALLEL", "KV_UNIFIED"})
         self.assertEqual(environment["API_KEY"], "${API_KEY:?set API_KEY}")
         self.assertEqual(environment["ROCR_VISIBLE_DEVICES"], "0")
-        self.assertEqual(environment["STRATA_SLOT_RAM_RESERVE_GIB"], "3")
-        self.assertEqual(environment["TOTAL_CONTEXT"], "524288")
-        self.assertEqual(environment["PARALLEL"], "1")
+        self.assertEqual(environment["TOTAL_CONTEXT"], "1048576")
+        self.assertEqual(environment["PARALLEL"], "4")
         self.assertEqual(environment["KV_UNIFIED"], "0")
         self.assertFalse(any("POLICY" in key or "MAX_CONTEXT" in key
                              for key in environment))
@@ -1088,7 +1117,7 @@ class ComposeTests(unittest.TestCase):
         self.assertEqual(len(volumes), 1)
         volume = volumes[0]
         self.assertEqual(volume["type"], "bind")
-        self.assertEqual(volume["source"], "/home/ash/models/qwen4-strata")
+        self.assertEqual(volume["source"], "/home/ash/models/qwen4-strata-native")
         self.assertEqual(volume["target"], "/models")
         self.assertTrue(volume["read_only"])
         self.assertFalse(volume["bind"]["create_host_path"])

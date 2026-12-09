@@ -1,0 +1,106 @@
+{
+  "c1_warmup": {
+    "ttft_s": 0.1731,
+    "decode_tok_s": 64.42,
+    "completion_tokens": 256
+  },
+  "c1": {
+    "samples": [
+      {
+        "ttft_s": 0.1631,
+        "decode_s": 3.6035,
+        "wall_s": 3.7666,
+        "completion_tokens": 256,
+        "prompt_tokens": 46,
+        "decode_tok_s": 70.76,
+        "finish_reason": "length"
+      },
+      {
+        "ttft_s": 0.1606,
+        "decode_s": 3.585,
+        "wall_s": 3.7457,
+        "completion_tokens": 256,
+        "prompt_tokens": 46,
+        "decode_tok_s": 71.13,
+        "finish_reason": "length"
+      },
+      {
+        "ttft_s": 0.1644,
+        "decode_s": 3.5895,
+        "wall_s": 3.7539,
+        "completion_tokens": 256,
+        "prompt_tokens": 46,
+        "decode_tok_s": 71.04,
+        "finish_reason": "length"
+      },
+      {
+        "ttft_s": 0.1641,
+        "decode_s": 3.5751,
+        "wall_s": 3.7392,
+        "completion_tokens": 256,
+        "prompt_tokens": 46,
+        "decode_tok_s": 71.33,
+        "finish_reason": "length"
+      },
+      {
+        "ttft_s": 0.1639,
+        "decode_s": 5.0782,
+        "wall_s": 5.2421,
+        "completion_tokens": 256,
+        "prompt_tokens": 46,
+        "decode_tok_s": 50.21,
+        "finish_reason": "length"
+      },
+      {
+        "ttft_s": 0.6133,
+        "decode_s": 3.585,
+        "wall_s": 4.1983,
+        "completion_tokens": 256,
+        "prompt_tokens": 46,
+        "decode_tok_s": 71.13,
+        "finish_reason": "length"
+      }
+    ],
+    "median_decode_tok_s": 71.09,
+    "median_ttft_s": 0.164
+  },
+  "prefill": [
+    {
+      "target_tokens": 6000,
+      "prompt_tokens": 5410,
+      "cached_tokens": 0,
+      "ttft_s": 18.533,
+      "prefill_tok_s": 291.9,
+      "decode_tok_s": 62.38,
+      "needle_ok": true
+    },
+    {
+      "target_tokens": 16000,
+      "prompt_tokens": 14340,
+      "cached_tokens": 0,
+      "ttft_s": 35.6736,
+      "prefill_tok_s": 402.0,
+      "decode_tok_s": 47.75,
+      "needle_ok": true
+    }
+  ],
+  "warm_reuse": {
+    "prompt_tokens": 14394,
+    "cached_tokens": 14377,
+    "ttft_s": 0.1123,
+    "needle_ok": true
+  },
+  "cn": {
+    "concurrency": 4,
+    "wall_s": 9.314,
+    "total_completion_tokens": 661,
+    "request_wall_aggregate_tok_s": 70.97,
+    "overlap_s": 6.279,
+    "per_request_decode_tok_s": [
+      20.01,
+      20.68,
+      27.94,
+      21.02
+    ]
+  }
+}

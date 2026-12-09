@@ -1,0 +1,192 @@
+{
+  "created_at_utc": "2026-12-07T09:34:57Z",
+  "documents": {
+    "full": {
+      "fraction": 1.0,
+      "label": "FULL",
+      "margin": 256,
+      "needle_token_fractions": [
+        0.1,
+        0.4998,
+        0.8998
+      ],
+      "needles": [
+        "NEEDLE_A_6c69a70170350cb8046bbd7750bfd7f7",
+        "NEEDLE_B_e5294d49555743452b36cde72ff24bc0",
+        "NEEDLE_C_1579b3f3c107bcb6c4a6a53ed59bce86"
+      ],
+      "prompt_budget": 260864,
+      "prompt_plus_reply_plus_margin": 261980,
+      "prompt_sha256": "8f140d8e2f27b5cb964c3cd50aeb1f8a281b870eb212189e80594fc9998999b4",
+      "prompt_tokens": 260700,
+      "reply_tokens": 1024,
+      "window_tokens": 262144
+    },
+    "half": {
+      "fraction": 0.5,
+      "label": "HALF",
+      "margin": 256,
+      "needle_token_fractions": [
+        0.1,
+        0.4997,
+        0.8995
+      ],
+      "needles": [
+        "NEEDLE_A_4fce3febea79512fd5f096131dff5aa3",
+        "NEEDLE_B_2dcf2f952ce36a9f4831dd4156b7b880",
+        "NEEDLE_C_a5a605b8ac4b90c43082c52a88506a09"
+      ],
+      "prompt_budget": 129792,
+      "prompt_plus_reply_plus_margin": 130914,
+      "prompt_sha256": "60dd5bf67b9ce45b8632db82eed2563c2e9666b21c8ac346cc40b63086d42212",
+      "prompt_tokens": 129634,
+      "reply_tokens": 1024,
+      "window_tokens": 131072
+    },
+    "soak": [
+      {
+        "fraction": 0.0625,
+        "label": "SOAK-0",
+        "margin": 256,
+        "needle_token_fractions": [
+          0.1002,
+          0.4974,
+          0.8936
+        ],
+        "needles": [
+          "NEEDLE_A_3a9d8bae2bc6ed83b633cb1a2591fd0b",
+          "NEEDLE_B_bf24f1083d52ba287bbe9a3788005f7e",
+          "NEEDLE_C_d5a7633529580320e2b98ae4c6c3aad4"
+        ],
+        "prompt_budget": 15104,
+        "prompt_plus_reply_plus_margin": 16234,
+        "prompt_sha256": "bc3120066673f50a80d7de9fd84919d750386705d2d4c8ee4180e81380931f00",
+        "prompt_tokens": 14954,
+        "reply_tokens": 1024,
+        "window_tokens": 16384
+      },
+      {
+        "fraction": 0.0625,
+        "label": "SOAK-1",
+        "margin": 256,
+        "needle_token_fractions": [
+          0.0995,
+          0.4974,
+          0.8949
+        ],
+        "needles": [
+          "NEEDLE_A_19fdddcfab575760392f0f240499f91a",
+          "NEEDLE_B_96b6ae1f15545f9569057017e20f3129",
+          "NEEDLE_C_5ebb6bec08bb38c24ffc5886fe1a26af"
+        ],
+        "prompt_budget": 15104,
+        "prompt_plus_reply_plus_margin": 16233,
+        "prompt_sha256": "dc8cb0331755aa7dea612b8a4eaba5c1f25823f6c3c908083a21ff5ca342454d",
+        "prompt_tokens": 14953,
+        "reply_tokens": 1024,
+        "window_tokens": 16384
+      },
+      {
+        "fraction": 0.0625,
+        "label": "SOAK-2",
+        "margin": 256,
+        "needle_token_fractions": [
+          0.0988,
+          0.4978,
+          0.8944
+        ],
+        "needles": [
+          "NEEDLE_A_b6d6fcead5014f1b6e7c7727155d3aa2",
+          "NEEDLE_B_510abc14928d1a68f3690f91ae5161ad",
+          "NEEDLE_C_e4d1e057869222ead7e6a08f5c07fb42"
+        ],
+        "prompt_budget": 15104,
+        "prompt_plus_reply_plus_margin": 16248,
+        "prompt_sha256": "8963a6ca85b4e952fdf7ea2d1cf880e6f6af00afa368a9315fbd590bd253d4f0",
+        "prompt_tokens": 14968,
+        "reply_tokens": 1024,
+        "window_tokens": 16384
+      },
+      {
+        "fraction": 0.0625,
+        "label": "SOAK-3",
+        "margin": 256,
+        "needle_token_fractions": [
+          0.1007,
+          0.4963,
+          0.8937
+        ],
+        "needles": [
+          "NEEDLE_A_d795a9181c3ecd83bdb4b2ac1fc41e93",
+          "NEEDLE_B_b4dc58e67497b2d524b36648e453d65f",
+          "NEEDLE_C_76501aa3f1f3b15ed77a2383cdd36413"
+        ],
+        "prompt_budget": 15104,
+        "prompt_plus_reply_plus_margin": 16249,
+        "prompt_sha256": "6b4678d87816c675e4b4bc4f0afeb793946dd164da0b12f99338d7d8cacb3932",
+        "prompt_tokens": 14969,
+        "reply_tokens": 1024,
+        "window_tokens": 16384
+      }
+    ]
+  },
+  "fixture": {
+    "path": ".generated/qwen4-strata-qualification/fixture-16k-soak.json",
+    "sha256": "319121c27971dc8d1449ee2393c6392b6388eaef2a039ee59852b2356fd74a00"
+  },
+  "fixture_generator_version": 1,
+  "gates": {
+    "fixture_written": true,
+    "four_distinct_soak_documents": true,
+    "full_budget": true,
+    "half_budget": true,
+    "measured_token_counts": true,
+    "needle_depths_within_tolerance": true,
+    "soak_budgets": true,
+    "three_needles_each": true
+  },
+  "missing_qualification_gates": [
+    "all required phases on one pinned runtime"
+  ],
+  "passed": true,
+  "phase": "prepare",
+  "qualification_claim": false,
+  "requested": {
+    "base_url": null,
+    "context_per_slot": 262144,
+    "expected_batch_slots": 4,
+    "expected_context": 262144,
+    "expected_engine_version": "strata-q4-lite-serve-0",
+    "expected_experts": 10240,
+    "expected_kv": null,
+    "expected_quant": null,
+    "expected_weight_sha256": null,
+    "margin": 256,
+    "model": null,
+    "reply_tokens": 1024,
+    "run_label": "e35-soak-16k",
+    "screen": false,
+    "soak_fraction": 0.0625,
+    "thinking": "low"
+  },
+  "required_phases": [
+    "prepare",
+    "smoke",
+    "dsh",
+    "half",
+    "full",
+    "soak"
+  ],
+  "schema": "qwen4-strata-qualification/1",
+  "status": "screen-pass",
+  "status_scope": "This file records one phase of a screen. A screen is not a model qualification; qualification requires prepare, smoke, dsh, half, full and soak to pass on the same pinned runtime, image, weights and server configuration.",
+  "target": {
+    "batch_slots": 4,
+    "combined_context": 1048576,
+    "context_per_slot": 262144,
+    "engine": "Strata strata-q4-lite (0.1.75.1)",
+    "loop": "OFF",
+    "model": "Qwen4-35B-A3B",
+    "quant": "Balanced.strata + MTP spec=2"
+  }
+}

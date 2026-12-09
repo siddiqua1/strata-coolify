@@ -1,0 +1,486 @@
+{
+  "id": "e31-mtp-spec2",
+  "config_path": "experiments/qwen4-strata/configs/e31-mtp-spec2.json",
+  "created_at_utc": "2026-12-07T08:04:52Z",
+  "before": {
+    "time": 1796630692.9011092,
+    "vram_total_used_bytes": 38563840,
+    "host_available_bytes": 25738629120,
+    "swap_free_bytes": 77824,
+    "governor": "powersave",
+    "gpu_busy_percent": 0,
+    "gpu_clocks": "S: 0Mhz *\n1: 500Mhz \n2: 2025Mhz"
+  },
+  "breaches": [],
+  "passed": true,
+  "container_id": "4b3ee3407e565bbed0f4cedefe7d768bcc08f395cf895a1198c50326919c54ae",
+  "startup_s": 33.371,
+  "models_response": {
+    "object": "list",
+    "data": [
+      {
+        "id": "qwen4-35b-a3b-balanced",
+        "object": "model",
+        "created": 1796630726,
+        "owned_by": "strata",
+        "status": {
+          "value": "loaded"
+        },
+        "max_model_len": 262144,
+        "context_length": 262144,
+        "max_context_length": 262144,
+        "limit": {
+          "context": 262144,
+          "output": 262136
+        },
+        "meta": {
+          "n_ctx": 262144,
+          "llamaswap": {
+            "max_output_tokens": 262136
+          }
+        },
+        "architecture": {
+          "input_modalities": [
+            "text"
+          ],
+          "output_modalities": [
+            "text"
+          ]
+        },
+        "aliases": [
+          "qwen4-35b-a3b"
+        ]
+      },
+      {
+        "id": "qwen4-35b-a3b",
+        "object": "model",
+        "created": 1796630726,
+        "owned_by": "strata",
+        "status": {
+          "value": "loaded"
+        },
+        "max_model_len": 262144,
+        "context_length": 262144,
+        "max_context_length": 262144,
+        "limit": {
+          "context": 262144,
+          "output": 262136
+        },
+        "meta": {
+          "n_ctx": 262144,
+          "llamaswap": {
+            "max_output_tokens": 262136
+          }
+        },
+        "architecture": {
+          "input_modalities": [
+            "text"
+          ],
+          "output_modalities": [
+            "text"
+          ]
+        },
+        "aliases": [
+          "qwen4-35b-a3b"
+        ],
+        "alias_of": "qwen4-35b-a3b-balanced"
+      }
+    ]
+  },
+  "health_response": {
+    "status": "ok",
+    "max_context": 262144,
+    "model": "qwen4-35b-a3b-balanced",
+    "family": "qwen4",
+    "images": false,
+    "api_key": true,
+    "image_generation": false,
+    "loaded": true,
+    "service": "strata"
+  },
+  "props": {
+    "default_generation_settings": {
+      "n_ctx": 262144,
+      "params": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 20,
+        "n_predict": -1
+      }
+    },
+    "total_slots": 4,
+    "model_alias": "qwen4-35b-a3b-balanced",
+    "chat_template": "{#- Qwen4 Jinja chat template for compatibility only. Deliberate omissions:\n    - tool-result ordering is limited to text-only runs with explicit tool_call_id.\n      Media runs keep input order: HF collects media before rendering this template.\n      Missing/null tool_call_id never falls back to id: newer HF versions strip null\n      fields before rendering, so these cases cannot be distinguished here.\n      For full Python ordering semantics, reorder messages before media collection.\n    - tool_calls[].function.arguments is only read as a dict; other types cause exceptions.\n    - no anti-injection: the encoder tokenizes data with allow_special=false, so message\n      text can never become a control token. A flat string cannot express that, and\n      re-tokenizing it does not reproduce the encoder's token ids -- use the Qwen4\n      tokenizer's apply_chat_template(tokenize=True) for exact ids.\n    - the generation blocks (return_assistant_tokens_mask) cover a whole assistant\n      body; the encoder additionally masks out media placeholders inside it.\n-#}\n{%- macro render_content(content) -%}\n    {%- if content is string -%}\n        {{- content -}}\n    {%- elif content is iterable and content is not mapping -%}\n        {%- for item in content -%}\n            {%- if item is string -%}\n                {{- item -}}\n            {%- elif item.get('type') == 'text' -%}\n                {{- item.get('text', '') | default('', true) -}}\n            {%- elif item.get('type') in ('image', 'image_url') -%}\n                {{- '<|vision_start|><|image_pad|><|vision_end|>' -}}\n            {%- elif item.get('type') in ('video', 'video_url') -%}\n                {{- '<|vision_start|><|video_pad|><|vision_end|>' -}}\n            {%- elif item.get('type') in ('audio', 'audio_url') -%}\n                {{- '<|audio_start|><|audio_pad|><|audio_end|>' -}}\n            {%- else -%}\n                {{- raise_exception('Unexpected content part type ' ~ item.get('type') ~ '. Supported types are text, image, image_url, video, video_url, audio and audio_url.') -}}\n            {%- endif -%}\n        {%- endfor -%}\n    {%- elif content is not none -%}\n        {{- content | tojson -}}\n    {%- endif -%}\n{%- endmacro -%}\n{%- macro render_reasoning(reasoning) -%}\n    {%- if reasoning is string -%}\n        {{- reasoning -}}\n    {%- elif reasoning is iterable and reasoning is not mapping -%}\n        {%- for item in reasoning -%}\n            {%- if item is string -%}\n                {{- item -}}\n            {%- elif item.get('type') in (none, 'text') -%}\n                {{- item.get('text', '') | default('', true) -}}\n            {%- else -%}\n                {{- item | tojson -}}\n            {%- endif -%}\n        {%- endfor -%}\n    {%- elif reasoning is not none -%}\n        {{- reasoning | tojson -}}\n    {%- endif -%}\n{%- endmacro -%}\n{%- macro render_tools(tools) -%}\n    {{- '# Tools\\n\\nYou may call one or more functions to assist with the user query.\\n\\nYou are provided with function signatures within <tools></tools> XML tags:\\n<tools>\\n' -}}\n    {%- for tool in tools -%}\n        {%- if tool is not mapping -%}\n            {{- raise_exception('Unexpected tool spec ' ~ tool ~ '. Expected a function schema dict.') -}}\n        {%- elif tool.get('type') == 'function' and 'function' in tool -%}\n            {{- tool | tojson -}}\n        {%- elif 'function' in tool -%}\n            {{- ({'type': 'function', 'function': tool['function']}) | tojson -}}\n        {%- else -%}\n            {{- ({'type': 'function', 'function': tool}) | tojson -}}\n        {%- endif -%}\n        {{- '\\n' -}}\n    {%- endfor -%}\n    {{- '</tools>\\n\\nIf you choose to call a function, use exactly this format:\\n' -}}\n    {{- '<tool_call>\\n<function={function-name}>\\n<parameter={parameter-name}>\\n{parameter-value}\\n</parameter>\\n</function>\\n</tool_call>' -}}\n{%- endmacro -%}\n{%- macro render_tool_calls(tool_calls) -%}\n    {%- for tool_call in tool_calls -%}\n        {%- if tool_call.function is mapping -%}\n            {%- set name = tool_call.function.get('name', '') -%}\n            {%- set arguments = tool_call.function.get('arguments') -%}\n        {%- else -%}\n            {%- set name = tool_call.get('name', '') -%}\n            {%- set arguments = tool_call.get('arguments') -%}\n        {%- endif -%}\n        {{- '<tool_call>\\n<function=' ~ name ~ '>\\n' -}}\n        {%- if arguments is mapping -%}\n            {%- for arg_name, arg_value in arguments | items -%}\n                {{- '<parameter=' ~ (arg_name if arg_name is string else arg_name | tojson) ~ '>\\n' -}}\n                {{- arg_value if arg_value is string else arg_value | tojson -}}\n                {{- '\\n</parameter>\\n' -}}\n            {%- endfor -%}\n        {%- elif arguments is not none and (arguments is not string or (arguments | trim) != '')  -%}\n            {{- raise_exception('Unexpected argument types. Expected dict.') -}}\n        {%- endif -%}\n        {{- '</function>\\n</tool_call>' -}}\n    {%- endfor -%}\n{%- endmacro -%}\n{%- set enable_thinking = enable_thinking | default(none) -%}\n{%- if enable_thinking is not none and enable_thinking is not boolean -%}\n    {{- raise_exception('Unexpected enable_thinking ' ~ enable_thinking ~ '. Expected true, false or none.') -}}\n{%- endif -%}\n{%- set reasoning_effort = reasoning_effort | default(none) -%}\n{%- if reasoning_effort is not none and reasoning_effort not in ('xhigh', 'high', 'low', 'off') -%}\n    {{- raise_exception('Unexpected reasoning effort ' ~ reasoning_effort ~ '. Supported efforts are xhigh, high, low and off.') -}}\n{%- endif -%}\n{%- if enable_thinking is none -%}\n    {%- set effort = reasoning_effort if reasoning_effort is not none else 'high' -%}\n{%- elif enable_thinking -%}\n    {%- if reasoning_effort == 'off' -%}\n        {{- raise_exception('Conflicting thinking settings: enable_thinking=true with reasoning_effort=off.') -}}\n    {%- endif -%}\n    {%- set effort = reasoning_effort if reasoning_effort is not none else 'high' -%}\n{%- else -%}\n    {%- if reasoning_effort is not none and reasoning_effort != 'off' -%}\n        {{- raise_exception('Conflicting thinking settings: enable_thinking=false with reasoning_effort=' ~ reasoning_effort ~ '.') -}}\n    {%- endif -%}\n    {%- set effort = 'off' -%}\n{%- endif -%}\n{%- set preserve_thinking = preserve_thinking | default(true) -%}\n{%- if preserve_thinking is not none and preserve_thinking is not boolean -%}\n    {{- raise_exception('Unexpected preserve_thinking ' ~ preserve_thinking ~ '. Expected true, false or none.') -}}\n{%- endif -%}\n{%- set preserve_thinking = true if preserve_thinking is none else preserve_thinking -%}\n{{- '<|im_start|>system\\n' + 'Reasoning effort is set to ' + effort + '.' -}}\n{%- if tools -%}\n    {{- '\\n\\n' -}}\n    {{- render_tools(tools) -}}\n{%- endif -%}\n{{- '<|im_end|>\\n' -}}\n{#- Sort text-only tool-result runs only when every explicit tool_call_id resolves. -#}\n{%- set order = namespace(messages=[], call_ids=[], pending=[], unresolved=false) -%}\n{%- for message in messages + [none] -%}\n    {%- if message is none or message.get('role') != 'tool' -%}\n        {%- if not order.unresolved -%}\n            {%- set order.pending = order.pending | sort(attribute='position') -%}\n        {%- endif -%}\n        {%- for item in order.pending -%}\n            {%- set order.messages = order.messages + [item.message] -%}\n        {%- endfor -%}\n        {%- set order.pending = [] -%}\n        {%- set order.unresolved = false -%}\n        {%- if message is not none -%}\n            {%- if message.get('role') == 'assistant' -%}\n                {%- set order.call_ids = [] -%}\n                {%- for call in message.get('tool_calls') or [] -%}\n                    {%- if call is mapping and call.get('id') is not none -%}\n                        {%- set order.call_ids = order.call_ids + [call.id | string] -%}\n                    {%- endif -%}\n                {%- endfor -%}\n            {%- endif -%}\n            {%- set order.messages = order.messages + [message] -%}\n        {%- endif -%}\n    {%- else -%}\n        {#- Do not reorder media independently of the processor's already-collected inputs. -#}\n        {%- set content = message.get('content') -%}\n        {%- if content is iterable and content is not string and content is not mapping -%}\n            {%- for part in content -%}\n                {%- if part is not string and (part is not mapping or part.get('type') != 'text') -%}\n                    {%- set order.unresolved = true -%}\n                {%- endif -%}\n            {%- endfor -%}\n        {%- elif content is not none and content is not string -%}\n            {%- set order.unresolved = true -%}\n        {%- endif -%}\n        {%- set cid = message.get('tool_call_id') -%}\n        {%- set match = namespace(position=none) -%}\n        {%- for call_id in order.call_ids -%}\n            {%- if cid is not none and call_id == (cid | string) and match.position is none -%}\n                {%- set match.position = loop.index0 -%}\n            {%- endif -%}\n        {%- endfor -%}\n        {%- if match.position is none -%}\n            {%- set order.unresolved = true -%}\n        {%- endif -%}\n        {%- set order.pending = order.pending + [{'position': match.position, 'message': message}] -%}\n    {%- endif -%}\n{%- endfor -%}\n{%- set messages = order.messages -%}\n{#- with preserve_thinking=false, reasoning survives only on and after the last user turn -#}\n{%- set ns = namespace(last_user=-1) -%}\n{%- if not preserve_thinking -%}\n    {%- for message in messages -%}\n        {%- if message.get('role') == 'user' -%}\n            {%- set ns.last_user = loop.index0 -%}\n        {%- endif -%}\n    {%- endfor -%}\n{%- endif -%}\n{%- for message in messages -%}\n    {%- set role = 'system' if message.get('role') == 'developer' else message.get('role') -%}\n    {%- if role in ('system', 'user') -%}\n        {{- '<|im_start|>' + role + '\\n' + render_content(message.get('content')) + '<|im_end|>\\n' -}}\n    {%- elif role == 'assistant' -%}\n        {%- if not preserve_thinking and loop.index0 < ns.last_user -%}\n            {%- set reasoning = '' -%}\n        {%- elif 'reasoning_content' in message -%}\n            {%- set reasoning = render_reasoning(message['reasoning_content']) | trim -%}\n        {%- elif 'reasoning' in message -%}\n            {%- set reasoning = render_reasoning(message['reasoning']) | trim -%}\n        {%- else -%}\n            {%- set reasoning = '' -%}\n        {%- endif -%}\n        {%- set content = render_content(message.get('content')) | trim -%}\n        {{- '<|im_start|>assistant\\n<think>' -}}\n        {#- Keep prefilled tags outside the assistant loss mask. -#}\n        {%- if effort == 'off' and not reasoning -%}\n            {{- '</think>' -}}\n            {%- set think_completion = '' -%}\n        {%- else -%}\n            {%- set think_completion = reasoning + '</think>' -%}\n        {%- endif -%}\n        {%- generation -%}\n        {{- think_completion + content -}}\n        {%- if message.get('tool_calls') -%}\n            {{- render_tool_calls(message['tool_calls']) -}}\n        {%- endif -%}\n        {{- '<|im_end|>' -}}\n        {%- endgeneration -%}\n        {{- '\\n' -}}\n    {%- elif role == 'tool' -%}\n        {{- '<|im_start|>tool\\n' + render_content(message.get('content')) + '\\n<|im_end|>\\n' -}}\n    {%- else -%}\n        {{- raise_exception('Unexpected message role ' ~ message.get('role') ~ '. Supported roles are system, developer, user, assistant and tool.') -}}\n    {%- endif -%}\n{%- endfor -%}\n{%- if add_generation_prompt -%}\n    {{- '<|im_start|>assistant\\n' -}}\n    {{- '<think>' -}}\n    {%- if effort == 'off' -%}\n        {{- '</think>' -}}\n    {%- endif -%}\n{%- endif -%}\n",
+    "chat_template_caps": {
+      "supports_tools": true,
+      "supports_tool_calls": true,
+      "supports_system_role": true,
+      "supports_parallel_tool_calls": true,
+      "supports_preserve_reasoning": true
+    },
+    "modalities": {
+      "vision": false
+    },
+    "models_autoload": true,
+    "is_sleeping": false,
+    "model_path": "/models/Qwen4-35B-A3B-Balanced.strata",
+    "build_info": "Strata strata-q4-lite-serve-0"
+  },
+  "slots_initial": [
+    {
+      "id": 0,
+      "n_ctx": 262144,
+      "is_processing": false,
+      "n_prompt_tokens": 0
+    },
+    {
+      "id": 1,
+      "n_ctx": 262144,
+      "is_processing": false,
+      "n_prompt_tokens": 0
+    },
+    {
+      "id": 2,
+      "n_ctx": 262144,
+      "is_processing": false,
+      "n_prompt_tokens": 0
+    },
+    {
+      "id": 3,
+      "n_ctx": 262144,
+      "is_processing": false,
+      "n_prompt_tokens": 0
+    }
+  ],
+  "metrics_initial": {
+    "engine": {
+      "model": "Qwen4-35B-A3B-Balanced.strata",
+      "max_context": 262144,
+      "images": 0,
+      "gen": 1,
+      "version": "strata-q4-lite-serve-0",
+      "engine": "strata-q4-lite-serve-0",
+      "arch": "qwen4exp_q4_lite",
+      "backend": "cuda",
+      "layers": 40,
+      "vocab": 248320,
+      "chunk": 256,
+      "session_reuse": 1,
+      "tier": "B",
+      "vram_ranks": 153,
+      "host_ranks": 102,
+      "spec": "mtp",
+      "image_solo": 1,
+      "loop": 0,
+      "batch_slots": 4,
+      "vram_experts": 6140,
+      "host_experts": 4100,
+      "embed_host": 1,
+      "drafting": "mtp",
+      "drafting_note": ""
+    },
+    "live": {
+      "state": "idle",
+      "queued": 0,
+      "phase": null,
+      "prompt_tokens": null,
+      "prompt_read": null,
+      "prompt_total": null,
+      "generated": null,
+      "max_tokens": null,
+      "elapsed_s": null,
+      "tok_s": null,
+      "tok_s_mean": null,
+      "prefill_tok_s_mean": null,
+      "reused": null,
+      "tok_s_window_s": null,
+      "parallel": 4,
+      "running": 0,
+      "slots": [
+        {
+          "slot": 0,
+          "state": "idle",
+          "held_tokens": 0
+        },
+        {
+          "slot": 1,
+          "state": "idle",
+          "held_tokens": 0
+        },
+        {
+          "slot": 2,
+          "state": "idle",
+          "held_tokens": 0
+        },
+        {
+          "slot": 3,
+          "state": "idle",
+          "held_tokens": 0
+        }
+      ],
+      "outside_slots": 0,
+      "waiting": 0,
+      "admitting": 0
+    },
+    "requests": [],
+    "conversation_cache": {
+      "enabled": false,
+      "budget_mib": null,
+      "slots": null,
+      "parked": 0,
+      "bytes": 0,
+      "evictions": 0,
+      "parks": 0,
+      "restores": 0,
+      "last_event": null,
+      "last_tokens": null,
+      "last_at": null,
+      "refused": {},
+      "refused_total": 0,
+      "last_refused": null,
+      "disk_on": false,
+      "disk_files": 0,
+      "disk_mib": 0.0,
+      "disk_cap_mib": 0.0,
+      "disk_writes": 0,
+      "disk_reads": 0,
+      "requests": 0,
+      "requests_reused": 0,
+      "reused_tokens": 0,
+      "prompt_tokens": 0,
+      "last_reused": null,
+      "last_prompt": null
+    },
+    "requests_kept": 0,
+    "totals": {
+      "since": 1796630726.0660791,
+      "requests": 0,
+      "prompt_tokens": 0,
+      "reused": 0,
+      "output_tokens": 0,
+      "prompt_ms": 0.0,
+      "decode_ms": 0.0,
+      "drafts_offered": 0,
+      "drafts_accepted": 0
+    },
+    "hardware": {
+      "gpu_util": 26,
+      "gpu_mem_used": 19420495872,
+      "gpu_mem_total": 21458059264,
+      "gpu_temp": 49.0,
+      "gpu_power": 44.0,
+      "gpu_power_limit": 257.0,
+      "gpu_pcie_gen": 4,
+      "gpu_pcie_gen_max": 4,
+      "gpu_pcie_own_gen": 4,
+      "gpu_pcie_width": 16,
+      "gpu_pcie_width_max": 16,
+      "gpu_pcie_path": "4/4",
+      "gpu_pcie_bottleneck": {
+        "card": 0,
+        "gen": 4,
+        "gen_max": 4,
+        "width": 16,
+        "width_max": 16
+      },
+      "cpu": 0.0,
+      "ram_used": 37679116288,
+      "ram_total": 49554444288,
+      "disk_read_mb": null,
+      "disk_write_mb": null,
+      "tok_s": 0.0,
+      "tok_s_mean": 0,
+      "prefill_tok_s_mean": 0.0
+    },
+    "hardware_static": {
+      "gpu_name": "AMD Radeon",
+      "gpu_vram_total_mib": null,
+      "gpu_count": 1,
+      "gpu_note": null,
+      "cpu_name": "AMD Ryzen 7 9800X3D 8-Core Processor",
+      "cores": 8,
+      "threads": 16,
+      "sockets": 1,
+      "numa_nodes": 1,
+      "psutil": true
+    },
+    "history": {
+      "gpu_util": [
+        26
+      ],
+      "gpu_mem_used": [
+        19420495872
+      ],
+      "gpu_temp": [
+        49.0
+      ],
+      "gpu_power": [
+        44.0
+      ],
+      "gpu_pcie_rx_mb": [
+        null
+      ],
+      "cpu": [
+        0.0
+      ],
+      "ram_used": [
+        37679116288
+      ],
+      "disk_read_mb": [
+        null
+      ],
+      "tok_s": [
+        0.0
+      ],
+      "prefill_tok_s_mean": [
+        0.0
+      ]
+    },
+    "time": 1796630726.278948
+  },
+  "smoke": {
+    "chat_42_ok": true,
+    "reasoning_separated_ok": true,
+    "tool_roundtrip_ok": true,
+    "chat_content": "42",
+    "reasoning_preview": "Simple: 60 \u00d7 2.5 = 150 km.\n\nThe user asked to think step by step but give final number. I should give brief reasoning an"
+  },
+  "c1_warmup": {
+    "ttft_s": 0.3413,
+    "decode_tok_s": 59.89,
+    "completion_tokens": 256,
+    "prompt_tokens": 46
+  },
+  "c1": {
+    "samples": [
+      {
+        "ttft_s": 0.1561,
+        "decode_s": 3.5027,
+        "wall_s": 3.6587,
+        "completion_tokens": 256,
+        "prompt_tokens": 46,
+        "decode_tok_s": 72.8,
+        "finish_reason": "length"
+      },
+      {
+        "ttft_s": 0.1571,
+        "decode_s": 3.4783,
+        "wall_s": 3.6355,
+        "completion_tokens": 256,
+        "prompt_tokens": 46,
+        "decode_tok_s": 73.31,
+        "finish_reason": "length"
+      },
+      {
+        "ttft_s": 0.1583,
+        "decode_s": 3.4939,
+        "wall_s": 3.6522,
+        "completion_tokens": 256,
+        "prompt_tokens": 46,
+        "decode_tok_s": 72.99,
+        "finish_reason": "length"
+      },
+      {
+        "ttft_s": 0.1596,
+        "decode_s": 3.4779,
+        "wall_s": 3.6375,
+        "completion_tokens": 256,
+        "prompt_tokens": 46,
+        "decode_tok_s": 73.32,
+        "finish_reason": "length"
+      },
+      {
+        "ttft_s": 0.1584,
+        "decode_s": 3.4764,
+        "wall_s": 3.6348,
+        "completion_tokens": 256,
+        "prompt_tokens": 46,
+        "decode_tok_s": 73.35,
+        "finish_reason": "length"
+      },
+      {
+        "ttft_s": 0.1586,
+        "decode_s": 3.4884,
+        "wall_s": 3.6469,
+        "completion_tokens": 256,
+        "prompt_tokens": 46,
+        "decode_tok_s": 73.1,
+        "finish_reason": "length"
+      }
+    ],
+    "median_decode_tok_s": 73.2,
+    "median_ttft_s": 0.1583
+  },
+  "prefill": [
+    {
+      "target_tokens": 6000,
+      "prompt_tokens": 5410,
+      "cached_tokens": 0,
+      "ttft_s": 22.3391,
+      "prefill_tok_s": 242.2,
+      "decode_tok_s": 67.48,
+      "needle_ok": true,
+      "content": "orchid-7f3c91"
+    },
+    {
+      "target_tokens": 16000,
+      "prompt_tokens": 14340,
+      "cached_tokens": 0,
+      "ttft_s": 49.9391,
+      "prefill_tok_s": 287.1,
+      "decode_tok_s": 68.12,
+      "needle_ok": true,
+      "content": "orchid-7f3c91"
+    }
+  ],
+  "warm_reuse": {
+    "prompt_tokens": 14394,
+    "cached_tokens": 14377,
+    "ttft_s": 0.1096,
+    "needle_ok": true
+  },
+  "cn": {
+    "concurrency": 4,
+    "wall_s": 14.689,
+    "total_completion_tokens": 661,
+    "request_wall_aggregate_tok_s": 45.0,
+    "overlap_s": 6.008,
+    "per_request_decode_tok_s": [
+      20.29,
+      22.02,
+      17.83,
+      21.16
+    ],
+    "per_request_ttft_s": [
+      0.1753,
+      0.7724,
+      0.3818,
+      0.5744
+    ]
+  },
+  "container_log": "experiments/qwen4-strata/results/e31-mtp-spec2-container.log",
+  "native_log": "experiments/qwen4-strata/results/e31-mtp-spec2-native.log",
+  "engine_summary_lines": [
+    "[strata] 2026-12-07 08:04:53 engine started: /opt/strata-engine/strata-q4-lite --serve --model /models/Qwen4-35B-A3B-Balanced.strata --ple-gguf /models/Qwen4-35B-A3B-PLE-Q4.gguf --ple-io direct --max-ctx 262144 --kv q4_0 --elastic on --kv-init-cells 8192 --vram-reserve 3072 --ram-reserve-mib 22528 --mtp /models/Qwen4-35B-A3B-MTP.strata --spec 2 --parallel 4",
+    "strata-q4-lite: note: prefill chunk 1024 -> 256 (the model does not fit the card's 20418 MiB free memory: a bigger chunk would cost experts on the card)",
+    "q4lite: mixers state arena 2040.2 MiB for 4 slot(s)",
+    "q4lite tier: slab size classes (bytes: on the card / all): 1392640: 204 / 2400; 1785856: 2969 / 4320; 2179072: 570 / 1120; 2441216: 1680 / 1680; 2703360: 717 / 720;",
+    "q4lite tier: 12272 of 18640 MiB of experts on the card (60.0 % of the experts), the rest in pinned RAM; floor 3072 MiB, 28.5 s",
+    "experts: 6140 in VRAM (11.98 GiB), 4100 in pinned host memory (6.22 GiB), ranked by STRP profile; card free before 14.98 GiB (elastic)",
+    "tier: 6136 of 9320 chunks of experts on the card (60.0 % of the experts), 0 chunks given to the KV, 0 taken back",
+    "q4lite: trunk 2.28 GiB, experts 18.20 GiB, 40 layers, load 2.2 s, packed S8 copies 0.00 GiB, embed_tokens on the host",
+    "MTP: weights 203 MiB (fp32), experts 254 MiB, scratch + KV 369 MiB, load 0.4 s"
+  ],
+  "after": {
+    "time": 1796630847.443695,
+    "vram_total_used_bytes": 38563840,
+    "host_available_bytes": 26481885184,
+    "swap_free_bytes": 126976,
+    "governor": "powersave",
+    "gpu_busy_percent": 18,
+    "gpu_clocks": "0: 500Mhz \n1: 770Mhz *\n2: 2025Mhz"
+  },
+  "peak_vram_gib": 18.2218,
+  "min_host_avail_gib": 10.5478,
+  "governor_invariant": true
+}

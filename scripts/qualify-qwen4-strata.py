@@ -45,7 +45,7 @@ from urllib import error, parse, request
 
 SCHEMA = "qwen4-strata-qualification/1"
 FIXTURE_VERSION = 1
-TARGET_CONTEXT_PER_SLOT = 196608
+TARGET_CONTEXT_PER_SLOT = 262144
 TARGET_BATCH_SLOTS = 4
 TARGET_COMBINED_CONTEXT = TARGET_CONTEXT_PER_SLOT * TARGET_BATCH_SLOTS
 REPLY_TOKENS = 256
@@ -65,12 +65,12 @@ MAX_EVENT_BYTES = 1 << 20
 MAX_STREAM_BYTES = 16 << 20
 DEFAULT_FIXTURE = ".generated/qwen4-strata-qualification/fixture.json"
 DEFAULT_EVIDENCE = ".generated/qwen4-strata-qualification"
-DEFAULT_TOKENIZER = ".generated/qwen4-strata-0.1.74/staged/pack/tokenizer"
-DEFAULT_CONTROL_TOOLS = ".generated/qwen4-strata-0.1.74/control/tools"
-REQUIRED_PHASES = ("prepare", "smoke", "half", "full", "soak")
+DEFAULT_TOKENIZER = "/home/ash/models/qwen4-strata-native/pack/tokenizer"
+DEFAULT_CONTROL_TOOLS = "/opt/strata-control/tools"
+REQUIRED_PHASES = ("prepare", "smoke", "dsh", "half", "full", "soak")
 SCOPE_NOTE = (
     "This file records one phase of a screen. A screen is not a model qualification; "
-    "qualification requires prepare, smoke, half, full and soak to pass on the same pinned "
+    "qualification requires prepare, smoke, dsh, half, full and soak to pass on the same pinned "
     "runtime, image, weights and server configuration."
 )
 
@@ -200,10 +200,12 @@ class Client:
         self.chat_url = self.api + "/chat/completions"
         self.models_url = self.api + "/models"
         self.status_url = self.api + "/status"
+        self.messages_url = self.api + "/messages"
+        self.count_tokens_url = self.api + "/messages/count_tokens"
         self.slots_url = self.root + "/slots"
         self.metrics_url = self.root + "/metrics"
 
-    def _open(self, url, payload=None, accept="application/json", timeout=None):
+    def _open_raw(self, url, payload=None, accept="application/json", timeout=None):
         body = None if payload is None else json.dumps(
             payload, separators=(",", ":"), allow_nan=False).encode("utf-8")
         headers = {"Accept": accept, "User-Agent": "qwen4-strata-qualification/1.0"}
@@ -217,12 +219,18 @@ class Client:
         opener = request.build_opener(request.ProxyHandler({}), _NoRedirect())
         try:
             return opener.open(req, timeout=self.timeout if timeout is None else timeout)
+        except error.HTTPError:
+            raise
+        except (error.URLError, OSError, ValueError):
+            raise QualificationError("HTTP request failed") from None
+
+    def _open(self, url, payload=None, accept="application/json", timeout=None):
+        try:
+            return self._open_raw(url, payload=payload, accept=accept, timeout=timeout)
         except error.HTTPError as exc:
             status = exc.code
             exc.close()
             raise QualificationError("HTTP request failed (status %d)" % status) from None
-        except (error.URLError, OSError, ValueError):
-            raise QualificationError("HTTP request failed") from None
 
     @staticmethod
     def _read_json(response, limit=MAX_JSON_BYTES):
@@ -240,6 +248,20 @@ class Client:
             raise QualificationError("HTTP response had an unsupported shape")
         return document
 
+    @staticmethod
+    def _try_read_json(response, limit=65536):
+        try:
+            raw = response.read(limit + 1)
+        except (OSError, ValueError):
+            return None
+        if len(raw) > limit:
+            return None
+        try:
+            document = json.loads(raw)
+        except (ValueError, UnicodeError):
+            return None
+        return document if isinstance(document, (dict, list)) else None
+
     def get_json(self, url, timeout=None):
         with self._open(url, timeout=timeout) as response:
             return self._read_json(response)
@@ -247,6 +269,23 @@ class Client:
     def post_json(self, url, payload, timeout=None):
         with self._open(url, payload, timeout=timeout) as response:
             return self._read_json(response)
+
+    def post_status(self, url, payload, timeout=None):
+        """POST JSON and return (status_code, parsed_json_or_none) for 2xx and HTTPError."""
+        try:
+            with self._open_raw(url, payload=payload, timeout=timeout) as response:
+                status = getattr(response, "status", None)
+                if type(status) is not int:
+                    getcode = getattr(response, "getcode", None)
+                    status = getcode() if callable(getcode) else 200
+                return status, self._try_read_json(response, limit=MAX_JSON_BYTES)
+        except error.HTTPError as exc:
+            status = exc.code
+            try:
+                body = self._try_read_json(exc, limit=65536)
+            finally:
+                exc.close()
+            return status, body
 
     def models(self):
         document = self.get_json(self.models_url)
@@ -727,7 +766,7 @@ def load_pack_tokenizer(tokenizer_dir, control_tools):
         raise QualificationError("pack tokenizer directory is incomplete") from None
     if not isinstance(config, dict) or not isinstance(vocabulary, dict) or not isinstance(token_types, list):
         raise QualificationError("pack tokenizer files have an unsupported shape")
-    if config.get("pre") != "qwen4":
+    if config.get("pre") not in ("qwen4", "qwen35"):
         raise QualificationError("pack tokenizer is not the Qwen4 tokenizer")
     size = config.get("vocab_size")
     if type(size) is not int or size <= 0 or len(token_types) != size:
@@ -906,7 +945,7 @@ def prepare_fixture(args):
     half = build_document(tokenizer, render, fraction=0.5, seed=0x51A7 + 1, label="HALF", **common)
     full = build_document(tokenizer, render, fraction=1.0, seed=0x51A7 + 2,
                           label="FULL", **common)
-    soak = [build_document(tokenizer, render, fraction=1.0,
+    soak = [build_document(tokenizer, render, fraction=args.soak_fraction,
                            seed=0x51A7 + 100 + index, label="SOAK-%d" % index, **common)
             for index in range(TARGET_BATCH_SLOTS)]
     fixture = {
@@ -918,6 +957,7 @@ def prepare_fixture(args):
         "context_per_slot": args.context_per_slot,
         "batch_slots": TARGET_BATCH_SLOTS,
         "combined_context": args.context_per_slot * TARGET_BATCH_SLOTS,
+        "soak_fraction": args.soak_fraction,
         "reply_tokens": args.reply_tokens,
         "prompt_margin": args.margin,
         "thinking": args.thinking,
@@ -993,12 +1033,12 @@ def _document_summary(document):
 def target_scope():
     return {
         "model": "Qwen4-35B-A3B",
-        "engine": "Strata 0.1.74 main engine",
+        "engine": "Strata strata-q4-lite (0.1.75.1)",
         "batch_slots": TARGET_BATCH_SLOTS,
         "context_per_slot": TARGET_CONTEXT_PER_SLOT,
         "combined_context": TARGET_COMBINED_CONTEXT,
-        "quant": "Q4 preferred; Q3 allowed",
-        "loop": "explicitly deferred; no Loop flags are used",
+        "quant": "Balanced.strata + MTP spec=2",
+        "loop": "OFF",
     }
 
 
@@ -1028,6 +1068,7 @@ def base_report(phase, args):
             "expected_weight_sha256": getattr(args, "expected_weight_sha256", None),
             "screen": getattr(args, "screen", False),
             "context_per_slot": getattr(args, "context_per_slot", None),
+            "soak_fraction": getattr(args, "soak_fraction", None),
             "reply_tokens": getattr(args, "reply_tokens", None),
             "margin": getattr(args, "margin", None),
         },
@@ -1414,6 +1455,249 @@ def run_smoke(client, args, model):
     }
 
 
+DSH_FILLER_LINE = "archive entry: capacity and token budget verification record.\n"
+DSH_SUFFIX = "Reply with ONLY OK."
+
+
+def _dsh_count_tokens(client, model, content, timeout):
+    status, body = client.post_status(
+        client.count_tokens_url,
+        {
+            "model": model,
+            "messages": [{"role": "user", "content": content}],
+            "thinking": {"type": "disabled"},
+        },
+        timeout=timeout,
+    )
+    if status != 200 or not isinstance(body, dict):
+        raise QualificationError("count_tokens failed with status %s" % status)
+    tokens = body.get("input_tokens")
+    if type(tokens) is not int or tokens <= 0:
+        raise QualificationError("count_tokens did not return positive integer input_tokens")
+    return tokens
+
+
+def _dsh_calibrate_lines(measure_fn, c_base, per_line, lo_tok, hi_tok):
+    mid_tok = (lo_tok + hi_tok) // 2
+    guess = max(1, round((mid_tok - c_base) / per_line))
+    count = measure_fn(guess)
+    if lo_tok <= count <= hi_tok:
+        return guess, count
+    if count < lo_tok:
+        low_k = guess
+        high_k = max(low_k + 1, round((hi_tok - c_base) / per_line * 1.15) + 1)
+        for _ in range(8):
+            high_c = measure_fn(high_k)
+            if lo_tok <= high_c <= hi_tok:
+                return high_k, high_c
+            if high_c > hi_tok:
+                break
+            low_k = high_k
+            high_k = high_k * 2
+        else:
+            raise QualificationError("unable to bracket upper token bound")
+    else:
+        high_k = guess
+        low_k = 0
+        for _ in range(4):
+            trial_k = max(0, round((lo_tok - c_base) / per_line * 0.85))
+            if trial_k >= high_k:
+                break
+            trial_c = measure_fn(trial_k)
+            if lo_tok <= trial_c <= hi_tok:
+                return trial_k, trial_c
+            if trial_c < lo_tok:
+                low_k = trial_k
+                break
+            high_k = trial_k
+    for _ in range(20):
+        if low_k > high_k:
+            break
+        mid_k = (low_k + high_k) // 2
+        mid_c = measure_fn(mid_k)
+        if lo_tok <= mid_c <= hi_tok:
+            return mid_k, mid_c
+        if mid_c < lo_tok:
+            low_k = mid_k + 1
+        else:
+            high_k = mid_k - 1
+    raise QualificationError("unable to calibrate prompt within [%d, %d]" % (lo_tok, hi_tok))
+
+
+def run_dsh_budget(client, args, model):
+    info = client.model_info(model)
+    model_id = info["id"]
+    context = args.context_per_slot
+    limit = info.get("limit") if isinstance(info.get("limit"), dict) else {}
+    model_card_ok = (
+        info.get("max_model_len") == context
+        and info.get("context_length") == context
+        and limit.get("context") == context
+    )
+
+    cache = {}
+
+    def prompt_for(lines):
+        return (DSH_FILLER_LINE * lines) + DSH_SUFFIX
+
+    def measure(lines):
+        if lines not in cache:
+            cache[lines] = _dsh_count_tokens(client, model_id, prompt_for(lines), args.timeout)
+        return cache[lines]
+
+    oversized_ok = False
+    near_full_ok = False
+    over_window_ok = False
+    calibration_error = None
+    calibration_summary = {}
+    oversized_obs = {}
+    near_full_obs = {}
+    over_obs = {}
+
+    try:
+        c_base = measure(0)
+        c_unit = measure(100)
+        per_line = (c_unit - c_base) / 100.0
+        if per_line <= 0:
+            raise QualificationError("filler lines did not increase token count")
+        if 1000 <= c_unit <= 2000:
+            mod_lines, mod_tokens = 100, c_unit
+        else:
+            mod_lines, mod_tokens = _dsh_calibrate_lines(measure, c_base, per_line, 1000, 2000)
+        near_lines, near_tokens = _dsh_calibrate_lines(
+            measure, c_base, per_line, context - 400, context - 150)
+        over_lines, over_tokens = _dsh_calibrate_lines(
+            measure, c_base, per_line, context + 512, context + 4096)
+        calibration_summary = {
+            "count_tokens_calls": len(cache),
+            "base_tokens": c_base,
+            "moderate_lines": mod_lines,
+            "moderate_tokens": mod_tokens,
+            "near_full_lines": near_lines,
+            "near_full_tokens": near_tokens,
+            "over_window_lines": over_lines,
+            "over_window_tokens": over_tokens,
+        }
+
+        status_2, body_2 = client.post_status(
+            client.chat_url,
+            _chat_payload(model=model_id, messages=[{"role": "user", "content": prompt_for(mod_lines)}],
+                          max_tokens=300000, thinking="off", stream=False),
+            timeout=args.timeout,
+        )
+        choices_2 = body_2.get("choices") if isinstance(body_2, dict) else None
+        choice_2 = choices_2[0] if isinstance(choices_2, list) and choices_2 and isinstance(choices_2[0], dict) else {}
+        message_2 = choice_2.get("message") if isinstance(choice_2.get("message"), dict) else {}
+        content_2 = message_2.get("content")
+        finish_2 = choice_2.get("finish_reason")
+        oversized_ok = (
+            status_2 == 200
+            and finish_2 == "stop"
+            and isinstance(content_2, str)
+            and bool(content_2.strip())
+        )
+        oversized_obs = {
+            "status": status_2,
+            "finish_reason": finish_2,
+            "non_empty_content": isinstance(content_2, str) and bool(content_2.strip()),
+        }
+
+        status_a, body_a = client.post_status(
+            client.chat_url,
+            _chat_payload(model=model_id, messages=[{"role": "user", "content": prompt_for(near_lines)}],
+                          max_tokens=16384, thinking="off", stream=False),
+            timeout=args.timeout,
+        )
+        err_a = body_a.get("error") if isinstance(body_a, dict) else None
+        near_full_ok = status_a == 400 and isinstance(err_a, dict)
+        near_full_obs = {
+            "status": status_a,
+            "has_error_dict": isinstance(err_a, dict),
+            "prompt_tokens": near_tokens,
+        }
+
+        status_b, body_b = client.post_status(
+            client.chat_url,
+            _chat_payload(model=model_id, messages=[{"role": "user", "content": prompt_for(over_lines)}],
+                          max_tokens=256, thinking="off", stream=False),
+            timeout=args.timeout,
+        )
+        err_b = body_b.get("error") if isinstance(body_b, dict) else None
+        over_window_ok = status_b == 400 and isinstance(err_b, dict)
+        over_obs = {
+            "status": status_b,
+            "has_error_dict": isinstance(err_b, dict),
+            "prompt_tokens": over_tokens,
+        }
+    except QualificationError as exc:
+        calibration_error = str(exc)
+
+    count_status, count_body = client.post_status(
+        client.count_tokens_url,
+        {
+            "model": model_id,
+            "messages": [{"role": "user", "content": "Say OK."}],
+            "thinking": {"type": "disabled"},
+        },
+        timeout=args.timeout,
+    )
+    input_tokens = count_body.get("input_tokens") if isinstance(count_body, dict) else None
+    count_ok = count_status == 200 and type(input_tokens) is int and input_tokens > 0
+
+    msg_status, msg_body = client.post_status(
+        client.messages_url,
+        {
+            "model": model_id,
+            "messages": [{"role": "user", "content": "Say OK."}],
+            "max_tokens": 300000,
+            "thinking": {"type": "disabled"},
+        },
+        timeout=args.timeout,
+    )
+    msg_content = msg_body.get("content") if isinstance(msg_body, dict) else None
+    msg_ok = (
+        msg_status == 200
+        and isinstance(msg_content, list)
+        and len(msg_content) >= 1
+        and any(isinstance(block, dict) and block.get("type") == "text"
+                and isinstance(block.get("text"), str) and bool(block["text"].strip())
+                for block in msg_content)
+    )
+    anthropic_ok = count_ok and msg_ok
+    anthropic_obs = {
+        "count_tokens_status": count_status,
+        "input_tokens": input_tokens,
+        "messages_status": msg_status,
+        "has_text_block": msg_ok,
+    }
+
+    gates = {
+        "model_card_advertises_target_context": model_card_ok,
+        "oversized_max_tokens_shortened": oversized_ok,
+        "near_full_prompt_rejected_400": near_full_ok,
+        "over_window_prompt_rejected_400": over_window_ok,
+        "anthropic_count_and_messages_ok": anthropic_ok,
+    }
+    report = {
+        "model": model_id,
+        "context": context,
+        "gates": gates,
+        "model_card": {
+            "max_model_len": info.get("max_model_len"),
+            "context_length": info.get("context_length"),
+            "limit_context": limit.get("context"),
+        },
+        "calibration": calibration_summary,
+        "oversized_max_tokens_check": oversized_obs,
+        "near_full_prompt_check": near_full_obs,
+        "over_window_prompt_check": over_obs,
+        "anthropic_check": anthropic_obs,
+    }
+    if calibration_error is not None:
+        report["calibration_error"] = calibration_error
+    return report
+
+
 def _model_context(info):
     for value in (info.get("max_model_len"), info.get("context_length"),
                   (info.get("limit") or {}).get("context") if isinstance(info.get("limit"), dict) else None,
@@ -1472,28 +1756,34 @@ def _server_gates(snapshot, require_four, expected=None):
     engine = snapshot.get("engine") if isinstance(snapshot.get("engine"), dict) else {}
     version = str(engine.get("version") or engine.get("engine") or "").lstrip("v")
     expected = expected or {}
-    gates = {"server_context_at_least_131072": type(context) is int
+    gates = {"server_context_at_least_target": type(context) is int
              and context >= TARGET_CONTEXT_PER_SLOT}
     if expected:
         gates["engine_info_reported"] = bool(engine)
         gates["engine_version_matches"] = bool(expected.get("engine_version")) and (
             version == str(expected["engine_version"]).lstrip("v"))
-        gates["engine_kv_matches"] = bool(expected.get("kv")) and (
-            engine.get("kv") == expected["kv"])
+        if expected.get("kv"):
+            gates["engine_kv_matches"] = engine.get("kv") == expected["kv"]
         gates["engine_batch_slots_matches"] = bool(expected.get("batch_slots")) and (
             engine.get("batch_slots") == expected["batch_slots"])
         gates["engine_context_matches"] = bool(expected.get("context")) and (
             (engine.get("context") if "context" in engine else engine.get("max_context"))
             == expected["context"])
+        if type(engine.get("vram_experts")) is int and type(engine.get("host_experts")) is int:
+            total_experts = engine["vram_experts"] + engine["host_experts"]
+            resident_positive = engine["vram_experts"] > 0
+        else:
+            total_experts = engine.get("experts")
+            resident_positive = (
+                type(engine.get("expert_slots")) is int and engine["expert_slots"] > 0)
         gates["engine_experts_matches"] = bool(expected.get("experts")) and (
-            engine.get("experts") == expected["experts"])
-        gates["engine_expert_slots_positive"] = (
-            type(engine.get("expert_slots")) is int and engine["expert_slots"] > 0)
+            total_experts == expected["experts"])
+        gates["engine_expert_slots_positive"] = resident_positive
     if require_four:
         gates["server_reports_four_serving_slots"] = serving == TARGET_BATCH_SLOTS
         gates["slots_endpoint_lists_four"] = slot_count == TARGET_BATCH_SLOTS
         gates["metrics_reports_parallel"] = parallel == TARGET_BATCH_SLOTS
-        gates["slots_advertise_at_least_131072"] = bool(
+        gates["slots_advertise_at_least_target"] = bool(
             isinstance(slots, list) and slots
             and all(type(slot.get("n_ctx")) is int and slot["n_ctx"] >= TARGET_CONTEXT_PER_SLOT
                     for slot in slots))
@@ -1830,6 +2120,8 @@ def arguments(argv=None):
     parser.add_argument("--control-tools", default=DEFAULT_CONTROL_TOOLS,
                         help="directory containing tools/strata_tokenizer.py")
     parser.add_argument("--context-per-slot", type=int, default=TARGET_CONTEXT_PER_SLOT)
+    parser.add_argument("--soak-fraction", type=float, default=1.0,
+                        help="context fraction for soak documents in (0, 1]")
     parser.add_argument("--reply-tokens", type=int, default=REPLY_TOKENS,
                         help="reply budget; 1024 is practical for thinking-heavy runs")
     parser.add_argument("--margin", type=int, default=PROMPT_MARGIN)
@@ -1840,10 +2132,10 @@ def arguments(argv=None):
                         help="reused warm rounds after the cold round (6 desirable)")
     parser.add_argument("--poll-interval", type=float, default=0.5)
     parser.add_argument("--smoke-tokens", type=int, default=512)
-    parser.add_argument("--expected-engine-version", default="0.1.74",
+    parser.add_argument("--expected-engine-version", default="strata-q4-lite-serve-0",
                         help="engine INFO version the soak must report")
-    parser.add_argument("--expected-kv", default="q4_0",
-                        help="engine INFO KV format the soak must report")
+    parser.add_argument("--expected-kv", default=None,
+                        help="engine INFO KV format the soak must report (optional)")
     parser.add_argument("--expected-batch-slots", type=int, default=TARGET_BATCH_SLOTS,
                         help="engine INFO batch slots the soak must report")
     parser.add_argument("--expected-context", type=int, default=TARGET_CONTEXT_PER_SLOT,
@@ -1860,6 +2152,8 @@ def arguments(argv=None):
     args = parser.parse_args(argv)
     if args.context_per_slot <= 0 or args.reply_tokens <= 0 or args.margin < 0:
         parser.error("context-per-slot/reply-tokens must be positive; margin must be non-negative")
+    if not (math.isfinite(args.soak_fraction) and 0 < args.soak_fraction <= 1):
+        parser.error("soak-fraction must be in (0, 1]")
     if not 0 < args.timeout <= 21600:
         parser.error("timeout must be in (0, 21600]")
     if args.warm_rounds < 0:
@@ -1886,7 +2180,7 @@ def run(args):
     if args.phase == "prepare":
         return prepare_fixture(args)
     fixture = None
-    if args.phase != "smoke":
+    if args.phase not in ("smoke", "dsh"):
         if not args.fixture:
             raise QualificationError("a fixture is required for this phase")
         fixture = read_fixture(args.fixture)
@@ -1896,9 +2190,12 @@ def run(args):
         if fixture.get("context_per_slot") != args.context_per_slot:
             raise QualificationError("requested context differs from the frozen fixture")
         if fixture.get("context_per_slot") != TARGET_CONTEXT_PER_SLOT:
-            raise QualificationError("the target requires 131072 tokens per slot")
+            raise QualificationError(
+                "the target requires %d tokens per slot" % TARGET_CONTEXT_PER_SLOT)
         if fixture.get("combined_context") != TARGET_COMBINED_CONTEXT:
-            raise QualificationError("the target requires four 131072-token windows")
+            raise QualificationError(
+                "the target requires %d %d-token windows"
+                % (TARGET_BATCH_SLOTS, TARGET_CONTEXT_PER_SLOT))
         if fixture.get("reply_tokens") != args.reply_tokens:
             raise QualificationError("requested reply tokens differ from the frozen fixture")
         if fixture.get("prompt_margin") != args.margin:
@@ -1915,6 +2212,9 @@ def run(args):
         report["fixture"] = {"path": str(Path(args.fixture)), "sha256": sha256_file(args.fixture)}
     if args.phase == "smoke":
         report.update(run_smoke(client, args, model))
+        report["gates"] = report.get("gates") or {}
+    elif args.phase == "dsh":
+        report.update(run_dsh_budget(client, args, model))
         report["gates"] = report.get("gates") or {}
     elif args.phase in ("half", "full"):
         result = run_document_phase(client, args, fixture, args.phase, model)

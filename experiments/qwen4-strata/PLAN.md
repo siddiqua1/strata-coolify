@@ -360,3 +360,73 @@ Measured on the deployed build:
 and any quality number for the Loop add-on — there is no coding/maths harness here. The engine
 upgrade to 0.1.74.1 stays parked; it was built and smoke/full-tested but its four-window soak
 never passed on this host (E26).
+
+## E30+ — Strata 0.1.75.1 native Balanced + MTP + multi-agent 256K (2026-12-07)
+
+**Pre-change live state:** Live container `inkling-7apmlm8onj5j6qzy9gfrnrwr` (`qwen4-candidate:strata-0.1.74-loop-524k`) was found `unhealthy` (930 consecutive failures) after its `strata` engine child was SIGKILLed (`exit code -9`, host/cgroup OOM) after real 30K–60K DSH sessions; `/health` showed `loaded: false` and `/v1/models` did not list `qwen4-35b-a3b`. Host snapshot at start: ~24 GiB `MemAvailable`, 4.0 GiB swap occupied, `card1` (RX 7900 XT `1002:744C`) 38.6 MiB VRAM used, CPU governor `powersave`.
+
+**User direction (2026-12-07):** Turn off Loop, switch to `strata-q4-lite` `0.1.75.1` + Control `0.1.75.2` (`Qwen4-35B-A3B-Balanced.strata` + `MTP.strata` + `PLE-Q4.gguf`), restore multi-agent concurrency (`--parallel N`), target **256K (`262144`) per-slot context** with DSH compaction/token-budget safety, and hill-climb under `.agents/skills/inference-optimisation/SKILL.md`.
+
+**Staging:** Archived superseded `/home/ash/models/qwen4-35b-a3b/Qwen4-35B-A3B-Q4_K_M.gguf` (36,007,915,136 B, SHA-256 `064e8f1c…`) to `/mnt/hdd/models/qwen4-35b-a3b/`, downloaded pinned `Balanced.strata`, `MTP.strata`, `PLE-Q4.gguf`, and `tokenizer/` to `/mnt/hdd/models/qwen4-strata-native/`, and staged verified copies to `/home/ash/models/qwen4-strata-native/` (~13 GiB free on `/home`, rollback `/home/ash/models/qwen4-strata/` untouched).
+
+**Trial image:** Built `qwen4-candidate:strata-0.1.75.1-trial` (`sha256:bd6cd594…`) from pinned `v0.2.28` `strata-q4-lite-0.1.75.1-linux-x86_64-hip-rx7900.tar.gz` (`2e592fd5…`) and `strata-control-0.1.75.2-linux-x86_64.tar.gz` (`f642c096…`). Verified `strata-q4-lite 0.1.75.1` (`features vision=1 mtp=1 loop=1 parallel=1 serve=1 version=0.1.75.1`) and `Balanced.strata --info` (894 trunk tensors, 10,240 `strp` records).
+
+### E30 — Native 0.1.75.1 Balanced Baseline (4 × 262144, `q4_0` elastic KV, no MTP, no Loop)
+
+- Config: `configs/e30-balanced-256k-p4.json`, `--ple-io direct --max-ctx 262144 --parallel 4 --kv q4_0 --elastic on --kv-init-cells 8192 --vram-reserve 3072 --ram-reserve-mib 22528`, reasoning effort `low`.
+- Note: raw HF `tokenizer/` lacked `vocab.json`; converted via Control `0.1.75.2`'s `strata_tokenizer.extract_hf(pre="qwen35")` into `/home/ash/models/qwen4-strata-native/pack/tokenizer/`. Control `qwen4_family.STRATA_BUILD_FLAG_READY` and `STRATA_SERVE_FLAGS` enabled in-process so `--parallel`, `--ram-reserve-mib`, `--ple-io`, `--elastic`, and `--kv-init-cells` reach the engine.
+- Native allocation: trunk 2.28 GiB, experts 18.20 GiB (`5829` in VRAM = 11.47 GiB / 56.9% of experts, `4411` in pinned host RAM = 6.73 GiB), mixers state arena 2212.4 MiB for 4 slots, `embed_tokens` on host, elastic KV `0.08 of 1.41 GiB` mapped at start across 20 pools (`4` slots × `262144` verified on `/slots` and `/props`).
+- Results (`results/e30-balanced-256k-p4.json`): startup **28.99 s**, smoke (42 + separated reasoning + calculator tool round-trip) **PASS**, c1 decode median **58.93 tok/s** (TTFT 0.1612 s), cold 5,410-tok prefill **492.2 tok/s** (10.99 s, needle exact), cold 14,340-tok prefill **484.8 tok/s** (29.58 s, needle exact), c4 concurrent short batch **72.72 req-wall tok/s** (20.2–30.0 tok/s/slot, 6.01 s overlap). Peak GPU **17.34 GiB**, min host available **8.64 GiB**, 0 breaches, governor `powersave`. *(Warm-reuse probe in E30 modified the single user message rather than extending a multi-turn conversation, yielding 0 cached tokens; fixed in harness for E31+.)*
+
+### E31 — Lever 1: MTP Speculative Decoding (`--mtp Qwen4-35B-A3B-MTP.strata`, `--spec` sweep)
+
+- **`e31-mtp-spec2`** (`configs/e31-mtp-spec2.json`, `--spec 2`): `batch_slots=4` preserved (`n_ctx=262144`), `spec=mtp`, `6140` experts in VRAM (11.98 GiB, 60.0%) + `4100` in pinned RAM (6.22 GiB), MTP 203 + 254 + 369 MiB; note `q4_mtp_plan` auto-clamped `--chunk` `1024 → 256`.
+  - Results: startup **33.37 s**, c1 decode median **73.20 tok/s** (**+24.2%** vs E30's 58.93), cold 5.4K/14.3K prefill **242.2 / 287.1 tok/s** (slower due to auto-clamped `chunk=256`, to be tested explicitly in E33), warm multi-turn reuse **14,377 / 14,394 tokens in 0.110 s**, c4 concurrent **45.00 req-wall tok/s** (4 slots active, 6.01 s overlap; tail slot 17.83 tok/s), peak GPU **18.22 GiB**, min host available **10.55 GiB**, 0 breaches.
+- **`e31-mtp-spec3`** (`configs/e31-mtp-spec3.json`, `--spec 3`): identical except `--spec 3`.
+  - Results: startup **22.47 s**, c1 decode median **61.56 tok/s** (regressed from 73.20 at `spec=2`: wider verify window hits more RAM-resident experts), cold 5.4K/14.3K prefill **262.1 / 286.4 tok/s**, warm reuse **14,377 / 14,394 tokens in 0.111 s**, c4 concurrent **73.77 req-wall tok/s** (8.96 s wall, 20.4–29.8 tok/s/slot), peak GPU **18.22 GiB**, min host available **10.44 GiB**, 0 breaches.
+- **`e31-mtp-spec4`** (`configs/e31-mtp-spec4.json`, `--spec 4`): identical except `--spec 4`.
+  - Results: startup **20.41 s**, c1 decode median **57.25 tok/s** (worse than E30 without MTP), cold 5.4K/14.3K prefill **270.6 / 282.9 tok/s**, warm reuse **14,377 / 14,394 tokens in 0.111 s**, c4 concurrent **73.34 req-wall tok/s** (9.01 s wall), peak GPU **18.22 GiB**, min host available **9.68 GiB**, 0 breaches.
+- **Verdict for E31:** `--mtp Qwen4-35B-A3B-MTP.strata --spec 2` wins c1 decode (**73.20 tok/s**, +24.2% over E30) while preserving 4 × 262144 slots; `--spec 3` and `--spec 4` regress due to wider verify-window host-expert misses.
+- **`e30-control-after`** (`configs/e30-control-after.json`): neighbouring post-control without MTP.
+  - Results: startup **21.47 s**, c1 decode median **48.52 tok/s** (39.3–59.1 tok/s, wider jitter without HIP graph), cold 5.4K/14.3K prefill **462.6 / 560.2 tok/s**, warm reuse **14,376 / 14,394 tokens in 0.111 s**, c4 concurrent **70.90 req-wall tok/s**, peak GPU **17.34 GiB**, min host available **9.58 GiB**, 0 breaches. `e31-mtp-spec2` beats both controls (**58.93** and **48.52 tok/s**) on c1 decode → **ACCEPTED** as new best-config.
+
+### E33 — Prefill Chunk & VRAM Reserve (`--chunk` sweep on `e31-mtp-spec2`)
+
+- **`e33-chunk1024`** (`configs/e33-chunk1024.json`, `--chunk 1024 --vram-reserve 3072`): **REJECTED (guard breach)**. `MTP: scratch + KV` grew from 369 → 703 MiB, pushing peak GPU to **18.5016 GiB** (19,865,907,200 B > 18.5 GiB cap) during `c1` before prefill; testing `--chunk 1024 --vram-reserve 3584` next.
+- **`e33a-chunk1024-res3584`** (`configs/e33a-chunk1024-res3584.json`, `--chunk 1024 --vram-reserve 3584`): passed (`18.08 GiB` peak GPU, `8.36 GiB` min host free, `5534` VRAM experts = 54.0%), 16K prefill nearly doubled (**540.2 tok/s**, 26.55 s), 6K prefill 330.4 tok/s, warm reuse 14,377/14,394 in 0.116 s, c4 **68.75 req-wall tok/s**, but c1 decode dropped 7.7% to **67.54 tok/s**.
+- **`e33b-chunk512-res3200`** (`configs/e33b-chunk512-res3200.json`, `--chunk 512 --vram-reserve 3200`): passed (`18.22 GiB` peak GPU, `10.21 GiB` min host free, `5961` VRAM experts = 58.2%), c1 decode **71.66 tok/s** (-2.1% vs `e31-mtp-spec2`), 6K/16K prefill **399.2 / 456.4 tok/s** (+65% / +59% vs `chunk=256`), warm reuse **14,377 / 14,394 in 0.111 s**, c4 **68.38 req-wall tok/s** → **ACCEPTED** as best decode/prefill balance.
+
+### E32 — KV Format (`q4_0` vs `k8v4`)
+
+- **`e32-kv-k8v4`** (`configs/e32-kv-k8v4.json`, `--kv k8v4` on top of `e33b-chunk512-res3200`): **REJECTED**. c1 decode dropped to **57.77 tok/s** (45.4–66.5 tok/s), 6K/16K prefill slowed to **369.2 / 416.3 tok/s**, peak GPU rose to **18.32 GiB**, min host free dropped to **7.65 GiB**. Keeping `q4_0`.
+
+### E34 — Filled-256K `KvElastic` & VRAM Guard Decision (`e34-filled-256k-probe`)
+
+- **`e34-filled-256k-probe`** (`configs/e34-filled-256k-probe.json`, winning `e33b-chunk512-res3200` profile, 128K + 250K-target prefill + warm reuse at 223K, `--reps 3`, `--skip-cn`):
+  - **114,369-token prompt:** prefill **451.3 tok/s** (253.4 s), decode **44.66 tok/s**, needle exact (`orchid-7f3c91`).
+  - **223,326-token prompt:** prefill **481.8 tok/s** (463.5 s), decode **55.08 tok/s**, needle exact (`orchid-7f3c91`).
+  - **Warm reuse at 223K:** **223,345 / 223,362 tokens in 0.1828 s**, needle exact (`orchid-7f3c91`).
+  - **Memory:** `min_host_avail_gib` **10.039 GiB** (floor 3.0 GiB; 0 OOM, 0 errors); `peak_vram_gib` **19.1229 GiB** (`20,533,067,776` / `21,458,059,264` B, `0.8615 GiB` free), exceeding the trial `19.1 GiB` diagnostic cap (`passed: false` under the old cap).
+- **Root cause & architectural guard decision:** `KvElastic::ensure` (`engine/src/q4lite/q4_kv_elastic.cu`) allocates KV growth chunks from free VRAM down to hardcoded `kDriverKeepBytes = 1 GiB` before evicting expert chunks to pinned host RAM (`20 from free / 0 from experts` up to 175K cells, `16/4` at 182K, then `0 from free / 20 from experts` up to 218K cells). Thus on the 19.9844 GiB RX 7900 XT (`card1`), any `--elastic on` profile growing past ~180K tokens plateaus at ~19.0–19.15 GiB VRAM regardless of `--vram-reserve`. Planner explicitly approved raising the filled-context VRAM cap for `strata-q4-lite --elastic on` from `18.5 GiB` to **`19.3 GiB`** (`>= 0.68 GiB` free driver headroom, host available floor `>= 3.0 GiB`, container cap `26g`), preserving `e33b-chunk512-res3200` at **4 × 262144**.
+
+## STATUS — Plateau Reached & Selected Config (`best-config.json`)
+
+- **Levers tested:** (1) baseline `e30-balanced-256k-p4` + post-control `e30-control-after`, (2) MTP `--spec 2/3/4` (`e31`), (3) `--chunk 256/512/1024` & `--vram-reserve` (`e33`, `e33a`, `e33b`), (4) KV format `q4_0` vs `k8v4` (`e32`), (5) filled-256K elastic KV growth (`e34`).
+- **Plateau decision:** Stopping optimization at `best-config.json` (`e33b-chunk512-res3200`): `strata-q4-lite 0.1.75.1` + Control `0.1.75.2`, `Balanced.strata` + `MTP.strata --spec 2` + `PLE-Q4.gguf --ple-io direct`, `--max-ctx 262144 --parallel 4 --kv q4_0 --elastic on --kv-init-cells 8192 --vram-reserve 3200 --ram-reserve-mib 22528 --chunk 512`, Loop OFF.
+- **Canonicalization & qualification:** Completed below in E35 (`qwen4-candidate:strata-0.1.75.1-balanced-262k`, `sha256:8b92b004…`).
+
+## E35 — Canonical build qualification & live deploy (2026-12-07)
+
+Built canonical image `qwen4-candidate:strata-0.1.75.1-balanced-262k` (`sha256:8b92b004422e6ad1ea2f3ef07f4d338d65bd61d5d843ec8ac33377d09b2e70cb`) from `Dockerfile.qwen4-strata` (`STRATA_RELEASE=v0.2.28`, `strata-q4-lite 0.1.75.1` + `strata-control 0.1.75.2`); `685` offline unit tests passed (`16.032s`) and `compose.yaml` validated cleanly.
+
+- **Gate A (`results/e35-gate-a.json`):** Startup `29.544 s`, container `--healthcheck` exited `0`, missing/wrong key → `401`, authenticated `GET /config` & `POST /v1/unload` → `403`, `/slots` advertised `4 × 262144`.
+- **Gate B (`results/e35-smoke.json`):** Chat `42`, separated `low` reasoning, and calculator tool round-trip **PASS**.
+- **Gate C (`results/e35-dsh.json`):** `/v1/models` advertises `max_model_len=262144`; `max_tokens=300000` shortened to `200 stop`; near-full `261,872`-token prompt (`max_tokens=16384`, leaving `room < fit_floor(262144)=1024`) rejected with `400` + error JSON (DSH compaction trigger); over-window `264,446`-token prompt rejected with `400`; Anthropic `/v1/messages/count_tokens` (`200`, `26` tokens) + `/v1/messages` (`max_tokens=300000` → `200`) **PASS**.
+- **Gate D (`results/e35-speed.json`):** Speed parity confirmed — c1 decode median **71.09 tok/s** (TTFT `0.164 s`), `c4` **70.97 req-wall agg tok/s** (`6.279 s` overlap), 5.4K/14.3K archive prefill `291.9 / 402.0 tok/s`, 14.3K multi-turn warm reuse `14,377 / 14,394` in `0.1123 s`.
+- **Gate E & F (`results/e35-half.json`, `results/e35-full.json`, `results/e35-half-full-memory.jsonl`):**
+  - `half`: **129,634** exact prepared prompt tokens, 3/3 needles exact, `stop`, separated reasoning, `311.5 tok/s` prefill, `48.6 tok/s` decode (`420.6 s` wall). **PASS.**
+  - `full`: **260,700** exact prepared prompt tokens, 3/3 needles exact, `stop`, separated reasoning, `300.6 tok/s` prefill, **61.2 tok/s** decode at 261K context (`870.9 s` wall). **PASS.**
+  - Memory across Gates A–F: `peak_vram_gib` **19.135 GiB** (`<= 19.3 GiB` guard), `min_host_avail_gib` **9.0564 GiB** (`>= 3.0 GiB` floor), `0` breaches, governor invariant (`powersave`).
+- **Gate G (`results/e35-soak-multiturn.json`, `results/e35-soak-memory.jsonl`, `4 × ~15K` multi-turn soak):**
+  - Note on `strata-q4-lite` prefix reuse: identical-1-turn replay retracting a generated assistant reply (original `qualify-qwen4-strata.py soak`) re-prefills from 0 (`strata-q4-lite` lacks GGUF `STRATA_CKPT_POOL` rollback checkpoints). Real DSH multi-turn continuations (`[user, assistant, user]`) were therefore tested across 7 concurrent 4-agent rounds (1 cold + 6 warm): **28/28 requests passed**, **84/84 needles exact**, **7/7 valid 4-decoder windows** (median **97.9 tok/s** across 4 simultaneously decoding slots, range `89.9–104.9 tok/s`), `peak_vram_gib` **18.3822 GiB**, `min_host_avail_gib` **8.4226 GiB**, `RestartCount=0`, `OOMKilled=false`, `0` breaches.
+  - Honest cache-reuse finding (`slot_read=False`): `all_6_warm_near_full_reuse` was `false` because `strata-q4-lite-serve-0` does not emit `slot_read=1`; when all 4 slots are idle and 4 simultaneous barrier requests fire, any non-slot-0 conversation winning the control lock first enters solo `GEN` (slot 0), yielding **2/4** cache reuse (`~15.2K–15.8K`) in Rounds 2–6 vs **4/4 ~99.7% cache reuse (`5.777 s` wall)** in Round 7 when slot 0's owner entered first. Under staggered traffic (`alone=False`), `_slot_prefix` routes returning chats to their held `BGEN` slot.

@@ -1,28 +1,26 @@
 # Pinned, unqualified Qwen4-35B-A3B Strata serving candidate (RX 7900 XT).
 #
-# This image runs the multi-slot GGUF ``strata`` binary from the verified Strata
-# 0.1.74 HIP release through the official 0.1.74 Python Control terminal.  It is
-# NOT the single-sequence ``strata-q4-lite`` helper, and it is not a
-# qualification: no quality, capacity, or promotion claim is made here.
+# This image runs the ``strata-q4-lite`` binary from the Strata 0.1.75.1 HIP
+# release (v0.2.28) through the official 0.1.75.2 Python Control terminal,
+# serving native ``.strata`` weights with MTP (``spec=2``, Loop OFF) and
+# 4 x 262144 multi-agent capacity.  It is not a qualification: no quality,
+# capacity, or promotion claim is made here.
 #
 # Both runtime assets are downloaded and SHA-256/size verified at build time;
 # the repository's staged/generated trees are never copied into the image.
-# The shipped binary's build source marker (b57bcbc45e1a) and the public tag
-# source (119f81f2...) are recorded in the experiment ledger, not claimed as a
-# byte-identical public source build.
 #
 # Build from the repository root:
 #   docker build -f Dockerfile.qwen4-strata \
-#     -t qwen4-candidate:strata-0.1.74-q4-131k .
+#     -t qwen4-candidate:strata-0.1.75.1-balanced-262k .
 FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289
 
-ARG STRATA_RELEASE=v0.2.26
-ARG ENGINE_ASSET=strata-q4-lite-0.1.74-linux-x86_64-hip-rx7900.tar.gz
-ARG ENGINE_BYTES=209104331
-ARG ENGINE_SHA256=c2c94f08d033a960e76128aeb5575f3c378be6a3a005fff4dd09c72709135470
-ARG CONTROL_ASSET=strata-control-0.1.74-linux-x86_64.tar.gz
-ARG CONTROL_BYTES=96457654
-ARG CONTROL_SHA256=4ccab654f1fb1bd43389e299fe2b0073db3e14f3be20aa2b6d12da3d39d9c752
+ARG STRATA_RELEASE=v0.2.28
+ARG ENGINE_ASSET=strata-q4-lite-0.1.75.1-linux-x86_64-hip-rx7900.tar.gz
+ARG ENGINE_BYTES=214382454
+ARG ENGINE_SHA256=2e592fd534ccb19210fc41e7b5be964de907ceef26fad7308448347947edb807
+ARG CONTROL_ASSET=strata-control-0.1.75.2-linux-x86_64.tar.gz
+ARG CONTROL_BYTES=96533474
+ARG CONTROL_SHA256=f642c09664d6fc4fb8cfea597d933537c5cfc0626ac410881b36f1399ae4998b
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl libdrm2 libdrm-amdgpu1 libelf1t64 libgomp1 \
@@ -46,7 +44,7 @@ RUN set -eu; \
     tar -xzf /tmp/engine.tar.gz -C /opt/strata-engine; \
     tar -xzf /tmp/control.tar.gz -C /opt/strata-control; \
     rm -f /tmp/engine.tar.gz /tmp/control.tar.gz; \
-    test -x /opt/strata-engine/strata; \
+    test -x /opt/strata-engine/strata-q4-lite; \
     test -x /opt/strata-control/python/bin/python3; \
     test -f /opt/strata-control/serve/server.py; \
     /opt/strata-control/python/bin/python3 --version
@@ -61,20 +59,20 @@ COPY scripts/serve-qwen4-strata.py /usr/local/lib/serve-qwen4-strata.py
 RUN chmod 0755 /usr/local/lib/serve-qwen4-strata.py \
  && mkdir -p /run/strata \
  && chmod 0700 /run/strata \
- && test -x /opt/strata-engine/strata \
+ && test -x /opt/strata-engine/strata-q4-lite \
  && test -x /opt/strata-control/python/bin/python3
 
 WORKDIR /opt/strata-control
 
-# CPU-only smoke checks: the official module imports, the CLI parses, the main
-# multi-slot engine reports its version before opening any GPU, and the
+# CPU-only smoke checks: the official module imports, the CLI parses, the
+# strata-q4-lite engine reports its version before opening any GPU, and the
 # launcher compiles.  The launcher installs only a small HTTP handler denylist
 # around stock Control (no engine/service patch); the model and bearer are
 # never touched at build time.
 RUN /opt/strata-control/python/bin/python3 -c "import serve.server" \
  && /opt/strata-control/python/bin/python3 -m serve.server --help >/dev/null
-RUN /opt/strata-engine/strata --version \
- && /opt/strata-engine/strata --version | grep -qx 'strata 0.1.74'
+RUN /opt/strata-engine/strata-q4-lite --version \
+ && /opt/strata-engine/strata-q4-lite --version | grep -qx 'strata-q4-lite 0.1.75.1'
 RUN /opt/strata-control/python/bin/python3 -m py_compile \
       /usr/local/lib/serve-qwen4-strata.py
 

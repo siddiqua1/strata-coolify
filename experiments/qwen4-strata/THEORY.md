@@ -38,3 +38,30 @@ The four-request native window logged257windows, average3.96rows, **20.18ms/wind
 General decode lower-bound accounting must sum GPU active bytes/GPU bandwidth, host executed bytes/host bandwidth and transfers/PCIe bandwidth, with overlap only if demonstrated. Long-context and batch ceilings remain unquantified until actual sparse-KV read traffic and batch expert union are known.
 
 Practical prefill ≈ 0.5 × measured GEMM FLOP/s / (2×active linear parameters + attention + recurrent overhead). With fresh GEMM this numerator is **44.0465 TFLOP/s**. Qwen4 QSA is indexed/sparse, so blindly assuming a dense read of every historical K/V cell would produce the wrong context-dependent ceiling. Actual dense/active expert bytes, host misses, batch expert union and sparse attention traffic remain to quantify from the prepared target and runtime. No numeric tok/s, TTFT, startup ceiling or percent-of-ceiling is claimed yet. This uncertainty is explicitly not substituted with throughput estimates from another GPU.
+
+## Native Balanced (`strata-q4-lite` 0.1.75.1) + MTP + 256K Ceilings (2026-12-07)
+
+Target: `Qwen4-35B-A3B-Balanced.strata` (22,636,199,936 B / 21.08 GiB; `strata-q4-lite --info`: 894 trunk tensors, 10,240 `strp` records where 70% of expert bytes capture 90.85% of hit mass) + `Qwen4-35B-A3B-MTP.strata` (375,226,368 B / 0.35 GiB) + `Qwen4-35B-A3B-PLE-Q4.gguf` (11,520,226,288 B / 10.73 GiB, direct NVMe I/O), Loop OFF, `--max-ctx 262144`, `--parallel N` (target 2–4).
+
+### Per-slot KV & state at 262,144 tokens (10 QSA layers, 2 KV heads, head_dim 256, 30 GDN layers)
+
+| KV format | Bytes/token (KV + 1280 B indexer) | Full 262,144-token slot (incl. ~60 MiB GDN) | Idle `--elastic on --kv-init-cells 8192` |
+|---|---:|---:|---:|
+| `q4_0` | 7,040 | **1.78 GiB** (1.91 GB) | ~115 MiB/slot |
+| `k8v4` | 9,440 | **2.36 GiB** (2.54 GB) | ~134 MiB/slot |
+| `int8` | 11,840 | **2.95 GiB** (3.17 GB) | ~152 MiB/slot |
+
+With `Balanced.strata` experts (~18.2 GiB) + trunk/dense (~2.9 GiB) on a 20 GiB RX 7900 XT (3072 MiB VRAM reserve → ~16.8 GiB usable before KV/graphs), ~12–13 GiB of hot experts fit in VRAM at startup (~80–85% hit mass per `strp` curve) while the remaining ~5–6 GiB sit in pinned host RAM (well below the 26 GiB container cap, unlike GGUF's 16.25 GiB arena + 5× upfront KV).
+
+### All-GPU upper bounds (`ceiling.py`, 647.67 GB/s VRAM, 88.09 TFLOP/s FP16, MFU 0.5)
+
+*(Upper bound assuming all-GPU active weights; real hybrid decode is further lowered by the ~10–15% cold expert fraction read over 48.96 GB/s host RAM / 28.04 GB/s PCIe, and prefill by GDN/QSA kernel efficiency.)*
+
+| Metric | 4K | 16K | 128K | 256K |
+|---|---:|---:|---:|---:|
+| c1 decode ceiling (no MTP) | 216 tok/s | 210 tok/s | 166 tok/s | 134 tok/s |
+| c1 decode ceiling (MTP `spec=2`, est. accept 2.2) | 289 tok/s | 284 tok/s | 245 tok/s | 211 tok/s |
+| c1 decode ceiling (MTP `spec=3`, est. accept 2.6) | 287 tok/s | 283 tok/s | 249 tok/s | 219 tok/s |
+| c3 aggregate ceiling (no MTP) | 1381 tok/s | 1301 tok/s | 844 tok/s | 603 tok/s |
+| c4 aggregate ceiling (no MTP) | 2156 tok/s | 2012 tok/s | 1236 tok/s | 858 tok/s |
+| Practical prefill ceiling | 6314 tok/s | 5518 tok/s | 2535 tok/s | 1567 tok/s |

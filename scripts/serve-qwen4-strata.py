@@ -2,18 +2,16 @@
 """Prepare and launch the pinned, unqualified Qwen4-35B-A3B Strata candidate.
 
 This is a candidate, not a qualification.  The image is built from the pinned
-Strata 0.1.74 HIP release and the official 0.1.74 Python Control terminal; the
-serving process is the multi-slot GGUF ``strata`` binary (not the single-
-sequence ``strata-q4-lite`` helper) driven by the official ``serve.server``.
+Strata v0.2.28 release (``strata-q4-lite`` 0.1.75.1 HIP engine and official
+0.1.75.2 Python Control terminal); the serving process is ``strata-q4-lite``
+driven by the official ``serve.server``, running the ``e33b-chunk512-res3200``
+4 x 262144 multi-slot profile with MTP (``spec=2``) and Loop OFF.
 
 The launcher owns the fixed initial profile, the mounted model layout, the
 private run config, the exact CLI host/port, and the startup checks.  It is not
 a general tuning interface: the profile is a property of this file, and a
 startup environment that tries to override it fails closed.  Only ``API_KEY``
-(the bearer), ``ROCR_VISIBLE_DEVICES`` (pinned to GPU 0), and
-``STRATA_SLOT_RAM_RESERVE_GIB`` (pinned to 3) are accepted.  Strata's own Loop
-add-on is part of this candidate (one slot, T=2: every thinking request runs the
-recurrent core twice); MTP is not.
+(the bearer) and ``ROCR_VISIBLE_DEVICES`` (pinned to GPU 0) are accepted.
 
 The official Control server is launched in this process after one small
 ``make_handler`` wrapper installs the old adapter's API-only denylist: the
@@ -24,20 +22,16 @@ reach stock Control.  No engine, service, or KV behaviour is patched here.
 
 The canonical model tree is mounted read-only at ``/models``::
 
-    /models/models/trunk40-ud-iq4_xs.gguf
-    /models/models/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf
-    /models/models/expert-profile-40x256.bin
-    /models/loop/Qwen4-35B-A3B-Loop.safetensors
-    /models/pack/index.txt
-    /models/pack/dense.bin
-    /models/pack/native_experts.txt
+    /models/Qwen4-35B-A3B-Balanced.strata
+    /models/Qwen4-35B-A3B-MTP.strata
+    /models/Qwen4-35B-A3B-PLE-Q4.gguf
     /models/pack/tokenizer/{vocab.json,merges.txt,token_type.json,tokenizer.json,chat_template.jinja}
 
-Startup checks are deliberately cheap on a 20 GiB trunk: exact file sizes and
-presence are always checked, the small expert profile is hashed, and the trunk
-is fully hashed only when ``STRATA_VERIFY_HASHES=1`` (maintenance use).  A
-``/models/pack/SHA256SUMS`` manifest is parsed when present and its entries for
-the pinned model files are compared with the expected digests; that does not
+Startup checks are deliberately cheap on a ~34 GiB native pack: exact file
+sizes and presence are always checked, and files are fully hashed only when
+``STRATA_VERIFY_HASHES=1`` (maintenance use).  An optional
+``/models/SHA256SUMS`` manifest is parsed when present and its entries for the
+pinned model files are compared with the expected digests; that does not
 re-hash the files, so the manifest is not proof that every file's contents were
 verified at startup.
 
@@ -62,50 +56,36 @@ import urllib.request
 
 
 ENGINE_DIR = Path("/opt/strata-engine")
-ENGINE_EXE = ENGINE_DIR / "strata"
+ENGINE_EXE = ENGINE_DIR / "strata-q4-lite"
 CONTROL_DIR = Path("/opt/strata-control")
 PYTHON = CONTROL_DIR / "python" / "bin" / "python3"
 MODELS_DIR = Path("/models")
-MODEL_DIR = MODELS_DIR / "models"
 PACK_DIR = MODELS_DIR / "pack"
 TOKENIZER_DIR = PACK_DIR / "tokenizer"
-MANIFEST = PACK_DIR / "SHA256SUMS"
+MANIFEST = MODELS_DIR / "SHA256SUMS"
 RUN_DIR = Path("/run/strata")
 CONFIG_NAME = "run.json"
 
 SERVER_HOST = "0.0.0.0"
 SERVER_PORT = 8080
 
-ENGINE_VERSION = "0.1.74"
-MODEL_NAME = "qwen4-35b-a3b-ud-iq4_xs"
+ENGINE_VERSION = "0.1.75.1"
+MODEL_NAME = "qwen4-35b-a3b-balanced"
 MODEL_ALIAS = "qwen4-35b-a3b"
 
-# The fixed initial serving profile.  These values are taken from the verified
-# 0.1.74 four-slot experiment (E02b/E05/E06), not from a rebuild.
-MAX_CONTEXT = 524288
-BATCH = 1
+# Fixed initial serving profile matching
+# experiments/qwen4-strata/configs/e33b-chunk512-res3200.json (Loop OFF,
+# MTP spec=2, 4 x 262144 multi-slot).
+MAX_CONTEXT = 262144
+PARALLEL = 4
 KV_CACHE = "q4_0"
-KV_RESIDENT = 20480
-EXPERT_CACHE = "auto"
-PREFILL = 4096
-VRAM_RESERVE_MIB = 3072
-MEMORY_LIMIT_MIB = 26624
-RAM_KEEP_GIB = 3
+ELASTIC = "on"
+KV_INIT_CELLS = 8192
+VRAM_RESERVE_MIB = 3200
+RAM_RESERVE_MIB = 22528
 PLE_IO = "direct"
-CONVERSATION_CACHE_MIB = 0
-POOL_WORKERS = 5
 SPEC = 2
-PARALLEL = 1
-# Strata's own Loop add-on (``strata_dual_coda_loop_v1``): one slot, two recurrent
-# core passes.  Pinned by size and digest because a different adapter would
-# silently change behaviour.  The engine refuses any --batch with a loop
-# adapter, which is why this profile runs one request at a time.
-LOOP_FILE = "loop/Qwen4-35B-A3B-Loop.safetensors"
-LOOP_BYTES = 147355424
-LOOP_SHA256 = "072faae7c344eaa807fa19c0e6c2a1d87bec7503452f5403be75d05e2210b7f2"
-LOOP_PASSES = 2
-LOOP_CODA = "universal"
-LOOP_CONFIG_KEY = "qwen4_loop"
+CHUNK = 512
 REASONING_EFFORT = "low"
 DRAFTING = "off"
 # Shorten a max_tokens that does not fit the context to the room left instead of
@@ -115,24 +95,22 @@ FIT_MAX_TOKENS = True
 ENGINE_READY_S = 900
 ENGINE_LOG = "/var/log/strata-native.log"
 
-# The matched Qwen4 split pack.  The byte counts and hashes are the verified
-# staging values; root regenerates the pack manifest around the same trunk.
-TRUNK_FILE = "trunk40-ud-iq4_xs.gguf"
-TRUNK_BYTES = 19922402432
-TRUNK_SHA256 = "2d1d1cd54a2020ada6740f8b629ab2a82348f710751d67750ba477958e6fe7f7"
-PROFILE_FILE = "expert-profile-40x256.bin"
-PROFILE_BYTES = 81944
-PROFILE_SHA256 = "2d2b771dcf90d3a9d56b0ebb4180717eade94adbf4392308dfe90782040a292c"
-PLE_FILE = "Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf"
-PLE_BYTES = 11520258240
-PLE_SHA256 = "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+# Pinned native Qwen4 model files directly under MODELS_DIR.
+MODEL_FILE = "Qwen4-35B-A3B-Balanced.strata"
+MODEL_BYTES = 22636199936
+MODEL_SHA256 = "8f2ee55fe78b42653909e2d21caa8a120e7e9cf055b4af30506b2beca1340be7"
+MTP_FILE = "Qwen4-35B-A3B-MTP.strata"
+MTP_BYTES = 375226368
+MTP_SHA256 = "a88c15d27b271bb379ff03755c49bea761d5c17ec55ddb0b3ef36e1a3eebcbc2"
+PLE_FILE = "Qwen4-35B-A3B-PLE-Q4.gguf"
+PLE_BYTES = 11520226288
+PLE_SHA256 = "2d98fe1c307fa80497dfc5e10ac47afddee0154a210f420431fe51831cda2c60"
 
 MODEL_FILES = (
-    (TRUNK_FILE, TRUNK_BYTES, TRUNK_SHA256),
+    (MODEL_FILE, MODEL_BYTES, MODEL_SHA256),
+    (MTP_FILE, MTP_BYTES, MTP_SHA256),
     (PLE_FILE, PLE_BYTES, PLE_SHA256),
-    (PROFILE_FILE, PROFILE_BYTES, PROFILE_SHA256),
 )
-PACK_FILES = ("index.txt", "dense.bin", "native_experts.txt")
 TOKENIZER_FILES = (
     "vocab.json",
     "merges.txt",
@@ -149,6 +127,7 @@ FIXED_OVERRIDE_ENV = frozenset({
     "KV", "KV_CACHE_TYPE", "KV_RESIDENT", "EXPERT_CACHE", "PREFILL",
     "PREFILL_CHUNK", "VRAM_RESERVE_MIB", "MEMORY_LIMIT_MIB", "RAM_KEEP_GIB",
     "PLE_IO", "CONVERSATION_CACHE_MIB", "POOL_WORKERS", "SPEC",
+    "ELASTIC", "KV_INIT_CELLS", "RAM_RESERVE_MIB", "CHUNK",
     "MODEL_ALIAS", "MODEL_NAME",
     "DRAFT_MODE", "DRAFT", "DRAFTING", "MTP", "LOOP",
     "STRATA_KV_TOKEN_BUDGET", "STRATA_KV_SHORT_CONTEXT",
@@ -166,13 +145,14 @@ FIXED_OVERRIDE_ENV = frozenset({
 # helper; they describe the fixed profile and are accepted silently.
 CONTRACT_ENV = frozenset({"TOTAL_CONTEXT", "PARALLEL", "KV_UNIFIED"})
 
-# Variables the previous llama.cpp deployment left on this service.  Coolify
-# kept them across the recipe change; they are accepted but never applied, and
-# a launch that still carries them is warned about once.
+# Variables previous deployments left on this service.  Coolify kept them
+# across a recipe change; they are accepted but never applied, and a launch
+# that still carries them is warned about once.
 RETIRED_ENV = frozenset({
     "BATCH_SIZE", "UBATCH_SIZE", "KV_K", "KV_V", "CTX_CHECKPOINTS",
     "LOAD_MODE", "MODEL_FILE", "MOE_CACHE_MIB", "MOE_CPU_SHARE",
     "MOE_PLACEMENT", "THREADS", "THREADS_BATCH", "CACHE_RAM",
+    "STRATA_SLOT_RAM_RESERVE_GIB",
 })
 
 _GPU_VISIBLE_RE = re.compile(r"[0-9]+(?:,[0-9]+)*\Z")
@@ -261,39 +241,20 @@ def rocr_visible_devices(env) -> str:
     return "0"
 
 
-def loop_engine_args() -> list[str]:
-    """The Loop flags of this fixed profile (there is no off switch)."""
-    return ["--loop-adapter", str(MODELS_DIR / LOOP_FILE),
-            "--loop-passes", str(LOOP_PASSES),
-            "--loop-coda", LOOP_CODA]
-
-
-def enable_loop_for_this_build() -> None:
-    """Let Control pass the Loop flags for this build on this backend.
-
-    Control 0.1.75.0 keeps one Loop table and marks GGUF-on-AMD as "coming":
-    ``LOOP_READY[("gguf", "hip")]`` is False, so it strips every Loop flag and
-    the config key.  The engine itself takes them (E28 measured it), so this
-    profile declares the capability it was qualified with.  Nothing else in the
-    table is touched.
-    """
-    sys.path.insert(0, str(CONTROL_DIR))
+def enable_q4lite_flags_for_this_build() -> None:
+    """Allow Control 0.1.75.2 to pass the strata-q4-lite 0.1.75.1 flags."""
+    control = str(CONTROL_DIR)
+    if control not in sys.path:
+        sys.path.insert(0, control)
     from strata_control import qwen4_family
-    qwen4_family.LOOP_READY[("gguf", "hip")] = True
-    qwen4_family.LOOP_STEPS = LOOP_PASSES
-
-
-def check_loop_adapter(models_dir=MODELS_DIR) -> str:
-    """Require the pinned Loop adapter beside the weights, by size and digest."""
-    path = Path(models_dir) / LOOP_FILE
-    size = _require_regular(path, "the Loop adapter")
-    if size != LOOP_BYTES:
-        raise PrepError(
-            f"the Loop adapter is {size} bytes, not the pinned {LOOP_BYTES}")
-    digest = sha256_file(path)
-    if digest != LOOP_SHA256:
-        raise PrepError("the Loop adapter does not match its pinned digest")
-    return digest
+    qwen4_family.STRATA_BUILD_FLAG_READY["parallel"] = True
+    qwen4_family.STRATA_BUILD_FLAG_READY["ram_reserve"] = True
+    for flag in ("--ple-io", "--ram-budget-mib", "--elastic", "--kv-init-cells"):
+        qwen4_family.STRATA_SERVE_FLAGS[flag] = 1
+    qwen4_family.STRATA_SERVE_IGNORED = frozenset(
+        flag for flag in qwen4_family.STRATA_SERVE_IGNORED
+        if flag != "--ple-io"
+    )
 
 
 def build_config(env, run_dir) -> dict:
@@ -304,7 +265,6 @@ def build_config(env, run_dir) -> dict:
     """
     _reject_overrides(env)
     rocr = _fixed_text(env, "ROCR_VISIBLE_DEVICES", "0", "0")
-    slot_reserve = _fixed_text(env, "STRATA_SLOT_RAM_RESERVE_GIB", "3", "3")
     verify_hashes_enabled(env)
 
     run_dir = Path(run_dir)
@@ -314,27 +274,20 @@ def build_config(env, run_dir) -> dict:
     config = {
         "exe": str(ENGINE_EXE),
         "args": [
-            "--pack", str(PACK_DIR),
-            "--native", str(MODEL_DIR / TRUNK_FILE),
-            "--native-dense-gguf", str(MODEL_DIR / TRUNK_FILE),
-            "--ple-gguf", str(MODEL_DIR / PLE_FILE),
-            "--expert-profile", str(MODEL_DIR / PROFILE_FILE),
-            "--expert-cache", EXPERT_CACHE,
-            "--prefill", str(PREFILL),
-            "--max-context", str(MAX_CONTEXT),
-            # No --batch: the engine refuses every batch mode beside a loop
-            # adapter ("--loop-adapter does not support --batch > 0 yet"),
-            # including --batch 1, so the looped profile is single-request.
-            "--kv", KV_CACHE,
-            "--kv-resident", str(KV_RESIDENT),
-            "--vram-reserve-mib", str(VRAM_RESERVE_MIB),
-            "--memory-limit-mib", str(MEMORY_LIMIT_MIB),
-            "--ram-keep-gib", str(RAM_KEEP_GIB),
+            "--model", str(MODELS_DIR / MODEL_FILE),
+            "--ple-gguf", str(MODELS_DIR / PLE_FILE),
             "--ple-io", PLE_IO,
-            "--conversation-cache-mib", str(CONVERSATION_CACHE_MIB),
-            "--pool-workers", str(POOL_WORKERS),
+            "--max-ctx", str(MAX_CONTEXT),
+            "--parallel", str(PARALLEL),
+            "--kv", KV_CACHE,
+            "--elastic", ELASTIC,
+            "--kv-init-cells", str(KV_INIT_CELLS),
+            "--vram-reserve", str(VRAM_RESERVE_MIB),
+            "--ram-reserve-mib", str(RAM_RESERVE_MIB),
+            "--mtp", str(MODELS_DIR / MTP_FILE),
             "--spec", str(SPEC),
-        ] + loop_engine_args(),
+            "--chunk", str(CHUNK),
+        ],
         "cwd": str(CONTROL_DIR),
         "tokenizer": str(TOKENIZER_DIR),
         "model_name": MODEL_NAME,
@@ -344,7 +297,6 @@ def build_config(env, run_dir) -> dict:
         "parallel": PARALLEL,
         "reasoning_effort": REASONING_EFFORT,
         "drafting": DRAFTING,
-        LOOP_CONFIG_KEY: str(MODELS_DIR / LOOP_FILE),
         "fit_max_tokens": FIT_MAX_TOKENS,
         "host": SERVER_HOST,
         "port": SERVER_PORT,
@@ -353,7 +305,6 @@ def build_config(env, run_dir) -> dict:
         "engine_ready_s": ENGINE_READY_S,
         "log": ENGINE_LOG,
         "env": {
-            "STRATA_SLOT_RAM_RESERVE_GIB": slot_reserve,
             "ROCR_VISIBLE_DEVICES": rocr,
         },
         "lib_dirs": [str(ENGINE_DIR)],
@@ -367,17 +318,15 @@ def child_env(api_key: str, env) -> dict:
              if key not in ("API_KEY", "STRATA_API_KEY")}
     child["STRATA_API_KEY"] = api_key
     child["ROCR_VISIBLE_DEVICES"] = rocr_visible_devices(env)
-    child["STRATA_SLOT_RAM_RESERVE_GIB"] = _fixed_text(
-        env, "STRATA_SLOT_RAM_RESERVE_GIB", "3", "3")
     return child
 
 
 def server_args(config_path) -> list[str]:
     """Arguments for the official Control main, with the listener explicit.
 
-    The 0.1.74 Control ignores a config ``port``/``host``; these flags are the
-    interface that actually binds the listener.  ``serve.server.main`` parses
-    this list without a program name.
+    Control ignores a config ``port``/``host`` when started via CLI; these
+    flags are the interface that actually binds the listener.
+    ``serve.server.main`` parses this list without a program name.
     """
     return [
         "--engine", "strata",
@@ -479,11 +428,10 @@ def _tool_env() -> dict:
 
 
 def check_engine(exe=ENGINE_EXE) -> str:
-    """Require the multi-slot ``strata`` binary at the pinned 0.1.74 version.
+    """Require the ``strata-q4-lite`` binary at the pinned 0.1.75.1 version.
 
-    ``strata --version`` prints and exits before any GPU is opened, so this is
-    a CPU-only image check.  The single-sequence ``strata-q4-lite`` helper does
-    not print this marker.
+    ``strata-q4-lite --version`` prints and exits before any GPU is opened, so
+    this is a CPU-only image check.
     """
     exe = Path(exe)
     if not exe.is_file():
@@ -496,10 +444,10 @@ def check_engine(exe=ENGINE_EXE) -> str:
     except (OSError, subprocess.SubprocessError):
         raise PrepError("the Strata engine version check could not run") from None
     lines = set((done.stdout or "").splitlines())
-    expected = f"strata {ENGINE_VERSION}"
+    expected = f"strata-q4-lite {ENGINE_VERSION}"
     if done.returncode != 0 or expected not in lines:
         raise PrepError(
-            "the image does not contain the pinned multi-slot Strata engine "
+            "the image does not contain the pinned Strata engine "
             f"({expected})")
     return expected
 
@@ -543,27 +491,23 @@ def validate_model_files(root=MODELS_DIR, *, verify_hashes: bool = False,
                          manifest=None) -> None:
     """Fail closed on a missing/inconsistent model tree.
 
-    Full hashing of the 20 GiB trunk and the PLE shard is opt-in
-    (``verify_hashes``); the small expert profile is always hashed.  A manifest,
-    when supplied, is parsed and its entries for the pinned model files are
-    compared with the expected digests, but the files the manifest names are
-    not re-hashed here.
+    Full hashing of the pinned model files is opt-in (``verify_hashes``).  A
+    manifest, when supplied and present, is parsed and its entries for the
+    pinned model files are compared with the expected digests, but the files
+    the manifest names are not re-hashed here.
     """
     root = Path(root)
-    model_dir = root / "models"
-    pack_dir = root / "pack"
+    tokenizer_dir = root / "pack" / "tokenizer"
 
     for name, expected_bytes, _sha in MODEL_FILES:
-        size = _require_regular(model_dir / name, f"the model file {name}")
+        size = _require_regular(root / name, f"the model file {name}")
         if size != expected_bytes:
             raise PrepError(
                 f"the model file {name} is {size} bytes; the pinned candidate "
                 f"requires {expected_bytes}")
 
-    for name in PACK_FILES:
-        _require_regular(pack_dir / name, f"the pack file {name}")
     for name in TOKENIZER_FILES:
-        _require_regular(pack_dir / "tokenizer" / name,
+        _require_regular(tokenizer_dir / name,
                          f"the tokenizer file {name}")
 
     if manifest is not None and Path(manifest).is_file():
@@ -573,14 +517,9 @@ def validate_model_files(root=MODELS_DIR, *, verify_hashes: bool = False,
                 raise PrepError(
                     f"the model hash manifest disagrees with the pinned {name}")
 
-    profile = model_dir / PROFILE_FILE
-    if sha256_file(profile) != PROFILE_SHA256:
-        raise PrepError(
-            "the expert profile does not match the pinned SHA-256")
-
     if verify_hashes:
         for name, _expected_bytes, expected_sha in MODEL_FILES:
-            if sha256_file(model_dir / name) != expected_sha:
+            if sha256_file(root / name) != expected_sha:
                 raise PrepError(
                     f"the model file {name} does not match the pinned SHA-256")
 
@@ -796,7 +735,6 @@ def main(argv=None) -> int:
         if not (CONTROL_DIR / "serve" / "server.py").is_file():
             raise PrepError("the official Control server is missing from the image")
         check_engine(ENGINE_EXE)
-        check_loop_adapter()
         validate_model_files(
             MODELS_DIR, verify_hashes=verify_hashes,
             manifest=MANIFEST if MANIFEST.is_file() else None)
@@ -818,7 +756,7 @@ def main(argv=None) -> int:
         os.chmod(RUN_DIR, 0o700)
         config_path = RUN_DIR / CONFIG_NAME
         write_config(config_path, config)
-        enable_loop_for_this_build()
+        enable_q4lite_flags_for_this_build()
         return run_server(config_path, api_key, os.environ)
     except (ConfigError, PrepError) as error:
         print(f"serve-qwen4-strata: {error}", file=sys.stderr)

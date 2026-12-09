@@ -1,0 +1,299 @@
+{
+  "created_at_utc": "2026-12-07T08:56:08Z",
+  "document": {
+    "fraction": 1.0,
+    "label": "FULL",
+    "margin": 256,
+    "needle_token_fractions": [
+      0.1,
+      0.4998,
+      0.8998
+    ],
+    "needles": [
+      "NEEDLE_A_6c69a70170350cb8046bbd7750bfd7f7",
+      "NEEDLE_B_e5294d49555743452b36cde72ff24bc0",
+      "NEEDLE_C_1579b3f3c107bcb6c4a6a53ed59bce86"
+    ],
+    "prompt_budget": 260864,
+    "prompt_plus_reply_plus_margin": 261980,
+    "prompt_sha256": "8f140d8e2f27b5cb964c3cd50aeb1f8a281b870eb212189e80594fc9998999b4",
+    "prompt_tokens": 260700,
+    "reply_tokens": 1024,
+    "window_tokens": 262144
+  },
+  "exact_needles_match": true,
+  "fixture": {
+    "path": ".generated/qwen4-strata-qualification/fixture-262k-p4.json",
+    "sha256": "b8436032440776eb531cf274be28edb820721fe1d9687aa4c9dac4be1ef0f166"
+  },
+  "fixture_generator_version": 1,
+  "gates": {
+    "budget_ok": true,
+    "completed_without_truncation": true,
+    "completion_tokens_positive": true,
+    "engine_batch_slots_matches": true,
+    "engine_context_matches": true,
+    "engine_expert_slots_positive": true,
+    "engine_experts_matches": true,
+    "engine_info_reported": true,
+    "engine_version_matches": true,
+    "exact_needles_match": true,
+    "output_sane": true,
+    "prompt_token_count_matches": true,
+    "reasoning_separated": true,
+    "server_context_at_least_target": true,
+    "server_lists_model": true
+  },
+  "missing_qualification_gates": [
+    "all required phases on one pinned runtime"
+  ],
+  "passed": true,
+  "phase": "full",
+  "prompt_matches_prepared": true,
+  "qualification_claim": false,
+  "requested": {
+    "base_url": "http://127.0.0.1:18081/v1",
+    "context_per_slot": 262144,
+    "expected_batch_slots": 4,
+    "expected_context": 262144,
+    "expected_engine_version": "strata-q4-lite-serve-0",
+    "expected_experts": 10240,
+    "expected_kv": null,
+    "expected_quant": null,
+    "expected_weight_sha256": null,
+    "margin": 256,
+    "model": "qwen4-35b-a3b",
+    "reply_tokens": 1024,
+    "run_label": null,
+    "screen": false,
+    "soak_fraction": 1.0,
+    "thinking": "low"
+  },
+  "required_phases": [
+    "prepare",
+    "smoke",
+    "dsh",
+    "half",
+    "full",
+    "soak"
+  ],
+  "schema": "qwen4-strata-qualification/1",
+  "server": {
+    "engine": {
+      "arch": "qwen4exp_q4_lite",
+      "backend": "cuda",
+      "batch_slots": 4,
+      "chunk": 512,
+      "drafting": "mtp",
+      "drafting_note": "",
+      "embed_host": 1,
+      "engine": "strata-q4-lite-serve-0",
+      "gen": 1,
+      "host_experts": 4279,
+      "host_ranks": 106,
+      "image_solo": 1,
+      "images": 0,
+      "layers": 40,
+      "loop": 0,
+      "max_context": 262144,
+      "model": "Qwen4-35B-A3B-Balanced.strata",
+      "session_reuse": 1,
+      "spec": "mtp",
+      "tier": "B",
+      "version": "strata-q4-lite-serve-0",
+      "vocab": 248320,
+      "vram_experts": 5961,
+      "vram_ranks": 149
+    },
+    "errors": {},
+    "metrics": {
+      "parallel": 4,
+      "slots": [
+        {
+          "held_tokens": 304,
+          "slot": 0,
+          "state": "idle"
+        },
+        {
+          "held_tokens": 183,
+          "slot": 1,
+          "state": "idle"
+        },
+        {
+          "held_tokens": 185,
+          "slot": 2,
+          "state": "idle"
+        },
+        {
+          "held_tokens": 181,
+          "slot": 3,
+          "state": "idle"
+        }
+      ]
+    },
+    "models": {
+      "context": 262144,
+      "id": "qwen4-35b-a3b"
+    },
+    "slots": [
+      {
+        "id": 0,
+        "is_processing": false,
+        "n_ctx": 262144,
+        "n_prompt_tokens": 304
+      },
+      {
+        "id": 1,
+        "is_processing": false,
+        "n_ctx": 262144,
+        "n_prompt_tokens": 183
+      },
+      {
+        "id": 2,
+        "is_processing": false,
+        "n_ctx": 262144,
+        "n_prompt_tokens": 185
+      },
+      {
+        "id": 3,
+        "is_processing": false,
+        "n_ctx": 262144,
+        "n_prompt_tokens": 181
+      }
+    ],
+    "status": {
+      "activity": {
+        "in_flight": 0,
+        "last_request_at": 1796634639,
+        "requests": 22
+      },
+      "auto_load": true,
+      "cache_max_tokens": 262144,
+      "concurrency": {
+        "requested": 4,
+        "serving": 4
+      },
+      "context": {
+        "max_positions": 262144,
+        "native": 262144
+      },
+      "dialects": [
+        "/v1/chat/completions",
+        "/v1/messages",
+        "/v1/responses"
+      ],
+      "engine": "strata-q4-lite-serve-0",
+      "image_generation": {
+        "enabled": false
+      },
+      "last_timings": {
+        "at": 1796634639,
+        "cache_n": 0,
+        "draft_n": 0,
+        "draft_n_accepted": 0,
+        "predicted_ms": 3512.2,
+        "predicted_n": 215,
+        "predicted_per_second": 61.2,
+        "predicted_per_token_ms": 16.336,
+        "prompt_ms": 867210.0,
+        "prompt_n": 260700,
+        "prompt_per_second": 300.6,
+        "prompt_per_token_ms": 3.326
+      },
+      "loaded": true,
+      "machine": {
+        "at": 1796634639,
+        "gpu": {
+          "name": "AMD Radeon",
+          "power_w": 223.0,
+          "temp_c": 79.0,
+          "total_mib": 20464.0,
+          "used_mib": 19594.0,
+          "util_pct": 100
+        },
+        "ram": {
+          "total_gib": 46.2,
+          "used_gib": 35.0
+        }
+      },
+      "model": "qwen4-35b-a3b-balanced",
+      "service": "strata",
+      "started": 1796633239,
+      "structured_output": {
+        "constrained_decoding": false,
+        "formats": [
+          "json_object",
+          "json_schema"
+        ],
+        "method": "prompt_and_validate",
+        "stream_buffered": true
+      },
+      "uptime_s": 1399,
+      "vision": {
+        "available": false,
+        "enabled": false,
+        "error": null
+      },
+      "vram": {
+        "elastic": false
+      }
+    }
+  },
+  "status": "screen-pass",
+  "status_scope": "This file records one phase of a screen. A screen is not a model qualification; qualification requires prepare, smoke, dsh, half, full and soak to pass on the same pinned runtime, image, weights and server configuration.",
+  "target": {
+    "batch_slots": 4,
+    "combined_context": 1048576,
+    "context_per_slot": 262144,
+    "engine": "Strata strata-q4-lite (0.1.75.1)",
+    "loop": "OFF",
+    "model": "Qwen4-35B-A3B",
+    "quant": "Balanced.strata + MTP spec=2"
+  },
+  "truncated": false,
+  "usage": {
+    "cached_tokens": 0,
+    "completion_tokens": 215,
+    "prompt_tokens": 260700,
+    "reasoning_tokens": 108,
+    "total_tokens": 260915
+  },
+  "validation": {
+    "content": "[\"NEEDLE_A_6c69a70170350cb8046bbd7750bfd7f7\", \"NEEDLE_B_e5294d49555743452b36cde72ff24bc0\", \"NEEDLE_C_1579b3f3c107bcb6c4a6a53ed59bce86\"]",
+    "content_sha256": "27a29c13094aa2c6424cecf0992ed6e01768e77544afe772251783ca6cedd13d",
+    "exact_needles_match": true,
+    "finish_reason": "stop",
+    "first_semantic_seconds": 867.3836951581761,
+    "gates": {
+      "completed_without_truncation": true,
+      "completion_tokens_positive": true,
+      "exact_needles_match": true,
+      "output_sane": true,
+      "prompt_token_count_matches": true,
+      "reasoning_separated": true
+    },
+    "generation_sanity": {
+      "empty_text": false,
+      "excessive_repeated_six_word_shingles": false,
+      "max_six_word_shingle_occurrences": 0,
+      "passed": true,
+      "repeated_six_word_shingle_fraction": 0.0,
+      "six_word_shingles": 0
+    },
+    "last_semantic_seconds": 870.8954472159967,
+    "passed": true,
+    "prompt_token_count_matches": true,
+    "prompt_tokens_prepared": 260700,
+    "reasoning_chars": 161,
+    "reasoning_separated": true,
+    "request_wall_seconds": 870.8958857050166,
+    "truncated": false,
+    "usage": {
+      "cached_tokens": 0,
+      "completion_tokens": 215,
+      "prompt_tokens": 260700,
+      "reasoning_tokens": 108,
+      "total_tokens": 260915
+    }
+  }
+}

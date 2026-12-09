@@ -1,0 +1,64 @@
+{
+  "selected_from": "e33b-chunk512-res3200",
+  "note": "Winning plateau profile: Balanced.strata + MTP spec=2 + PLE-Q4 direct + chunk 512 + vram-reserve 3200 + 4x262144 q4_0 elastic KV. Steady-state peak VRAM 18.22 GiB; filled-256K KvElastic plateau 19.12 GiB (kDriverKeepBytes=1 GiB).",
+  "gpu_total_used_cap_gib": 19.3,
+  "min_host_available_gib": 3.0,
+  "measured_steady_state_peak_vram_gib": 18.2212,
+  "measured_filled_256k_peak_vram_gib": 19.1229,
+  "measured_filled_256k_min_host_avail_gib": 10.039,
+  "run_json": {
+    "exe": "/opt/strata-engine/strata-q4-lite",
+    "args": [
+      "--model",
+      "/models/Qwen4-35B-A3B-Balanced.strata",
+      "--ple-gguf",
+      "/models/Qwen4-35B-A3B-PLE-Q4.gguf",
+      "--ple-io",
+      "direct",
+      "--max-ctx",
+      "262144",
+      "--parallel",
+      "4",
+      "--kv",
+      "q4_0",
+      "--elastic",
+      "on",
+      "--kv-init-cells",
+      "8192",
+      "--vram-reserve",
+      "3200",
+      "--ram-reserve-mib",
+      "22528",
+      "--mtp",
+      "/models/Qwen4-35B-A3B-MTP.strata",
+      "--spec",
+      "2",
+      "--chunk",
+      "512"
+    ],
+    "cwd": "/opt/strata-control",
+    "tokenizer": "/models/pack/tokenizer",
+    "model_name": "qwen4-35b-a3b-balanced",
+    "aliases": [
+      "qwen4-35b-a3b"
+    ],
+    "arch": "qwen4exp_q4_lite",
+    "backend": "hip",
+    "parallel": 4,
+    "reasoning_effort": "low",
+    "drafting": "off",
+    "fit_max_tokens": true,
+    "host": "0.0.0.0",
+    "port": 8080,
+    "open_browser": false,
+    "strict_model": true,
+    "engine_ready_s": 900,
+    "log": "/var/log/strata-native.log",
+    "env": {
+      "ROCR_VISIBLE_DEVICES": "0"
+    },
+    "lib_dirs": [
+      "/opt/strata-engine"
+    ]
+  }
+}

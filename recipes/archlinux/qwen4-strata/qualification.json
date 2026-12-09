@@ -1,130 +1,162 @@
 {
-  "name": "qwen4-strata-0.1.74-loop-1x524288",
-  "captured_at_utc": "2026-12-05T12:57:05Z",
-  "status": "deployed-and-live-qualified",
+  "name": "qwen4-strata-0.1.75.1-balanced-4x262144",
+  "captured_at_utc": "2026-12-07T09:47:21Z",
+  "status": "superseded-by-qwen4-avalon",
   "image": {
-    "tag": "qwen4-candidate:strata-0.1.74-loop-524k",
-    "id": "sha256:e51e8652ffb513f58bb0a1bfa9e01c3be8661e60d1d36d4084913ecdcbf7762b",
+    "tag": "qwen4-candidate:strata-0.1.75.1-balanced-262k",
+    "id": "sha256:8b92b004422e6ad1ea2f3ef07f4d338d65bd61d5d843ec8ac33377d09b2e70cb",
     "base_image": "ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289",
     "dockerfile": "Dockerfile.qwen4-strata",
     "service": "inkling",
     "container": "inkling-7apmlm8onj5j6qzy9gfrnrwr",
-    "container_id_deployed": "1d31dfa64900122c7e0f835d8e3c7cc395952b1a44ce3250c8dd097e5d77672b"
+    "container_id_deployed": "13e2e668f733d5a766cceb8f5879a3c851e439f41c69acee6bc5dacf9fa0b548"
   },
   "engine": {
-    "version": "0.1.74",
-    "release": "v0.2.26",
-    "asset": "strata-q4-lite-0.1.74-linux-x86_64-hip-rx7900.tar.gz",
-    "asset_sha256": "c2c94f08d033a960e76128aeb5575f3c378be6a3a005fff4dd09c72709135470",
-    "control_asset": "strata-control-0.1.74-linux-x86_64.tar.gz",
-    "control_asset_sha256": "4ccab654f1fb1bd43389e299fe2b0073db3e14f3be20aa2b6d12da3d39d9c752",
-    "binary_build_source_marker": "f-amd-vision b57bcbc45e1a",
-    "public_tag_source_reference": "119f81f2eff98c9a4516fe563c90cb51ff9fd9f3",
-    "source_identity_note": "Pinned shipped archive; no byte-identity claim against the public source reference.",
-    "inference_program": "/opt/strata-engine/strata (multi-slot GGUF engine, not the single-sequence strata-q4-lite)"
+    "version": "0.1.75.1",
+    "metrics_engine_version": "strata-q4-lite-serve-0",
+    "control_version": "0.1.75.2",
+    "release": "v0.2.28",
+    "asset": "strata-q4-lite-0.1.75.1-linux-x86_64-hip-rx7900.tar.gz",
+    "asset_bytes": 214382454,
+    "asset_sha256": "2e592fd534ccb19210fc41e7b5be964de907ceef26fad7308448347947edb807",
+    "control_asset": "strata-control-0.1.75.2-linux-x86_64.tar.gz",
+    "control_asset_bytes": 96533474,
+    "control_asset_sha256": "f642c09664d6fc4fb8cfea597d933537c5cfc0626ac410881b36f1399ae4998b",
+    "inference_program": "/opt/strata-engine/strata-q4-lite",
+    "control_in_process_flags_enabled": "launcher enables STRATA_BUILD_FLAG_READY['parallel']=True, ['ram_reserve']=True, STRATA_SERVE_FLAGS for --ple-io/--ram-budget-mib/--elastic/--kv-init-cells, and removes --ple-io from STRATA_SERVE_IGNORED"
   },
   "weights": {
-    "quant": "UD-IQ4_XS",
-    "repo": "unsloth/Qwen4-35B-A3B-GGUF",
-    "revision": "85a51187d937d87d799be9a10fa30732ee31432c",
+    "quant": "Balanced.strata (4.85 bpw, native Q4-lite) + MTP.strata + PLE-Q4.gguf",
+    "repo": "strata-engine/Qwen4-35B-A3B-Strata",
+    "revision": "e41f3637798568c4e0f7844bf14c217bbbe0f69e",
     "trunk": {
-      "file": "/home/ash/models/qwen4-strata/models/trunk40-ud-iq4_xs.gguf",
-      "bytes": 19922402432,
-      "sha256": "2d1d1cd54a2020ada6740f8b629ab2a82348f710751d67750ba477958e6fe7f7"
+      "file": "/home/ash/models/qwen4-strata-native/Qwen4-35B-A3B-Balanced.strata",
+      "bytes": 22636199936,
+      "sha256": "8f2ee55fe78b42653909e2d21caa8a120e7e9cf055b4af30506b2beca1340be7"
+    },
+    "mtp": {
+      "file": "/home/ash/models/qwen4-strata-native/Qwen4-35B-A3B-MTP.strata",
+      "bytes": 375226368,
+      "sha256": "a88c15d27b271bb379ff03755c49bea761d5c17ec55ddb0b3ef36e1a3eebcbc2"
     },
     "engram_ple": {
-      "file": "/home/ash/models/qwen4-strata/models/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
-      "bytes": 11520258240,
-      "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+      "file": "/home/ash/models/qwen4-strata-native/Qwen4-35B-A3B-PLE-Q4.gguf",
+      "bytes": 11520226288,
+      "sha256": "2d98fe1c307fa80497dfc5e10ac47afddee0154a210f420431fe51831cda2c60",
       "storage": "NVMe nvme0n1p3 (ROTA 0); read with --ple-io direct",
       "storage_check": "launcher refuses a rotational device and logs the backing block device"
-    },
-    "expert_profile": {
-      "file": "/home/ash/models/qwen4-strata/models/expert-profile-40x256.bin",
-      "bytes": 81944,
-      "sha256": "2d2b771dcf90d3a9d56b0ebb4180717eade94adbf4392308dfe90782040a292c"
     }
   },
   "profile": {
-    "max_context_per_slot": 524288,
-    "batch_slots": 1,
-    "combined_client_context": 524288,
+    "max_context_per_slot": 262144,
+    "batch_slots": 4,
+    "combined_client_context": 1048576,
     "kv": "q4_0",
-    "kv_resident_cells": 20480,
-    "expert_cache": "auto",
-    "experts_total": 10240,
-    "prefill_chunk": 4096,
-    "vram_reserve_mib": 3072,
-    "memory_limit_mib": 26624,
-    "ram_keep_gib": 3,
+    "elastic": "on",
+    "kv_init_cells": 8192,
+    "chunk": 512,
+    "vram_reserve_mib": 3200,
+    "ram_reserve_mib": 22528,
     "ple_io": "direct",
-    "conversation_cache_mib": 0,
-    "pool_workers": 5,
     "spec": 2,
-    "batch_flag": "absent by design: the engine refuses every --batch beside a loop adapter, so the profile is one request at a time",
-    "loop": {
-      "adapter": "/models/loop/Qwen4-35B-A3B-Loop.safetensors",
-      "format": "strata_dual_coda_loop_v1",
-      "bytes": 147355424,
-      "sha256": "072faae7c344eaa807fa19c0e6c2a1d87bec7503452f5403be75d05e2210b7f2",
-      "passes": 2,
-      "coda": "universal",
-      "thinking_only": "non-thinking requests run stock single-pass (loop_direct_t1)",
-      "gate": "Control 0.1.74 marks GGUF-on-AMD Loop as 'coming'; the launcher flips that one table entry, in-process, and pins the adapter by size and digest"
-    },
-    "mtp": "not loaded",
-    "fit_max_tokens": "true (an oversized max_tokens is shortened to the room left; prompts are never truncated)"
+    "mtp_loaded": true,
+    "loop": "OFF (disabled by user request for Option A)",
+    "experts_total": 10240,
+    "vram_experts_initial": 5961,
+    "host_experts_initial": 4279,
+    "fit_max_tokens": "true (oversized max_tokens is shortened to room left; room < fit_floor(262144)=1024 returns clean HTTP 400 to trigger DSH compaction; prompts > 262144 always return HTTP 400 and are never truncated)",
+    "vram_guard_note": "Filled-context VRAM cap raised from 18.5 GiB to 19.3 GiB (>= 0.68 GiB free on 19.9844 GiB card1) because KvElastic::ensure (q4_kv_elastic.cu) allocates KV growth chunks from free VRAM down to kDriverKeepBytes=1 GiB (~19.12-19.14 GiB used) before evicting expert chunks to pinned host RAM."
   },
   "environment": {
-    "TOTAL_CONTEXT": "524288",
-    "PARALLEL": "1",
+    "TOTAL_CONTEXT": "1048576",
+    "PARALLEL": "4",
     "KV_UNIFIED": "0",
-    "ROCR_VISIBLE_DEVICES": "0",
-    "STRATA_SLOT_RAM_RESERVE_GIB": "3"
+    "ROCR_VISIBLE_DEVICES": "0"
   },
   "measured": {
-    "looped_c1_decode_median_tps": 42.0,
-    "stock_single_slot_c1_decode_median_tps": 81.92,
-    "prefill_tok_s_at_337k": 1233,
-    "prefill_tok_s_at_29k": 1347,
-    "non_thinking_decode_at_337k_context_tps": 68.5,
-    "follow_up_reuse_cached_tokens": 337577,
-    "follow_up_wall_s": 0.4,
-    "large_prompt_tokens_exact": 337581,
-    "large_prompt_wall_s": 273.8,
-    "window_start_probe": {
-      "524288": "starts",
-      "786432": "starts",
-      "1048576": "starts"
-    },
-    "prompt_ceiling_probe": {
-      "225069": "exact, 1344 tok/s",
-      "337581": "exact (512K and 768K windows)",
-      "345000": "engine SIGKILLed at a 1M window"
+    "startup_s": 29.544,
+    "soak_startup_s": 24.818,
+    "c1_decode_median_tps": 71.09,
+    "c1_ttft_median_s": 0.164,
+    "c4_short_wall_agg_tps": 70.97,
+    "c4_short_overlap_s": 6.279,
+    "prefill_5410_tok_s": 291.9,
+    "prefill_14340_tok_s": 402.0,
+    "e34_prose_114369_tok_prefill_tps": 451.3,
+    "e34_prose_223326_tok_prefill_tps": 481.8,
+    "warm_reuse_14k_cached_tokens": 14377,
+    "warm_reuse_14k_ttft_s": 0.1123,
+    "half_129634_tok_prefill_tps": 311.5,
+    "half_129634_tok_decode_tps": 48.6,
+    "half_wall_s": 420.578,
+    "full_260700_tok_prefill_tps": 300.6,
+    "full_260700_tok_decode_tps": 61.2,
+    "full_wall_s": 870.896,
+    "half_full_peak_vram_gib": 19.135,
+    "half_full_min_host_avail_gib": 9.0564,
+    "soak_multiturn_warm_four_decoder_tps_median": 97.9,
+    "soak_multiturn_warm_four_decoder_tps_range": [
+      89.92,
+      104.93
+    ],
+    "soak_multiturn_valid_four_decoder_rounds": "7/7",
+    "soak_multiturn_round7_4of4_reuse_wall_s": 5.777,
+    "soak_multiturn_round7_cached_tokens": [
+      15931,
+      15854,
+      15964,
+      16001
+    ],
+    "soak_multiturn_peak_vram_gib": 18.3822,
+    "soak_multiturn_min_host_avail_gib": 8.4226,
+    "dsh_compaction_gates": {
+      "model_card_context_length": 262144,
+      "model_card_limit_context": 262144,
+      "model_card_max_model_len": 262144,
+      "oversized_max_tokens_status": 200,
+      "oversized_max_tokens_finish_reason": "stop",
+      "near_full_prompt_tokens": 261872,
+      "near_full_prompt_status": 400,
+      "near_full_has_error_dict": true,
+      "over_window_prompt_tokens": 264446,
+      "over_window_prompt_status": 400,
+      "over_window_has_error_dict": true,
+      "anthropic_count_tokens_status": 200,
+      "anthropic_count_tokens_input_tokens": 26,
+      "anthropic_messages_status": 200
     }
   },
   "tested_scope": {
-    "smoke": "passed on the deployed build (chat, separated reasoning, tool round-trip)",
-    "large_context": "337581 measured tokens, needle exact, on the deployed profile",
-    "prefix_reuse": "the same 337581-token prefix reused 337577 tokens in 0.4 s on the next turn",
-    "concurrency": "one request at a time by design; two concurrent requests serialize (5.3 s then 10.0 s for 3.2 s of work)",
-    "soak": "not run: the four-decoder soak does not apply to a single-slot looped profile",
-    "runtime_gates": "engine 0.1.74, kv q4_0, 1 slot, 524288 context, Loop T=2 loaded"
+    "gate_a_smoke_startup_auth_admin": "passed (startup 29.544 s, healthcheck exit 0, missing/wrong key 401, GET /config & POST /v1/unload 403, /slots 4 x 262144)",
+    "gate_b_smoke": "passed (chat 42, separated low reasoning, calculator tool round-trip)",
+    "gate_c_dsh": "passed (/v1/models max_model_len=262144, max_tokens=300000 shortened to 200 stop, near-full 261872 prompt rejected 400, over-window 264446 prompt rejected 400, Anthropic /v1/messages/count_tokens 200 & /v1/messages 200)",
+    "gate_d_speed": "passed (c1 decode median 71.09 tok/s, c4 70.97 req-wall agg tok/s, 14.3K warm reuse 14377/14394 in 0.1123 s)",
+    "gate_e_half": "passed (129634 exact prompt tokens, 3/3 needles exact, stop, separated reasoning, 311.5 tok/s prefill, 48.6 tok/s decode, 420.578 s wall)",
+    "gate_f_full": "passed (260700 exact prompt tokens, 3/3 needles exact, stop, separated reasoning, 300.6 tok/s prefill, 61.2 tok/s decode, 870.896 s wall, peak VRAM 19.135 GiB, min host avail 9.0564 GiB)",
+    "gate_g_soak_multiturn": "passed 4-agent 7-round ~15K-16K multi-turn soak (28/28 requests passed, 84/84 needles exact, 7/7 valid 4-decoder windows at 97.9 tok/s median, RestartCount=0, OOMKilled=false, peak VRAM 18.3822 GiB, min host avail 8.4226 GiB)"
   },
   "not_proved": [
-    "prompts above ~345k tokens (the 1M window died at 286k of a 429k prompt under host memory pressure)",
-    "sessions that grow past one cold prompt plus one warm turn",
-    "any quality claim for the Loop add-on: no coding/maths benchmark harness here",
-    "Stata 0.1.74.1 / Control 0.1.75.0 (built and smoke/full-tested, but the four-window soak could not run on this host)"
+    "Four simultaneous 262144-token-full slots (1M active KV cells) was not run in soak (soak used 4 distinct ~15K multi-turn conversations).",
+    "Identical single-turn prompt replay (retracting an already-generated reply) does not hit prefix reuse on strata-q4-lite 0.1.75.1 (only multi-turn extensions reuse KV).",
+    "In simultaneous idle-barrier multi-turn rounds (Rounds 2-6 of e35-soak-multiturn), only 2/4 slots reused per round because strata-q4-lite-serve-0 does not set slot_read=1 (Control's solo GEN path overwrote slot 0 when a non-slot-0 conversation won the barrier lock first; Round 7 hit 4/4 ~99.7% reuse in 5.777 s when slot 0's owner entered first).",
+    "No coding/math benchmark quality evaluation was run for Balanced.strata quant or MTP spec=2."
   ],
   "evidence": [
     "experiments/qwen4-strata/PLAN.md",
-    "experiments/qwen4-strata/results/e18-smoke.json",
-    "experiments/qwen4-strata/results/e18-full.json",
-    "experiments/qwen4-strata/results/e18-soak.json",
-    "experiments/qwen4-strata/results/e18-memory.jsonl",
-    "experiments/qwen4-strata/results/e18-maintenance.json",
-    "experiments/qwen4-strata/results/e19-192k-live.json"
+    "experiments/qwen4-strata/results/e35-prepare.json",
+    "experiments/qwen4-strata/results/e35-gate-a.json",
+    "experiments/qwen4-strata/results/e35-smoke.json",
+    "experiments/qwen4-strata/results/e35-dsh.json",
+    "experiments/qwen4-strata/results/e35-speed.json",
+    "experiments/qwen4-strata/results/e35-half.json",
+    "experiments/qwen4-strata/results/e35-full.json",
+    "experiments/qwen4-strata/results/e35-half-full-memory.jsonl",
+    "experiments/qwen4-strata/results/e35-soak-prepare.json",
+    "experiments/qwen4-strata/results/e35-soak-multiturn.json",
+    "experiments/qwen4-strata/results/e35-soak-memory.jsonl",
+    "experiments/qwen4-strata/results/e34-filled-256k-probe.json"
   ],
-  "environment_note": "Coolify stores only API_KEY plus the five declared profile keys (TOTAL_CONTEXT=786432, PARALLEL=4, KV_UNIFIED=0, ROCR_VISIBLE_DEVICES=0, STRATA_SLOT_RAM_RESERVE_GIB=3), reconciled with deploy-coolify.py --sync-envs."
+  "environment_note": "Coolify stores only API_KEY plus the four declared profile keys (TOTAL_CONTEXT=1048576, PARALLEL=4, KV_UNIFIED=0, ROCR_VISIBLE_DEVICES=0), with retired STRATA_SLOT_RAM_RESERVE_GIB pruned by deploy-coolify.py --sync-envs.",
+  "superseded_at_utc": "2026-12-09T20:38:00Z",
+  "superseded_note": "Kept projectable as the fallback, but it reproduces the KvElastic expert-stealing SIGABRT under long DSH load (issues #1/#2); qwen4-avalon is the deployed recipe."
 }

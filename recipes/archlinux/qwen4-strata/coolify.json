@@ -5,6 +5,6 @@
   "container_name": "inkling-7apmlm8onj5j6qzy9gfrnrwr",
   "domain": "http://llm.ash-siddiqui.com",
   "local_url": "http://127.0.0.1:18080",
-  "image_id": "sha256:e51e8652ffb513f58bb0a1bfa9e01c3be8661e60d1d36d4084913ecdcbf7762b",
+  "image_id": "sha256:8b92b004422e6ad1ea2f3ef07f4d338d65bd61d5d843ec8ac33377d09b2e70cb",
   "api_url": "http://127.0.0.1:8000/api/v1"
 }
