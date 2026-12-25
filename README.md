@@ -35,6 +35,8 @@
 
 > **Performance screens are complete:** UB1→UB4 HTTP, the UB16 startup failure, synthetic Strata and 4×32K/64K screen outcomes are in the [performance findings](<docs/inkling-performance.md>). UB1 is restored and publicly post-checked; no candidate is promoted.
 
+**Local RX 7900 XT experiment** · [Qwen4 with DFlash2 on HIP](experiments/qwen4-gfx1100/PLAN.md) uses a single 128K slot and shares the GPU with Avalon.
+
 ## Canonical workflow
 
 Local testing and Coolify deployment now run from machine recipes, not root compose files.

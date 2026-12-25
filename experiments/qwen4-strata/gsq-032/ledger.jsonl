@@ -1,0 +1,6 @@
+{"config": "mtp-2g", "c1_tps": [81.8, 122.4, 121.4, 126.7, 120.6, 112.7], "c4_active_tps": [123.88, 148.47, 150.93, 160.96, 167.31, 165.53], "c1_median": 121.0, "c4_median": 155.94, "c4_wall_median": 131.92, "peak_vram_gib": 18.09, "min_available_gib": 5.071, "status": "screen"}
+{"config": "plain-2g", "c1_tps": [82.3, 86.1, 87.4, 87.8, 87.1, 84.1], "c4_active_tps": [195.95, 202.43, 195.62, 173.34, 202.04, 181.33], "c1_median": 86.6, "c4_median": 195.79, "c4_wall_median": 161.67, "peak_vram_gib": 18.022, "min_available_gib": 5.467, "status": "screen"}
+{"config": "plain", "c1_tps": [75.5, 81.2, 85.4, 84.9, 84.8, 86.5], "c4_active_tps": [148.37, 195.51, 194.69, 164.78, 157.92, 134.59], "c1_median": 84.85, "c4_median": 161.35, "c4_wall_median": 136.8, "peak_vram_gib": 17.026, "min_available_gib": 3.965, "status": "screen"}
+{"config": "repeat", "c1_tps": [78.6, 86.2, 88.5, 87.7, 81.3, 83.7], "c4_active_tps": [199.19, 202.31, 200.65, 201.33, 192.51, 183.98], "c1_median": 84.95, "c4_median": 199.92, "c4_wall_median": 165.55, "peak_vram_gib": 18.168, "min_available_gib": 2.47, "status": "screen"}
+{"config": "q3-s3", "c1_tps": [114.1, 114.0, 122.0, 100.1, 110.2, 126.4], "c1_median": 114.05, "status": "short screen only"}
+{"config": "xxs-s3", "c1_tps": [135.7, 129.9, 156.4, 123.3, 138.5, 140.9], "c1_median": 137.1, "status": "short screen only"}

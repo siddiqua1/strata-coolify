@@ -1,0 +1,70 @@
+diff --git a/engine/src/kernels/q8_gemv_bench.cpp b/engine/src/kernels/q8_gemv_bench.cpp
+index 88e24ba..9cbc258 100644
+--- a/engine/src/kernels/q8_gemv_bench.cpp
++++ b/engine/src/kernels/q8_gemv_bench.cpp
+@@ -22,10 +22,7 @@ namespace K = strata::kernels;
+ namespace {
+ struct Shape { const char* what; int n_in, n_out; };
+ const Shape SHAPES[] = {
+-    {"GDN qkv 2560->10240", 2560, 10240},  {"GDN gate 2560->6144", 2560, 6144}, {"GDN/QSA out 6144->2560", 6144, 2560},
+-    {"QSA q 2560->12288", 2560, 12288},    {"QSA k/v 2560->512", 2560, 512},    {"HC down 10240->320", 10240, 320},
+-    {"HC up 320->10240", 320, 10240},      {"shared gate/up 2560->640", 2560, 640}, {"shared down 640->2560", 640, 2560},
+-    {"head 2560->248320", 2560, 248320},
++    {"GDN gate", 2048, 4096}, {"GDN qkv", 2048, 8192}, {"fallback", 2560, 6144},
+ };
+ void ck(cudaError_t e, const char* w) {
+     if (e != cudaSuccess) { std::fprintf(stderr, "%s: %s\n", w, cudaGetErrorString(e)); std::exit(1); }
+@@ -56,6 +53,12 @@ int main(int argc, char** argv) {
+     cudaDeviceProp prop;
+     ck(cudaGetDeviceProperties(&prop, 0), "props");
+     std::printf("q8_gemv_bench: %s\n", prop.name);
++    const char* path = std::getenv("DUMP");
++    auto* dump = path ? std::fopen(path, "wb") : nullptr;
++    if (!dump) {
++        std::fprintf(stderr, "Set DUMP to a writable output path.\n");
++        return 1;
++    }
+     std::mt19937 rng(7);
+     for (const Shape& s : SHAPES) {
+         const size_t bytes = (size_t) s.n_out * (s.n_in / 32) * 34;
+@@ -66,10 +69,13 @@ int main(int argc, char** argv) {
+             host[b + 1] = 0x21;
+             for (int k = 0; k < 32; ++k) host[b + 2 + k] = (uint8_t) (rng() & 0xff);
+         }
++        std::vector<uint8_t> packed(bytes);
++        K::native_q8_0_pack_host(host.data(), packed.data(), s.n_in, s.n_out);
+         std::vector<void*> w(copies);
+         for (auto& p : w) {
+             ck(cudaMalloc(&p, bytes), "malloc w");
+-            ck(cudaMemcpy(p, host.data(), bytes, cudaMemcpyHostToDevice), "copy w");
++            ck(cudaMemcpy(p, packed.data(), bytes, cudaMemcpyHostToDevice), "copy w");
++            K::native_q8_0_packed_register(p, p, s.n_in, s.n_out);
+         }
+         const int maxc = *std::max_element(cols.begin(), cols.end());
+         std::vector<float> xh((size_t) s.n_in * maxc);
+@@ -95,15 +101,23 @@ int main(int argc, char** argv) {
+             ck(cudaEventSynchronize(e1), "sync");
+             float ms = 0;
+             cudaEventElapsedTime(&ms, e0, e1);
++            std::vector<float> out(c * s.n_out);
++            ck(cudaMemcpy(out.data(), y, out.size() * sizeof(float), cudaMemcpyDeviceToHost), "out");
++            if (std::fwrite(out.data(), sizeof(float), out.size(), dump) != out.size()) return 1;
+             const double us = 1000.0 * ms / iters, gbs = bytes / (us * 1e3);
+             std::printf("  %d col%s: %8.1f us  %7.1f GB/s%s\n", c, c == 1 ? " " : "s", us, gbs,
+                         bw > 0 ? (" = " + std::to_string((int) (100 * gbs / bw + 0.5)) + "% of bw").c_str() : "");
+         }
+-        for (auto p : w) cudaFree(p);
++        for (auto p : w) {
++            K::native_q8_0_packed_unregister(p);
++            cudaFree(p);
++        }
+         cudaFree(x);
+         cudaFree(xq);
+         cudaFree(y);
++        cudaEventDestroy(e0);
++        cudaEventDestroy(e1);
+         cudaStreamDestroy(st);
+     }
+-    return 0;
++    return std::fclose(dump) == 0 ? 0 : 1;
+ }

@@ -1,0 +1,55 @@
+--- a/engine/src/kernels/kv_window_parity.cpp
++++ b/engine/src/kernels/kv_window_parity.cpp
+@@ -258,6 +258,21 @@
+         ck(cudaMemcpyAsync(q, hq.data(), (size_t) n * NH * D * 4, cudaMemcpyHostToDevice, cs), "q");
+         ck(cudaStreamSynchronize(cs), "upload2");
+         k::qsa_decode_attn_batch(q, ref.attn(ident), ids, steps, cap, s, scratch, out_ref, n, cs);
++        if (pos >= 16000 && n == 3 && !graphs) {
++            cudaEvent_t a0, a1;
++            ck(cudaEventCreate(&a0), "event 0");
++            ck(cudaEventCreate(&a1), "event 1");
++            ck(cudaEventRecord(a0, cs), "start");
++            for (int rep = 0; rep < 80; ++rep)
++                k::qsa_decode_attn_batch(q, ref.attn(ident), ids, steps, cap, s, scratch, out_ref, n, cs);
++            ck(cudaEventRecord(a1, cs), "end");
++            ck(cudaEventSynchronize(a1), "sync");
++            float ms = 0;
++            ck(cudaEventElapsedTime(&ms, a0, a1), "time");
++            std::fprintf(stderr, "us %f\n", 1000.0 * ms / 80);
++            cudaEventDestroy(a0);
++            cudaEventDestroy(a1);
++        }
+         if (graphs) ck(cudaGraphLaunch(g_att[n], cs), "graph attention");
+         else record_att(n);
+         // the ring: the last cells of the last query, through block % R (the drafter reads its window only)
+@@ -283,6 +298,7 @@
+         ck(cudaMemcpy(r.data(), out_rng, (size_t) NH * D * 4, cudaMemcpyDeviceToHost), "r");
+         ck(cudaMemcpy(rr.data(), out_rref, (size_t) NH * D * 4, cudaMemcpyDeviceToHost), "rr");
+         if (std::memcmp(rr.data(), r.data(), (size_t) NH * D * 4) != 0) fail(name, "ring attention differs", pos, n);
++        if (std::fwrite(a.data(), sizeof(float), (size_t)n * NH * D, stdout) != (size_t)n * NH * D) std::exit(3);
+         ++attended;
+     }
+     // 1. the host copies equal the resident reference, byte for byte (all cells written)
+@@ -308,7 +324,7 @@
+     if (host_bad) fail(name, "a host copy differs from the resident reference", host_bad);
+     if (slot_bad) fail(name, "a resident slot differs from its block", slot_bad);
+     const k::KvStreamCounters c = k::kv_stream_counters(m);
+-    std::printf("  %-5s %-6s: %d windows (%d attended), %llu block lookups, %llu misses, %lld resident, overflow %d, host/ring-host bad %lld, stale slots %lld\n",
++    std::fprintf(stderr, "  %-5s %-6s: %d windows (%d attended), %llu block lookups, %llu misses, %lld resident, overflow %d, host/ring-host bad %lld, stale slots %lld\n",
+                 name, graphs ? "graph" : "direct", windows, attended, (unsigned long long) c.lookups, (unsigned long long) c.misses,
+                 resident, (int) c.overflow, host_bad, slot_bad);
+     if (c.overflow || c.misses == 0 || c.misses >= c.lookups) fail(name, "the stream counters are off", (long long) c.misses, (long long) c.lookups);
+@@ -322,10 +338,10 @@
+ }  // namespace
+ 
+ int main() {
+-    std::printf("kv_window_parity: verify-window KV calls on a streamed layer and on a ring, plain launches and graph replays\n");
++    std::fprintf(stderr, "kv_window_parity: verify-window KV calls on a streamed layer and on a ring, plain launches and graph replays\n");
+     bool ok = true;
+-    for (int fmt : {k::kKvQ4, k::kKvInt8, k::kKvHybrid})
++    for (int fmt : {k::kKvQ4})
+         for (bool graphs : {false, true}) ok = run(fmt, graphs) && ok;
+-    std::printf(ok && g_bad == 0 ? "PASS\n" : "FAIL\n");
++    std::fprintf(stderr, ok && g_bad == 0 ? "PASS\n" : "FAIL\n");
+     return ok && g_bad == 0 ? 0 : 1;
+ }

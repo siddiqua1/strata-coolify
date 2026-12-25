@@ -1,0 +1,42 @@
+diff --git a/engine/src/kernels/cuda/native_mmvq.cu b/engine/src/kernels/cuda/native_mmvq.cu
+index 1eca44a..9758ee7 100644
+--- a/engine/src/kernels/cuda/native_mmvq.cu
++++ b/engine/src/kernels/cuda/native_mmvq.cu
+@@ -3536,13 +3536,13 @@ int q8_inplace_min_out() {
+ constexpr int Q8P_PERSIST_GRID = 640;
+ constexpr int Q8P_PERSIST_MAX_IN = 4096;
+ 
+-template<int NCOLS, bool TS = false>
++template<int NCOLS, bool TS = false, int FixedIn = 0>
+ __launch_bounds__(WARPS * WARP, 1)
+ __global__ void native_q8_0_packed_kernel(const int8_t* __restrict__ qs, const half* __restrict__ dpl,
+                                           const Q81Block* __restrict__ x, float* __restrict__ y,
+                                           int n_in, int n_out, int row_step) {
+     const int tid = WARP * int(threadIdx.y) + int(threadIdx.x);
+-    const int nb = n_in / 32;
++    const int nb = (FixedIn ? FixedIn : n_in) / 32;
+     const int kqs = 2 * (tid % 4);
+     __shared__ float partial[2][WARPS - 1][NCOLS][WARP];
+     int buf = 0;
+@@ -3606,6 +3606,21 @@ template<int NCOLS>
+ void q8_packed_launch(const Q8Packed& w, const Q81Block* x, float* y, cudaStream_t s) {
+     const bool persist = w.n_in <= Q8P_PERSIST_MAX_IN;
+     const int grid = persist ? (std::min)(w.n_out, Q8P_PERSIST_GRID) : w.n_out;
++#if defined(STRATA_USE_HIP) && !defined(STRATA_HIP_GFX906)
++    // At width 2048 each thread reads exactly two blocks. Let the compiler
++    // schedule both reads together without changing the reduction order.
++    if constexpr (NCOLS <= 5) {
++        static const bool fixed = [] {
++            const char* v = std::getenv("STRATA_Q8_FIXED_2048");
++            return v && std::strcmp(v, "1") == 0;
++        }();
++        if (fixed && w.n_in == 2048 && s26_tsum_on()) {
++            native_q8_0_packed_kernel<NCOLS, true, 2048><<<unsigned(grid), dim3(WARP, WARPS), 0, s>>>(
++                w.qs, w.d, x, y, w.n_in, w.n_out, grid);
++            return;
++        }
++    }
++#endif
+     if (s26_tsum_on())
+         native_q8_0_packed_kernel<NCOLS, true><<<unsigned(grid), dim3(WARP, WARPS), 0, s>>>(w.qs, w.d, x, y, w.n_in, w.n_out,
+                                                                                           persist ? grid : w.n_out);

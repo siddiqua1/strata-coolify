@@ -1,0 +1,25 @@
+# Qwen4 GGUF uses the generic HIP binary in the rx7900 release.
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS bundles
+ARG RELEASE=https://github.com/Niko1221/Strata/releases/download/v0.2.32
+ADD --checksum=sha256:b2474bd2978b7d0d4aa6d5cf74189a3efc644c85bab25d1364c7e3971dca49ae \
+    ${RELEASE}/strata-q4-lite-0.1.81-linux-x86_64-hip-rx7900.tar.gz /engine.tar.gz
+ADD --checksum=sha256:3a10b3950841a2cee7ac68306800225d0998bb2e80418929f0db58f047f2b3fa \
+    ${RELEASE}/strata-control-0.1.82-linux-x86_64.tar.gz /control.tar.gz
+RUN mkdir /opt/strata-engine /opt/strata-control \
+ && tar xzf /engine.tar.gz -C /opt/strata-engine \
+ && tar xzf /control.tar.gz -C /opt/strata-control
+
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates libdrm2 libdrm-amdgpu1 libelf1t64 libgomp1 \
+      libnuma1 libstdc++6 libzstd1 libatomic1 \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=bundles /opt/ /opt/
+ENV LD_LIBRARY_PATH=/opt/strata-engine PYTHONPATH=/opt/strata-control \
+    PYTHONUNBUFFERED=1 PYTHONNOUSERSITE=1 ROCR_VISIBLE_DEVICES=0
+WORKDIR /opt/strata-control
+RUN /opt/strata-engine/strata --version && /opt/strata-control/python/bin/python3 -c 'import serve.server'
+COPY scripts/serve-qwen4-strata.py /opt/strata-control/strata_http.py
+COPY recipes/archlinux/qwen4-gfx1100/run.json /opt/run.json
+COPY scripts/serve-qwen4-gfx1100.py /opt/serve.py
+ENTRYPOINT ["/opt/strata-control/python/bin/python3", "/opt/serve.py"]

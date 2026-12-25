@@ -1,0 +1,34 @@
+# Local single-user experiment. Stop other inference before starting.
+services:
+  qwen4:
+    image: qwen4-candidate:gfx1100-dflash2
+    pull_policy: never
+    build:
+      context: ../../..
+      dockerfile: Dockerfile.qwen4-gfx1100
+    command: ["--serve"]
+    environment:
+      API_KEY: ${API_KEY:?set API_KEY}
+    ports:
+      - "127.0.0.1:18080:8080"
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    group_add: ["985", "989"]
+    mem_limit: 11g
+    memswap_limit: 11g
+    cpu_shares: 512
+    stop_grace_period: 5m
+    volumes:
+      - type: bind
+        source: /home/ash/models/qwen4-gfx1100
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "/opt/strata-control/python/bin/python3", "/opt/serve.py", "--healthcheck"]
+      interval: 15s
+      timeout: 10s
+      start_period: 3m
+      retries: 3

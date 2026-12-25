@@ -1,0 +1,60 @@
+diff --git a/engine/src/kernels/bf16_gemv_parity.cpp b/engine/src/kernels/bf16_gemv_parity.cpp
+index 31f3291..02f4839 100644
+--- a/engine/src/kernels/bf16_gemv_parity.cpp
++++ b/engine/src/kernels/bf16_gemv_parity.cpp
+@@ -406,7 +406,7 @@ int main(int argc, char** argv) {
+         // (B) Wide-64 route_and_plan_256x8 LPT exact parity vs native_router_topk_logits + resident_plan
+         if (strata::kernels::route_and_plan_256x8_supported()) {
+             int rp_bad = 0;
+-            const int rts[] = {9, 15, 16, 17, 24, 32, 33, 48, 63, 64};
++            const int rts[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 15, 16, 17, 24, 32, 33, 48, 63, 64};
+             constexpr int NE = 256, K = 8;
+             constexpr long long capx = 64LL * K;
+             const long long ptr_off = ((4 + (capx + 1) + 2 * capx) + 1) & ~1ll;
+diff --git a/engine/src/kernels/cuda/verify_kernels.cu b/engine/src/kernels/cuda/verify_kernels.cu
+index 92f880b..029e413 100644
+--- a/engine/src/kernels/cuda/verify_kernels.cu
++++ b/engine/src/kernels/cuda/verify_kernels.cu
+@@ -4669,13 +4669,30 @@ bool router_gemv_and_plan_256x8(const float* x, int64_t ldx, const uint16_t* w,
+     check("router_gemv_and_plan_256x8");
+     return true;
+ }
+-#elif defined(STRATA_Q4_OPT)   // HIP: fused route_and_plan_256x8 (t1 + w64 LPT) on R9700 only; the router_gemv kernels are CUDA-only
++#elif defined(STRATA_Q4_OPT)   // HIP: fused route_and_plan_256x8 (t1 + w64 LPT); the router_gemv kernels are CUDA-only
+ void mtp_greedy_select_prob(const float*, int, const int32_t*, const float*, int64_t, const int32_t*,
+                             float*, int32_t*, float*, int32_t*, int32_t*, int, float*, void*, void*) {}
+ bool route_and_plan_256x8_supported() {
+ #if !defined(STRATA_HIP_GFX906) && (STRATA_VERIFY_MAX_T >= 16)
+-    return strata::core::r9700_q4_active() &&
+-           strata::core::r9700_q4_env_sub("STRATA_R9700_Q4_ROUTE_PLAN", true);
++    if (strata::core::r9700_q4_active())
++        return strata::core::r9700_q4_env_sub("STRATA_R9700_Q4_ROUTE_PLAN", true);
++    // Pilot the existing wave32 path with all experts resident on Navi 31.
++    static const bool enabled = [] {
++        const char* v = std::getenv("STRATA_GFX1100_ROUTE_PLAN");
++        return v && std::strcmp(v, "1") == 0;
++    }();
++    if (!enabled) return false;
++    int dev = 0;
++    if (cudaGetDevice(&dev) != cudaSuccess) return false;
++    static thread_local int last = -1;
++    static thread_local bool supported = false;
++    if (dev != last) {
++        cudaDeviceProp p{};
++        if (cudaGetDeviceProperties(&p, dev) != cudaSuccess) return false;
++        supported = p.warpSize == 32 && strata::kernels::gfx_arch_is(p.gcnArchName, "gfx1100");
++        last = dev;
++    }
++    return supported;
+ #else
+     return false;
+ #endif
+@@ -4691,7 +4708,7 @@ void route_and_plan_256x8(const float* logits, int32_t* ids, float* weights, int
+             logits, ids, weights, res_layer, cache_base, slot_off, blob, plan, capx, (volatile uint32_t*) plan_err);
+     } else {
+         static const int vsort_mode = strata::core::r9700_q4_env_int("STRATA_R9700_Q4_MOE_VSORT", 2);
+-        if (vsort_mode > 0 && n_tok <= 64) {
++        if (vsort_mode > 0 && n_tok <= 64 && strata::core::r9700_q4_active()) {
+             route_and_plan_256x8_vsort_r97_kernel<<<dim3(1), dim3(32, 16), 0, st>>>(
+                 logits, ids, weights, n_tok, res_layer, cache_base, slot_off, blob, plan, capx, (volatile uint32_t*) plan_err, vsort_mode);
+         } else {

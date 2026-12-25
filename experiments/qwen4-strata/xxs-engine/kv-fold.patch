@@ -1,0 +1,85 @@
+diff --git a/engine/src/kernels/cuda/qsa_decode_attn.cu b/engine/src/kernels/cuda/qsa_decode_attn.cu
+index d9a8ef1..54c7a77 100644
+--- a/engine/src/kernels/cuda/qsa_decode_attn.cu
++++ b/engine/src/kernels/cuda/qsa_decode_attn.cu
+@@ -187,7 +187,7 @@ __device__ __forceinline__ int reduce12_head_of_lane(int lane) {
+ // The chunk kernel's body; `p` is the query's KV pools (the call's one set, or blockIdx.z's slot's set).
+ // (the body is a device function so the batch window's rows kernel below can run it over each query's own pools without
+ // the default kernel's signature, or the function-pointer types the pre-sm_75 / HIP selections build, changing)
+-template <int KV_MODE, bool LANE_CELL, bool QUERY_SWIZZLE, bool REDUCE12>
++template <int KV_MODE, bool LANE_CELL, bool QUERY_SWIZZLE, bool REDUCE12, bool FOLD_Q4 = false>
+ __device__ __forceinline__ void attn_chunk_body(const float* STRATA_PDL_RESTRICT_SM90 q, QsaAttnPools p,
+                                                 const int32_t* STRATA_PDL_RESTRICT_SM90 ids, const int32_t* STRATA_PDL_RESTRICT_SM90 step,
+                                                 int n_kv_heads, int page_size, float scale,
+@@ -248,9 +248,13 @@ __device__ __forceinline__ void attn_chunk_body(const float* STRATA_PDL_RESTRICT
+ #pragma unroll
+             for (int j = 0; j < HPT; ++j) sp[h0 + j][c] = -FLT_MAX;
+         } else {
+-            float a[HPT][32];
++            // Fold the distance-16 butterfly first. Visit both operands together so
++            // each head only needs 16 live partials. Keep the original addition order.
++            constexpr int width = FOLD_Q4 ? 16 : 32;
++            float a[HPT][width];
+ #pragma unroll
+-            for (int l = 0; l < 32; ++l) {
++            for (int i = 0; i < 32; ++i) {
++                const int l = FOLD_Q4 ? (i / 2 + (i % 2) * 16) : i;
+                 float k8[8];
+                 load8<KV_MODE>(p, false, srow[c], l * 8, k8);
+ #pragma unroll
+@@ -259,13 +263,16 @@ __device__ __forceinline__ void attn_chunk_body(const float* STRATA_PDL_RESTRICT
+                     const float4 qb = *reinterpret_cast<const float4*>(&sq[h0 + j][l * 8 + 4]);
+                     float s = k8[0] * qa.x + k8[1] * qa.y + k8[2] * qa.z + k8[3] * qa.w +
+                               k8[4] * qb.x + k8[5] * qb.y + k8[6] * qb.z + k8[7] * qb.w;
+-                    a[j][l] = s;
++                    if constexpr (FOLD_Q4) {
++                        if (i % 2 == 0) a[j][i / 2] = s;
++                        else a[j][i / 2] += s;
++                    } else a[j][l] = s;
+                 }
+             }
+ #pragma unroll
+             for (int j = 0; j < HPT; ++j) {
+ #pragma unroll
+-                for (int o = 16; o > 0; o >>= 1)
++                for (int o = width / 2; o > 0; o >>= 1)
+ #pragma unroll
+                     for (int l = 0; l < o; ++l) a[j][l] = a[j][l] + a[j][l + o];
+                 sp[h0 + j][c] = a[j][0] * scale;
+@@ -354,14 +361,14 @@ __device__ __forceinline__ void attn_chunk_body(const float* STRATA_PDL_RESTRICT
+     for (int h = 0; h < G; ++h) part_acc[((size_t) slot * G + h) * HD + t] = acc[h];
+ }
+ 
+-template <int KV_MODE, bool LANE_CELL = false, bool QUERY_SWIZZLE = false, bool REDUCE12 = false>
++template <int KV_MODE, bool LANE_CELL = false, bool QUERY_SWIZZLE = false, bool REDUCE12 = false, bool FOLD_Q4 = false>
+ __global__ void __launch_bounds__(THREADS) attn_chunk_kernel(const float* q, QsaAttnPools p,
+                                                              const int32_t* ids,
+                                                              const int32_t* step, int n_kv_heads,
+                                                              int page_size, float scale, float* part_acc,
+                                                              float* part_m, float* part_l,
+                                                              int n_chunks, int cap = 0, long long scratch_stride = 0) {
+-    attn_chunk_body<KV_MODE, LANE_CELL, QUERY_SWIZZLE, REDUCE12>(q, p, ids, step, n_kv_heads, page_size, scale,
++    attn_chunk_body<KV_MODE, LANE_CELL, QUERY_SWIZZLE, REDUCE12, FOLD_Q4>(q, p, ids, step, n_kv_heads, page_size, scale,
+                                                                  part_acc, part_m, part_l, n_chunks, cap,
+                                                                  scratch_stride);
+ }
+@@ -2352,6 +2359,19 @@ void launch_chunks_batch(const float* q, const QsaAttnPools& pools, const int32_
+ #define STRATA_ATTN_LC(M) launch_pdl(attn_chunk_kernel<M, true>, grid, dim3(THREADS), 0, st, q, pools, ids, steps, (int) s.n_head_kv, (int) s.page_size, scale, part_acc, part_m, part_l, n_chunks, (int) cap, stride)
+     if (lane_cell) {
+         if (kv_mode == 3) STRATA_ATTN_LC(3);
++#if defined(STRATA_USE_HIP) && !defined(STRATA_HIP_GFX906)
++        else if (kv_mode == 2 && [] {
++            static const bool on = [] {
++                const char* v = std::getenv("STRATA_Q4_KV_FOLD");
++                return v && std::strcmp(v, "1") == 0;
++            }();
++            return on;
++        }()) {
++            launch_pdl(attn_chunk_kernel<2, true, false, false, true>, grid, dim3(THREADS), 0, st, q, pools,
++                       ids, steps, (int) s.n_head_kv, (int) s.page_size, scale, part_acc, part_m, part_l,
++                       n_chunks, (int) cap, stride);
++        }
++#endif
+         else if (kv_mode == 2) STRATA_ATTN_LC(2);
+         else if (kv_mode == 1) STRATA_ATTN_LC(1);
+         else STRATA_ATTN_LC(0);
