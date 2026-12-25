@@ -1,0 +1,85 @@
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS engine
+ARG ROCM_ASSET=therock-dist-linux-gfx110X-all-10.2.0.tar.gz
+ARG ROCM_URL=https://stable.repo.amd.com/rocm/core/tarball/therock-dist-linux-gfx110X-all-10.2.0.tar.gz
+ARG ROCM_BYTES=2845535074
+ARG ROCM_SHA256=b44d68543cd33d4fa85ecbb386c1ef56177508f7fb3e9feb63857db37e4f4fca
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential ca-certificates cmake curl git libcurl4-openssl-dev \
+      libssl-dev pkg-config python3 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Fetch, size-check, hash-check, and unpack the pinned ROCm distribution.
+RUN set -eu; \
+    mkdir -p /opt/rocm; \
+    curl -fL --retry 5 --retry-delay 2 --connect-timeout 20 \
+      -o /tmp/rocm.tar.gz "${ROCM_URL}"; \
+    test "$(stat -c%s /tmp/rocm.tar.gz)" = "${ROCM_BYTES}"; \
+    printf '%s  %s\n' "${ROCM_SHA256}" /tmp/rocm.tar.gz | sha256sum -c -; \
+    tar -xzf /tmp/rocm.tar.gz -C /opt/rocm; \
+    rm -f /tmp/rocm.tar.gz; \
+    test -x /opt/rocm/bin/amdclang; \
+    test -x /opt/rocm/bin/amdclang++; \
+    test -x /opt/rocm/lib/llvm/bin/clang++; \
+    cat /opt/rocm/.info/version
+
+RUN apt-get update && apt-get install -y ninja-build
+ARG STRATA_COMMIT=5898616bbbffd972fab29b0426086a5bdb36d62a
+WORKDIR /src
+RUN --mount=from=fork,target=/fork test "$(git get-tar-commit-id < /fork/source.tar)" = "$STRATA_COMMIT" \
+ && tar xf /fork/source.tar
+ENV ROCM_PATH=/opt/rocm
+RUN cmake -G Ninja -S engine -B build -DCMAKE_BUILD_TYPE=Release \
+    -DSTRATA_ENABLE_HIP=ON -DSTRATA_ENABLE_CUDA=OFF -DCMAKE_HIP_ARCHITECTURES=gfx1100 \
+    -DSTRATA_GEOMETRY=q4_lite -DCMAKE_PREFIX_PATH=/opt/rocm \
+    -DCMAKE_HIP_COMPILER=/opt/rocm/lib/llvm/bin/clang++ \
+ && cmake --build build --target strata -j3
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS rocm-runtime
+COPY --from=engine /opt/rocm /opt/rocm
+RUN set -eu; \
+    mkdir -p /opt/rocm/lib/omp; \
+    cp -a /opt/rocm/lib/llvm/lib/x86_64-unknown-linux-gnu/libomp.so /opt/rocm/lib/omp/; \
+    rm -rf /opt/rocm/llvm /opt/rocm/include /opt/rocm/bin /opt/rocm/libexec \
+           /opt/rocm/share/rocm /opt/rocm/lib/llvm \
+           /opt/rocm/lib/*.a /opt/rocm/lib/cmake /opt/rocm/lib/pkgconfig \
+           /opt/rocm/lib/MIOpen* /opt/rocm/lib/libMIOpen* \
+           /opt/rocm/lib/rdc /opt/rocm/lib/librocprof-sys* \
+           /opt/rocm/lib/rocprofiler-systems /opt/rocm/lib/librocjitsu* \
+           /opt/rocm/lib/libhiptensor* /opt/rocm/lib/hipdnn_plugins \
+           /opt/rocm/lib/libhipdnn* /opt/rocm/lib/librocfft* \
+           /opt/rocm/lib/libhipfft* /opt/rocm/lib/librocrand* \
+           /opt/rocm/lib/libhiprand* /opt/rocm/lib/librocsparse*; \
+    test -f /opt/rocm/lib/libamdhip64.so.7; \
+    test -f /opt/rocm/lib/libamd_comgr.so.3; \
+    test -f /opt/rocm/lib/libhsa-runtime64.so.1; \
+    test -f /opt/rocm/lib/librocblas.so.5; \
+    test -f /opt/rocm/lib/libhipblaslt.so.1; \
+    test -d /opt/rocm/lib/rocblas/library; \
+    test -f /opt/rocm/lib/omp/libomp.so
+
+FROM ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289 AS runtime
+
+# Runtime OS libraries the ROCm user space leaves to the distribution.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl libatomic1 libdrm2 libdrm-amdgpu1 libelf1t64 \
+      libgomp1 libnuma1 libstdc++6 zlib1g \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=rocm-runtime /opt/rocm /opt/rocm
+RUN apt-get update && apt-get install -y --no-install-recommends python3-venv && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/strata-control
+COPY --from=engine /src/terminal/requirements.txt ./
+RUN python3 -m venv /opt/python && /opt/python/bin/pip install --no-cache-dir -r requirements.txt
+ENV LD_LIBRARY_PATH=/opt/rocm/lib:/opt/rocm/lib/omp PYTHONPATH=/opt/strata-control PYTHONUNBUFFERED=1 ROCR_VISIBLE_DEVICES=0
+COPY --from=engine /src/terminal/serve/ serve/
+COPY --from=engine /src/terminal/strata_control/ strata_control/
+COPY --from=engine /src/terminal/strata_cli/ strata_cli/
+COPY --from=engine /src/terminal/tools/*.py tools/
+COPY --from=engine /src/LICENSE ./
+COPY --from=engine /src/build/strata /opt/strata-engine/strata
+RUN /opt/strata-engine/strata --version && /opt/python/bin/python -c 'import serve.server'
+COPY scripts/serve-qwen4-strata.py strata_http.py
+COPY recipes/archlinux/qwen4-rdna3/run.json recipes/archlinux/qwen4-rdna3/model.json /opt/
+COPY scripts/serve-qwen4-rdna3.py /opt/launch.py
+RUN cd /opt && /opt/python/bin/python -c 'import launch, serve.server'
+ENTRYPOINT ["/opt/python/bin/python", "/opt/launch.py"]

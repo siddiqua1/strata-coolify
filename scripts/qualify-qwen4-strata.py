@@ -1161,13 +1161,15 @@ def _failed_request(error_text, start):
     return validation, result
 
 
-class FourDecoderWindow:
-    """Pure accumulator for the first contiguous four-decoder /metrics window.
+class DecoderWindow:
+    """Pure accumulator for the first contiguous all-decoder /metrics window.
 
     It counts only `/metrics` `live.slots[]` entries in `state == "decoding"` with
-    four distinct ids and increasing integer `generated` counters. A slot that is
+    distinct ids and increasing integer `generated` counters. A slot that is
     merely admitted/processing (`state == "reading"`) is never decoder evidence.
     """
+
+    slot_count = 4
 
     def __init__(self):
         self.first_time = self.last_time = self.previous_time = None
@@ -1215,7 +1217,7 @@ class FourDecoderWindow:
             if type(slot_id) is not int or type(prompt) is not int or prompt <= 0:
                 return {}
             found[slot_id] = prompt
-        return found if len(found) == 4 else {}
+        return found if len(found) == cls.slot_count else {}
 
     def observe(self, timestamp, slots):
         if self.ended:
@@ -1237,7 +1239,7 @@ class FourDecoderWindow:
             self.invalid_reason = "generated_counter_regressed"
             self.ended = True
             return
-        eligible = (len(counters) == 4 and all(type(key) is int and key >= 0
+        eligible = (len(counters) == self.slot_count and all(type(key) is int and key >= 0
                                                and type(value) is int and value >= 1
                                                for key, value in counters.items()))
         if not eligible:
@@ -1262,12 +1264,12 @@ class FourDecoderWindow:
         reason = self.invalid_reason
         if reason is None:
             if span is None:
-                reason = "no_four_decoded_slot_snapshot"
+                reason = "no_four_decoded_slot_snapshot" if self.slot_count == 4 else "no_concurrent_decode"
             elif span < 1:
                 reason = "window_span_below_1_second"
             elif not all(value >= 1 for value in per_slot.values()):
                 # An aggregate delta can hide one stalled slot: every slot must
-                # have advanced before this is four-decoder evidence.
+                # have advanced before this is concurrent decode evidence.
                 reason = "a_slot_made_no_progress"
             elif delta < 32:
                 reason = "observed_token_delta_below_32"
@@ -1295,6 +1297,9 @@ class FourDecoderWindow:
             "tail_excluded": True,
             "window_ended": self.ended,
         }
+
+
+FourDecoderWindow = DecoderWindow
 
 
 def processing_slots(slots):

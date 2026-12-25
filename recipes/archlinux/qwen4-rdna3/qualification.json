@@ -1,0 +1,13 @@
+{
+  "image": "sha256:6dac718910f94e1d9c209dfa1399e26c08e0ea8d988bfbd8fb6f76ecf5d17ffc",
+  "smoke": {
+    "anonymous": 401,
+    "alias": "qwen4-35b-a3b",
+    "chat": "OK"
+  },
+  "restarts": 0,
+  "samples": [],
+  "captured_at_utc": "2026-12-19T19:56:28Z",
+  "status": "rebuild_required",
+  "note": "Updated recipe past smoke-tested image 6dac7189 to final rdna3-dev stack (--prompt-cache 6, --kv-resident 180224, --mtp-q4 all, SFX_CAP=8); rebuild image and run full HTTP qualification before promotion."
+}

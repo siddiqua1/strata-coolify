@@ -1,0 +1,50 @@
+# Exclusive alternative to Avalon. Prepare the pinned fork archive first.
+services:
+  inkling:
+    image: qwen4-candidate:rdna3-5898616-gfx1100
+    pull_policy: never
+    build:
+      context: ../../..
+      dockerfile: Dockerfile.qwen4-rdna3
+      additional_contexts:
+        fork: ../../../.generated/rdna3
+    entrypoint: ["/opt/python/bin/python", "/opt/launch.py"]
+    command: ["--serve"]
+    healthcheck:
+      test: ["CMD", "/opt/python/bin/python", "/opt/launch.py", "--healthcheck"]
+      interval: 15s
+      timeout: 10s
+      start_period: 15m
+      retries: 3
+    restart: unless-stopped
+    stop_grace_period: 5m
+    devices: [/dev/kfd, /dev/dri]
+    group_add: ["985", "989"]
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    shm_size: 1gb
+    mem_limit: 40g
+    memswap_limit: 40g
+    cpu_shares: 512
+    environment:
+      API_KEY: "${API_KEY:?set API_KEY}"
+      ROCR_VISIBLE_DEVICES: "0"
+      TOTAL_CONTEXT: "786432"
+      PARALLEL: "3"
+      KV_UNIFIED: "0"
+    volumes:
+      - type: bind
+        source: /home/ash/models/qwen4-rdna3
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    ports: ["127.0.0.1:18080:8080"]
+    expose: ["8080"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
